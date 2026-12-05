@@ -1,0 +1,199 @@
+# 変更履歴
+
+[简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md) · **日本語**
+
+バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
+`versionCode` は単純に +1（現在 0.19.0 = 21）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+
+## [0.19.0] - 2026-12-06
+
+### 追加
+
+- **アプリ内「ライセンスとクレジット」ページ**（`LicenseActivity`、設定ページから入る）：MIT、`LICENSE-SCOPE.md`、
+  `THIRD-PARTY-NOTICES.md`、VOICEVOX 利用規約 2 種、Open JTalk の `COPYING` を原文のまま表示し、「クレジットをコピー」ボタン
+  （`VOICEVOX:キャラ名` のテンプレート、動画概要欄にそのまま貼れる）を用意。
+  法務テキストは `copyLegalDocs` がビルド時にリポジトリ直下から `assets/legal/` へコピーするため、唯一の出所で、内容が
+  ずれることはありません。
+- サードパーティ：新しい依存はありません。
+
+### 変更
+
+- `tools/check-legal.sh` に `assets/legal/*` の 3 項目チェックを追加：ライセンスページが読むパスがパッケージに無ければ
+  公開を拒否します。
+- `versionCode` 21。`v*` タグを push すると CI が Release を作成（署名 secret 未設定なら debug のプレリリース）。
+
+## [0.18.1] - 2026-12-06
+
+### 修正
+
+- **WAV 書き出しで前奏の無音とセグメント間の休符が消える**：`SongScore.chunks()` が「そのセグメントの最初の音」を開始点とし、
+  音符を 0 へ平行移動して各セグメントを先頭から詰めて書いていたため、前奏と長い休符がデータレベルで消えていました。現在は
+  セグメント 0 が tick 0 から、以降は前セグメントの終点から始まり、無音は `toEngineScore()` が休符として補います。
+- **レンダリングしながら再生のセグメント長**：`renderSegments` は各セグメント長を「全ソースの最長」から取っていたため、
+  歌唱トラックが短いとセグメント全体が短くなり、後続が前倒しになっていました。現在は窓のフレーム数 × 256 に固定。
+
+### テスト
+
+- `ChunkTimelineTest` を追加（4 例）：セグメント開始、セグメントの連続性、最終セグメントの終点、窓内の無音。
+
+## [0.18.0] - 2026-12-06
+
+### 追加
+
+- **セグメント単位の合成キャッシュ**（`RenderCache`）：キーは「速度 + tpq + 歌手 + 教師 + そのセグメントの音符 + そのセグメントの
+  調音曲線」の SHA-256 で、完全な WAV を保存。ディレクトリは `filesDir/rendercache/`、上限 512 MB、LRU で削除。試聴と
+  書き出しで共有し、メニューから消去でき、状態バーにヒット数が出ます。
+- **公式 VOICEVOX ENGINE HTTP API**（`EngineApi`）：`/version`、`/speakers`、`/speaker_info`、`/engine_manifest`、
+  `/supported_devices`、`/models`、`/setting`、`/audio_query`、`/accent_phrases`、`/validate_kana`、`/synthesis`、
+  `/multi_synthesis`、`/cancellable_synthesis`、`/connect_waves`、`/sing_frame_audio_query`、`/frame_synthesis`、
+  `/sing_frame_f0`、`/sing_frame_volume`、`/initialize_speaker`、`/is_initialized_speaker`。UtauTTS の `/v1/*` と共存し、
+  公式エンドポイントはトークンを検証しません。
+- ピアノロールの縦ズーム：既定の行高 34dp → 22dp、音域 24..108 → 0..127、連続スクロール、ピンチ、`zoomVertical()`、
+  `fitNotesVertically()`、メニュー 3 項目。
+- 設定ページに公式 API の説明を追加；`MAX_BODY` 1 MB → 8 MB。
+
+### 変更
+
+- `LocalApiServer.dispatch()` が query string を受け取るようになりました（公式エンドポイントは `text` / `speaker` をここから取得）。
+
+## [0.17.1] - 2026-12-05
+
+### 修正
+
+- **`.ustx` インポートが必ず失敗**：`when (key) { "notes:" -> ... }` の `key` は既にコロンで分割済みのため `inNotes` が真にならず、
+  `voiceParts` 配下の `-` 行がすべて新しい part と扱われていました。インデントで part と音符を区別するよう変更し、
+  `pitch.data` の読み込みも追加。
+- インポート後に `fillSingers()` を実行し、`playSong()` に「歌手未割当」のフォールバックを追加して、曲全体が無音になるのを
+  防ぎました。
+
+### ドキュメント
+
+- `THIRD-PARTY-NOTICES.md` を追加：voicevox_core、voicevox_onnxruntime、open_jtalk、音声モデル規約の帰属。
+
+## [0.17.0] - 2026-12-05
+
+### 追加
+
+- **レンダリングしながら再生**：`SongProject.windows(maxFrames)` が全トラックの無音点で窓を切り、`SongRenderer.renderSegments()`
+  が窓ごとにレンダリングとミックスを行い、最初の窓が書き終わった時点で再生開始。最初の音の遅延が「曲全体」から「1 窓」へ
+  短縮されました。
+- `renderToken` の増加で停止 / キャンセルを実装。
+
+## [0.16.0] - 2026-12-04
+
+### 追加
+
+- **マルチトラックプロジェクト**：`SongProject` / `SongTrack`、トラックごとに歌手、ゲイン、パン、ミュート / ソロ。
+- 音声トラック：任意の音声をインポートし、`AudioImporter` が 24 kHz モノラル PCM に統一。
+- ミックスダウンを 24 kHz ステレオ WAV で書き出し。
+
+## [0.15.0] - 2026-12-04
+
+### 追加
+
+- 長い曲の自動分割（フレーム予算 4096、切れ目は音符境界のみ）。
+- 調音ペン：ピアノロール上で 1/16 拍単位の半音オフセットを描画し、セグメントを跨ぐ補間点を自動補完。
+
+## [0.14.0] - 2026-12-03
+
+### 追加
+
+- **歌唱**：ピアノロールエディタ、`createSingFrameAudioQuery` + `frameSynthesis` の経路。
+- `.ustx` と `.vvproj` のインポート / エクスポート、教師 / 歌手の選択。
+
+## [0.13.0] - 2026-12-02
+
+### 追加
+
+- 公式 `voicevox_vvm` の GitHub リリースから音源をダウンロードしてインストール（`GithubVoicebankActivity`）。
+
+## [0.12.0] - 2026-12-01
+
+### 追加
+
+- 音節（モーラ）ごとの編集：音高、長さ、子音の長さ。
+- 一括編集：文単位の一括調整。
+
+## [0.11.0] - 2026-11-30
+
+### 追加
+
+- 緑テーマ（Material 3 ダイナミックカラーの基盤）。
+- システム読み上げパラメータ一式：話速、音高、抑揚、音量、前後のポーズ。
+
+## [0.10.0] - 2026-11-29
+
+### 変更
+
+- 単文合成と設定を 2 ページに分離。
+
+## [0.9.0] - 2026-11-28
+
+### 追加
+
+- `auto_follow`：読み上げ中のカードへ自動スクロール。
+
+## [0.8.0] - 2026-11-27
+
+### 追加
+
+- 全音源のオンデマンドダウンロード（27 個の `.vvm`、53 キャラ、138 スタイル）。
+- キャラ名をシステム言語に合わせてローカライズ。
+
+## [0.7.0] - 2026-11-26
+
+### 追加
+
+- カード型会話ページの仕上げ：長押しメニュー（上へ / 下へ / 削除）、この文から再生。
+
+## [0.6.0] - 2026-11-25
+
+### 追加
+
+- カード + アバター + ⋮ の会話ページ骨組み（UtauTTS の操作感に合わせる）。
+
+## [0.5.0] - 2026-11-24
+
+### 追加
+
+- **本アプリがサーバになる**：`LocalApiServer` が `127.0.0.1:8765` で `/v1/health|info|voicebanks|synthesize` を公開し、
+  UtauTTS の「設定 → 外部音源エンジン」から登録できるように。
+
+## [0.3.0] - 2026-11-22
+
+### 追加
+
+- 多言語 UI：英語 / 簡体字中国語 / 日本語。
+
+## [0.2.0] - 2026-11-21
+
+### 追加
+
+- システム TTS エンジンとして登録（`TtsService`）、任意のアプリから呼び出し可能。
+
+## [0.1.0] - 2026-11-20
+
+### 追加
+
+- 最初の動作版：公式 AAR `voicevoxcore-android:0.17.1` + `voicevox_onnxruntime 1.17.3`、`0.vvm` 同梱、オフラインで日本語音声を合成。
+
+[0.19.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.1...v0.19.0
+[0.18.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.0...v0.18.1
+[0.18.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.1...v0.18.0
+[0.17.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.0...v0.17.1
+[0.17.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.3.0...v0.5.0
+[0.3.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/styisme/VoicevoxAndroid/releases/tag/v0.1.0

@@ -1,5 +1,7 @@
 # 第三方组件与许可
 
+**简体中文** · [English](THIRD-PARTY-NOTICES.en.md) · [日本語](THIRD-PARTY-NOTICES.ja.md)
+
 本仓库只包含**源码与 Gradle/AAR 依赖**。运行时需要的大块二进制资产（音源、词典）由
 `tools/fetch-assets.sh` 从上游官方 release 拉取，不进 git——单文件超过 GitHub 100 MB 上限，
 也便于跟随上游版本。

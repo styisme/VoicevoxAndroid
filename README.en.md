@@ -1,0 +1,1189 @@
+# VOICEVOX for Android (port / 0.19.0)
+
+[![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
+
+[简体中文](README.md) · **English** · [日本語](README.ja.md)
+
+VOICEVOX CORE 0.17.1 packaged as a **fully offline, on-device** Android reader app. No Python, no VOICEVOX ENGINE, no network.
+
+**Docs**: [Build & CI](#0-whats-in-the-repo--how-to-run-it) · [Local API](docs/API.en.md) · [Changelog](CHANGELOG.en.md) · [Contributing](CONTRIBUTING.en.md) ·
+[License scope](LICENSE-SCOPE.en.md) · [Third-party](THIRD-PARTY-NOTICES.en.md)
+
+> The code is **MIT**, but the APK also ships VOICEVOX voice models, the VOICEVOX-built onnxruntime and the Open JTalk
+> dictionary. Those three are **not** MIT. What you may do and how to credit is defined only in
+> [LICENSE-SCOPE.en.md](LICENSE-SCOPE.en.md).
+
+- Artifacts: `dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk` (232 MB, includes the singing model), `dist/VoicevoxAndroid-0.19.0-x86_64-debug.apk` (for emulators)
+- New in 0.2.0: **system-level TTS engine** — once VOICEVOX is selected under "Text-to-speech", any app's `speak()` is rendered locally by VOICEVOX
+- Bundled voice models: `0.vvm` (talk, 4 characters / 10 styles: 四国めたん / ずんだもん / 春日部つむぎ / 雨晴はう) + `s0.vvm` (**singing**, ~30 characters, bundled since 0.14.0)
+- Minimum OS: Android 8.0 (API 26)
+- Dependencies: `jp.hiroshiba.voicevoxcore:voicevoxcore-android:0.17.1` (official AAR, JNI + core inside) + `voicevox_onnxruntime 1.17.3`
+
+## 0. What's in the repo / how to run it
+
+```bash
+git clone <this repo> && cd VoicevoxAndroid
+tools/fetch-assets.sh      # fetch Open JTalk dictionary, 0.vvm (talk) + s0.vvm (singing), onnxruntime
+./gradlew :app:assembleDebug
+```
+
+What is *not* in the repo (all ignored by `.gitignore`, because single files exceed GitHub's 100 MB limit):
+
+| Path | Size | How to get it |
+| --- | --- | --- |
+| `app/src/main/assets/models/*.vvm` | 181 MB | `tools/fetch-assets.sh`, or `VVM_FILES="0.vvm s0.vvm"` |
+| `app/src/main/assets/dict/` | 103 MB | same script (open_jtalk dictionary v1.11.1) |
+| `dist/*.apk` | 231 MB each | build it yourself, or take it from Releases / a mirror |
+| `local.properties` | — | put your local `sdk.dir` here |
+
+Third-party components and licenses: `THIRD-PARTY-NOTICES.en.md`; license boundaries: `LICENSE-SCOPE.en.md`.
+
+### Cloud build (GitHub Actions)
+
+Pushing to `main` or opening a PR runs `.github/workflows/android.yml`: install JDK 17 + SDK 34 → unit tests →
+fetch voice models and dictionary (cached) → build arm64-v8a and x86_64 → `zipalign`/`aapt2` checks →
+`tools/check-legal.sh` verifies the license texts are actually inside the APK → upload artifact.
+
+Signing uses optional secrets; **no keystore is committed**:
+
+| Secret | Purpose |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | base64 of release.jks; when missing the build falls back to a debug APK |
+| `VOICEVOX_STORE_PASSWORD` | keystore password |
+| `VOICEVOX_KEY_ALIAS` | key alias (default `voicevox`) |
+| `VOICEVOX_KEY_PASSWORD` | key password |
+
+Pushing a `v*` tag creates a Release with the APKs and `SHA256SUMS.txt`. Without a keystore it publishes a
+**prerelease debug build**, so it never mixes into the stable channel.
+
+Reproduce the same checks locally:
+
+```bash
+bash tools/check-legal.sh dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk
+```
+
+`samples/ustx/` holds four regression samples for the import feature (see `UstxParseTest`);
+`tools/ust2ustx.py` is the UST → USTX converter.
+
+## 1. Porting route: why no Python and no hand-written JNI
+
+Since 0.16 the upstream project ships Java/Kotlin bindings together with an Android AAR, and `Dll.loadLibrary()`
+explicitly checks `java.runtime.name == "Android Runtime"` — the path is officially supported:
+
+| Layer | Component | Notes |
+| --- | --- | --- |
+| Java API | `jp.hiroshiba.voicevoxcore.blocking.*` | `Onnxruntime` / `OpenJtalk` / `Synthesizer` / `VoiceModelFile` |
+| JNI + core | `libvoicevox_core_java_api.so` | packaged in the AAR, arm64-v8a / x86_64 |
+| Inference backend | `libvoicevox_onnxruntime.so` | **must be the VOICEVOX build**, see below |
+| Data | `open_jtalk_dic_utf_8-1.11` + `*.vvm` | kept in assets, extracted to private storage on first run |
+
+So the work here is "data placement + lifecycle + UI", not rewriting the native layer.
+
+## 2. Three pitfalls you must get past
+
+**1) 0.17 `.vvm` files use the quantized vv-bin format; Microsoft's onnxruntime cannot read them**
+
+The first working attempt used `com.microsoft.onnxruntime:onnxruntime-android:1.23.2` and failed with:
+
+```
+This ONNX Runtime does not support "vv-bin" format
+(note: load/link `voicevox_onnxruntime` instead of `onnxruntime`)
+```
+
+Switching to `voicevox_onnxruntime-android-arm64-1.17.3` from `VOICEVOX/onnxruntime-builder` fixed it immediately.
+This is **not stated in any official Android doc** and is the easiest place to get stuck.
+
+**2) The ORT version window is hard-coded**
+
+`Onnxruntime.LIB_MIN_REQUIRED_MINOR_VERSION = 17`, `MAX_SUPPORTED_MINOR_VERSION = 29`. voicevox_onnxruntime is only
+built up to 1.17.3, so it sits at the bottom edge of the window but works; anything newer has to be compiled yourself.
+
+**3) Two path constraints on Android**
+
+- `OpenJtalk.useUserDict()` requires `Os.setenv("TMPDIR", cacheDir, true)` first, otherwise user dictionaries blow up.
+  Already done in `VoicevoxEngine.create()`.
+- `OpenJtalk(dictDir)` and `VoiceModelFile(path)` accept **real file paths only**; assets entries have no path, so they
+  must be extracted to `filesDir` first. Copy the 100 MB `sys.dic` with a 1 MB buffer, otherwise first launch drags on
+  for over ten seconds.
+
+## 3. Project layout
+
+```
+VoicevoxAndroid/
+├─ app/src/main/
+│  ├─ java/com/styisme/voicevoxport/
+│  │  ├─ MainActivity.kt       # Toolbar + card UI: voice parameters / text & splitting / local API / log
+│  │  ├─ TtsService.kt         # system TTS engine (TextToSpeechService), callable from any app
+│  │  ├─ VoicevoxRuntime.kt    # process-wide engine singleton: UI and TTS share it, avoiding a double model OOM
+│  │  ├─ VoicevoxEngine.kt     # ORT→OpenJtalk→Synthesizer→.vvm setup and synthesis (synthesis is serialized)
+│  │  ├─ AssetInstaller.kt     # extract assets to filesDir, version-marked to avoid recopying
+│  │  ├─ WavPlayer.kt          # RIFF parsing + AudioTrack(MODE_STATIC) playback
+│  │  ├─ LogStore.kt           # ring-buffer log, the basis for diagnosing silent TTS failures
+│  │  ├─ LocaleUtil.kt         # in-app language switching (per-app locale)
+│  │  ├─ LocalApiServer.kt     # loopback HTTP server exposing voicebanks via the UtauTTS external-engine protocol
+│  │  ├─ EngineApiService.kt   # foreground service for that server (ongoing notification + engine warm-up)
+│  │  ├─ SentenceSplitter.kt   # auto sentence splitting / auto line breaking (UtauTTS rules)
+│  │  └─ WavMux.kt             # concatenating multiple WAV segments
+│  ├─ jniLibs/{arm64-v8a,x86_64}/libvoicevox_onnxruntime.so
+│  ├─ assets/dict/             # open_jtalk dictionary
+│  ├─ assets/models/0.vvm      # voice model (add or remove freely)
+│  ├─ assets/licenses/         # voice model and ORT terms of use
+│  ├─ res/values/               # default language = English
+│  ├─ res/values-ja/ values-zh-rCN/   # Japanese / Simplified Chinese
+│  ├─ res/xml/locales_config.xml      # system "App language" list
+│  ├─ res/mipmap-anydpi-v26/ic_launcher.xml  # adaptive icon (base + mic/waveform + monochrome layer)
+│  ├─ res/drawable/ic_launcher_foreground.xml / _monochrome.xml
+│  ├─ res/menu/main_menu.xml          # language entry on the right of the Toolbar
+│  ├─ res/colors.xml                  # same MD3 purple as UtauTTS
+│  └─ res/xml/tts_engine.xml          # entry point for the system TTS settings page
+├─ app/libs/voicevoxcore-android-0.17.1.aar   # not on Maven Central, pulled via flatDir
+└─ tools/                     # SmokeTest.java (same call chain) + PitchProbe.java (measures rate/pitch mapping)
+```
+
+## 4. Building
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/android-sdk     # needs platforms;android-34 + build-tools;34.0.0
+
+./gradlew assembleDebug
+# output: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+```
+
+Install (device):
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+adb logcat -s VoicevoxEngine VoicevoxCore     # first extraction logs here
+```
+
+Use `app-x86_64-debug.apk` for emulators. Release is unsigned, so either use debug builds or supply your own
+`signingConfig`.
+
+Assets (dictionary / `.vvm` / `voicevox_onnxruntime`) can be re-fetched with `tools/fetch-assets.sh`; change the
+`VVM_VERSION` / `ORT_VERSION` environment variables to switch versions.
+
+## 5. System-level TTS engine (0.2.0)
+
+The skeleton follows the UtauTTS Android port (its 641-line `TtsService` proved to work); only the synthesis layer is
+swapped for VOICEVOX.
+
+**Registration**: the manifest service needs all three pieces, or you get "installed but not listed":
+
+```xml
+<service android:name=".TtsService" android:exported="true"
+         android:label="@string/tts_engine_label"
+         android:permission="android.permission.BIND_TTS_SERVICE">
+  <intent-filter>
+    <action android:name="android.intent.action.TTS_SERVICE" />
+    <category android:name="android.intent.category.DEFAULT" />  <!-- without it, no "preferred engine" entry -->
+  </intent-filter>
+  <meta-data android:name="android.speech.tts" android:resource="@xml/tts_engine" />
+</service>
+```
+
+**Parameters must actually take effect** (the pitfall the UtauTTS port hit: otherwise "shown, silent, rate ignored"):
+
+| System parameter | VOICEVOX field | Mapping | Measured |
+| --- | --- | --- | --- |
+| `speechRate` 100/150/60 | `speedScale` | `rate / 100` (clamped 0.3–2.0) | 1.81 s / 1.21 s / 3.02 s — exactly 1.5× and 0.6× |
+| `pitch` 100/150/50 | `pitchScale` | `log2(pitch/100)` (clamped ±1.0) | ±0.5 → about 1.37× / 0.71× of F0 |
+
+The semantics of `pitchScale` are not documented; I measured them on the desktop JVM: synthesize a pure vowel at ±0.5
+and measure F0 frame by frame — the ratio lands near 2^±0.5, hence the `log2` mapping. Negative lowers, positive raises.
+
+**Other details**:
+
+- Synthesis runs on a dedicated worker thread; `onSynthesizeText` returns immediately and never blocks the Binder thread;
+- `onCreate` pre-warms the engine (160 MB of assets plus dictionary/model load), otherwise the first `speak()` caller
+  usually gives up before audio arrives;
+- Long text is chunked at sentence terminators (60 characters per chunk, up to 64 chunks) and streamed as PCM through
+  `audioAvailable`, so the first sound does not wait for the whole paragraph;
+- Every request carries a generation counter; after `onStop` old requests exit at chunk boundaries, so stale audio is
+  never fed to a new request;
+- Each character/style is registered as a system `Voice` (`voicevox-<styleId>`), so you can pick a timbre straight from
+  system settings;
+- Failures always go to `LogStore` (400-line ring buffer) and logcat — nothing fails silently.
+
+**One honest caveat**: VOICEVOX parses text with Open JTalk (Japanese rules). `ja` is fully supported; for `zh`/`en` I
+still report "available", because otherwise many Chinese reading apps that only ask about `zh` would mark the engine
+unusable and skip it. The cost is that Chinese is read with Japanese phonology — proper Chinese needs a Chinese
+model/front-end, which is a different project.
+
+**Usage**: after installing, go to Settings → System → Text-to-speech → Preferred engine, pick `VOICEVOX (Offline)`,
+tap "Listen to an example"; afterwards the read-aloud button in any app (readers, browsers, WeChat Read…) goes through
+local inference.
+
+## 6. Multilingual UI (0.3.0)
+
+Built the same way as the UtauTTS Android port — same mechanism, no home-grown wheel:
+
+| Layer | UtauTTS | This project |
+|---|---|---|
+| Switching API | `AppCompatDelegate.setApplicationLocales()` | same (`LocaleUtil.kt`) |
+| Resource layout | English default / `values-ja` / `values-zh-rCN` | same |
+| System "App language" | `res/xml/locales_config.xml` | same, listing `en` / `zh-CN` / `ja` |
+| Persistence below API 33 | `AppLocalesMetadataHolderService` + `autoStoreLocales=true` | same |
+| Entry point | language item in settings | "Language" button top-right of the main screen → PopupMenu |
+
+Points worth knowing:
+
+- The default resources are **English**, not Japanese. Same reason as UtauTTS: when the system language is outside the
+  three, English is the safest fallback.
+- `LocaleUtil.apply("")` means "follow system"; `current()` normalizes the `toLanguageTags()` prefix to `zh-CN` / `ja` /
+  `en`, so `zh-Hans-CN` and `zh-TW` both collapse to `zh-CN`.
+- Switching recreates the Activity via AppCompat. The engine is the process-wide `VoicevoxRuntime` singleton and does
+  **not** re-read 160 MB of assets — only the strings change.
+- Technical log lines (`asset` / `tts` / `ui` in `LogStore`) are always English regardless of UI language: logs are for
+  debugging and three mixed languages make them harder to read. All UI text lives in `strings.xml`; no hard-coded
+  user-visible strings remain in Kotlin.
+- The system TTS engine name is localized too (`tts_engine_label`: `VOICEVOX (Offline)` / `VOICEVOX（オフライン）` /
+  `VOICEVOX（离线引擎）`), because the system settings UI reads that resource directly.
+
+## 7. External voicebank engine: serving voicebanks to UtauTTS (0.5.0)
+
+**Course correction**: 0.4.0 made *this app call UtauTTS's local API* — the wrong direction. UtauTTS's design is the
+opposite: third-party software **serves its own voicebanks on a local port**, UtauTTS registers it as an "external
+voicebank engine", and then UtauTTS handles selection, editing and sentence splitting while synthesis is delegated.
+So what is needed here is for **this app to be the server**.
+
+The 0.4.0 client code (`ExternalEngine.kt`) and its UI card were deleted entirely rather than keeping two opposite
+directions fighting each other.
+
+### Minimal interface required by the peer (derived from UtauTTS `ExternalEngineClient` / `ExternalEngines.toLocalBank`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /v1/health` | Probe when "adding an engine"; passes when it returns 200 with `ok` not false |
+| `GET /v1/voicebanks` | Voicebank list, each with `id` / `name` / `language` / `phonemizers[]` / `sample_rate` / `description` (`icon_url`, `portrait_url` optional) |
+| `POST /v1/synthesize` | Returns WAV bytes (`Content-Type: audio/wav`), length must be > 44 |
+
+Synthesis request fields sent by UtauTTS: `text` / `reading` / `voicebank_id` / `language` / `phonemizer` / `settings` /
+`mora_durations_ms` / `pitch_offset_cent` / `api_version` / `client`.
+
+### Implementation here
+
+| File | Role |
+|---|---|
+| `LocalApiServer.kt` | Loopback HTTP server (`ServerSocket` + hand-written HTTP/1.1, `Connection: close`), four endpoints plus a `GET /` info page |
+| `EngineApiService.kt` | Foreground service with an ongoing notification; also pre-warms the engine so the first request does not wait for 160 MB of assets |
+| `ApiPrefs` | Port (default 8765) / token / on-off |
+| "Local API" card on the main screen | Toggle, port, token, copy address, open UtauTTS, live status (port · voicebank count · request count) |
+
+- Voicebank granularity = a VOICEVOX style (`id` is the decimal styleId string), named `character / style`.
+- `settings.mora_duration_ms` → `speedScale = 150 / mora_duration_ms` (clamped 0.3–2.0);
+  `settings.intonation_strength` → `intonationScale`, passed straight through.
+- `mora_durations_ms` / `manual_pitch` are **ignored honestly** and logged: the Open JTalk front-end does not accept
+  external syllable timing.
+- `pitch_offset_cent` is currently unused (UtauTTS settings carry no pitch either); kept at 1.0.
+
+### ⚠️ Why it fails to connect after installing (not this app — UtauTTS)
+
+The `Cleartext HTTP traffic to 127.0.0.1 not permitted` in the screenshot is thrown by **UtauTTS itself**: it targets
+`targetSdk = 35`, its manifest has neither `usesCleartextTraffic` nor `networkSecurityConfig`, and since Android 9 the
+platform blocks cleartext HTTP by default — **including 127.0.0.1**. Its `ExternalEngineClient` uses `http://`, so the
+"external voicebank engine" feature cannot work in its current release, regardless of who provides the engine.
+
+The fix on the UtauTTS side (two places, no business-logic change):
+
+1. Create `android/app/src/main/res/xml/network_security_config.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- allow cleartext for loopback only; everything else stays blocked -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
+```
+
+2. Add `android:networkSecurityConfig="@xml/network_security_config"` to `<application>` in
+   `android/app/src/main/AndroidManifest.xml`.
+
+## 7b. UI rework, icon, auto splitting and line breaking (0.5.0)
+
+### Icon
+
+`res/mipmap-anydpi-v26/ic_launcher.xml` (adaptive icon: `#101A24` base + mic/waveform foreground + Android 13
+monochrome layer). Pure vector, no bitmaps, so it is sharp at any dpi and needs no per-density PNGs. `roundIcon` matches.
+
+### UI
+
+Rearranged after the UtauTTS Android port skeleton — no longer one long page of stacked controls:
+
+- `CoordinatorLayout` + `AppBarLayout` + `MaterialToolbar` (language switch on the right, mirroring its `main_menu`)
+- `NestedScrollView` + `Widget.Material3.CardView.Filled` cards
+- Inputs use `Widget.Material3.TextInputLayout.OutlinedBox(.ExposedDropdownMenu)`; the character picker moved from
+  `Spinner` to `MaterialAutoCompleteTextView`
+- Three button tiers: primary `Button`, secondary `TonalButton`, tertiary `TextButton`
+- Palette switched to the UtauTTS MD3 purple (`#6750A4`), so the two apps look like siblings
+
+### Auto splitting
+
+`SentenceSplitter.kt` is a straight port of UtauTTS's `SentenceSplitter.java` (rules unchanged):
+
+1. Every newline breaks;
+2. Break after sentence terminators `。！？；…!?;`; an English period only counts when followed by whitespace or end of
+   text (`3.5` and `example.com` stay intact);
+3. If a sentence exceeds 48 characters, cut again at the nearest 、/，/, / space / colon.
+
+With "auto split" on, synthesis becomes **per-sentence synthesis + concatenation**: each sentence goes to the engine
+separately (Open JTalk's intonation over very long sentences is unreliable anyway), `WavMux.concat()` joins the `data`
+chunks (mismatched `fmt` raises an error instead of producing noise), and the progress bar shows "synthesizing 3 / 7: …".
+
+### Auto line breaking
+
+`wrapAtSentenceEnds()`: inserts `\n` only after each sentence terminator and touches nothing else. Consecutive
+terminators ("！？", "……") get a single insert at the end, and positions that already have a newline are skipped.
+This edits the text box content itself, so you can keep adjusting delivery by hand.
+
+## 7c. Conversation page (0.6.0, redone against the original UtauTTS in 0.7.0)
+
+The launch screen changed from "synthesis settings" to a conversation page, and settings dropped to a second-level page
+reached by the gear icon (with a back arrow).
+
+**0.6.0 shipped a chat-bubble stream that looked nothing like UtauTTS**: the original is "one message = one card", each
+card carrying its own voicebank dropdown, editable body, status line, read-aloud button and a ⋮ menu. 0.7.0 rebuilt it
+following `res/layout/item_chat_card.xml`:
+
+| Area | Implementation |
+| --- | --- |
+| Top | Voicebank dropdown, hint "voicebank used for this message"; a status line below ("Restored N messages.", "Imported N sentences") |
+| Card header | 44dp round avatar + `Dense.ExposedDropdownMenu` voicebank picker + ⋮ menu |
+| Card body | Borderless `TextInputEditText`, `BodyLarge`, max 8 lines, selectable; editing immediately marks "modified, tap read-aloud to apply" |
+| Card footer | Status line (pending / synthesizing 1/3… / playing 1/3… / done) + "Read aloud" text button |
+| Card menu | Read aloud, play from this sentence, move up, move down, delete |
+| Bottom | Multi-line input (max 4 lines) + "Stop" + "Send" |
+
+**The one substitution**: UtauTTS uses character artwork on the left of each card and as the background; this project
+ships no artwork, so it uses "first character of the name + one fixed pastel circle per character" and a very light
+vertical gradient background (`bg_chat_gradient.xml`). Real artwork would require a commissioned artist or per-character
+terms — a resource problem, not a code problem.
+
+Playback still follows the original: `Synthesis → MediaPlayer.onCompletion → next sentence`, continuing sentence by
+sentence inside a card; the `generation` counter invalidates in-flight results that get interrupted.
+
+**Draft persistence**: every add/edit/delete writes the `{text, style}` list to `filesDir/chat_draft.json` (on a worker
+thread); next launch restores it and shows "Restored N messages." in the status line. Clearing the conversation clears
+the draft too.
+
+## 7d. `.vvproj` import / export (0.7.0)
+
+`.vvproj` is the VOICEVOX editor project format: UTF-8 JSON `{appVersion, talk:{audioKeys,audioItems}, song:{...}}`,
+where each `audioItem` is `{text, voice:{engineId,speakerId,styleId}, query:{accentPhrases,...}}`. This project handles
+the talk track only, never `song`.
+
+- **Export** (⋮ → Export .vvproj, via SAF `CreateDocument`, no storage permission): each card calls
+  `VoicevoxEngine.createQuery()` so the engine parses it right then, and the real AudioQuery is serialized into `query`.
+  So when the editor opens it, mora durations and pitch curves are the engine's own output, not something invented here.
+  A sentence that fails to parse is skipped and logged; the rest still export. File name
+  `voicevox-chat-<timestamp>.vvproj`.
+- **Import** (⋮ → Import .vvproj, `OpenDocument`, `*/*`): accepts both `talk.*` and the older top-level
+  `audioKeys/audioItems`; maps `voice.styleId` back to a same-named style when possible (otherwise the currently selected
+  style), creating one card per item and writing the draft. Empty/unopenable sentences count as skipped, and the status
+  line reports "Imported N sentences (skipped M empty)".
+- To be explicit: on import only **text + styleId + the four coefficients (speed/pitch/intonation/volume)** are used;
+  per-mora durations and pitch points are not restored, because VOICEVOX CORE's Java binding offers no manual mora
+  editing beyond "synthesize a given query", so restoring them would be meaningless. Export is complete, because the
+  query is produced by the engine itself.
+
+## 7e. On-demand voicebank download + localized names (0.8.0)
+
+### Why not bundle everything
+
+The official `voicevox_vvm` 0.17.1 talk set is **27 `.vvm` files, 53 characters, 138 styles, about 1.65 GB** (the
+singing `s0.vvm` is not included; this port is talk-only). Neither shipping 1.65 GB in an APK nor making users pull it
+from a CDN is reasonable.
+
+Hence: **catalog built in + per-package on-demand download**.
+
+- `VoiceCatalog.kt` is the full catalog and is **not hand-typed**: generated by fetching only the first 128 KB of each
+  `.vvm` zip header over HTTP Range and reading `metas.json` (stored uncompressed inside the zip, plain text). Regenerate
+  it when versions change.
+- Only `0.vvm` (59 MB, 四国めたん / ずんだもん / 春日部紬 / 雨晴はう, 10 styles) ships in the APK as a fallback: without it
+  the engine cannot start on first launch, so the voicebank page marks it "bundled" and non-deletable.
+- The other 26 packages download from the "Voicebanks" page (`VoicebankActivity`) into `filesDir/voicevox/models/`, from
+  `https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.1/<key>.vvm`.
+- Downloads write `.part` first and rename only after a length check; on completion the model is **hot-loaded** into the
+  running engine (`VoicevoxEngine.loadModel`), and returning to the conversation page refreshes the dropdown on
+  `onResume` — no restart.
+
+### Localized names
+
+VOICEVOX has no official Chinese/English names, so a fixed transliteration table is used (four tables in `VoiceCatalog`:
+character × zh/en, style × zh/en):
+
+- UI language **Japanese** → original text (`ずんだもん / ノーマル`)
+- **Chinese** → `俊达萌 / 普通`, `春日部紬 / 傲娇`
+- **English** → `Zundamon / Normal`, `Kasukabe Tsumugi / Tsundere`
+- Names missing from the table **fall back to the engine's original string**, never an empty string.
+
+The language comes from `LocaleUtil.displayLanguage()`: a manually chosen language wins; with `AUTO` it follows the
+system (Chinese→zh, Japanese→ja, everything else→en).
+
+### Card binding changed
+
+Cards used to store "the index of the voicebank in the list"; once a new package was downloaded the list grew and the
+index pointed at someone else. 0.8.0 stores **styleId** in every card and in `UiPrefs` (e.g. `3` = ずんだもん/ノーマル);
+styleId is unique and stable across the whole catalog, and old drafts already stored the `style` field as styleId, so
+this is backward compatible.
+
+## 7f. Continuous playback / export all audio (0.8.0)
+
+- **Continuous playback** (menu "Continuous playback"): pushes all non-empty cards into a queue and reads them one by
+  one, skipping empty cards; pressing again mid-playback restarts from the first card (`generation` increments and
+  invalidates in-flight results).
+- **Export all audio** (menu "Export all audio"): SAF `CreateDocument("application/zip")`; inside each card sentences
+  are still split by `SentenceSplitter`, synthesized one by one and joined by `WavMux` into a single WAV, then zipped by
+  `ZipOutputStream` as `01_<first 16 chars>.wav` — the whole conversation's audio in one delivery. Entry names replace
+  `\ / : * ? " < > |` and whitespace with `_` so extraction does not break on any platform.
+
+## 7g. Auto-follow while reading (0.9.0, ported from UtauTTS `auto_follow`)
+
+In UtauTTS this is called "auto follow while reading" and behaves like auto page-turning: whichever card is being read
+scrolls into view, and the sentence currently being read gets a pale yellow background. If the user scrolls up to look
+back, it does not fight for 2.5 seconds and only updates the highlight in the background.
+
+Port points (matching `ChatActivity.java`'s `followCard` / `setActiveCard` / `highlightSentence` / `scrollCardIntoView`):
+
+- **Toggle**: ⋮ menu "Auto-follow while reading" (checkable), persisted as `auto_follow` in `ui_prefs`, on by default.
+- **Outline**: the playing `MaterialCardView` gets `strokeWidth=2dp`, `strokeColor=#6750A4`, others reset to 0; outline
+  only, background untouched, so cards still look like Filled style.
+- **Sentence highlight**: `SentenceSplitter` trims, so positions cannot be accumulated by length; it advances with
+  `indexOf` in order instead (`sentenceRange`). If not found, no highlight rather than a wrong one.
+- **Yielding**: `chatScroll.setOnTouchListener` only records `ACTION_DOWN/MOVE` timestamps and returns `false` without
+  consuming events; scroll requests within 2.5 seconds are dropped.
+- **Scrolling**: if the card is already fully visible, do nothing; otherwise `smoothScrollTo(top - 12dp)` so the card is
+  not jammed against the top edge.
+- **Timing**: `beginCard` scrolls once (so "scroll to bottom" in long conversations does not push the playing card out),
+  `playFile` follows on every sentence, and `finishCard` / `finishConversation` / `stopAll` clear the outline and
+  highlight.
+
+## 7h. Separating single-sentence synthesis from settings (0.10.0)
+
+The single `MainActivity` (titled "Synthesis settings") used to hold both "one sentence → WAV" and "local API / port /
+token / language / log". The two refresh at completely different times: synthesis only cares whether the engine is
+ready, settings care about port, connection count and language. 0.10.0 split it into two pages:
+
+| Page | Class | Content | How to open |
+| --- | --- | --- | --- |
+| Single-sentence synthesis | `MainActivity` | Voicebank dropdown + speed/pitch/intonation + text box + split toggle/auto line break + synthesize & play / export WAV + progress/status | Conversation ⋮ → "Single-sentence synthesis" |
+| Settings | `SettingsActivity` (new) | Local API (toggle, port, token, copy address, open UtauTTS, self-test, status line) + voicebanks / UI language / single-sentence entries + log | Gear on the conversation page; pages cross-link |
+
+- Layouts split into `activity_main.xml` (synthesis only) and the new `activity_settings.xml`; `main_menu.xml` deleted
+  (the synthesis page no longer needs a menu — all configuration lives in settings).
+- Language switching moved from the synthesis menu to settings (`btnLanguage`, showing "UI language: 中文" and opening a
+  `PopupMenu`); the conversation menu item stays. Both write `LocaleUtil`, so behaviour is identical.
+- The API self-test, connection count and per-second status refresh moved to settings unchanged (`api_status_on` still
+  takes 4 arguments).
+
+## 7i. Green theme + the full system read-aloud settings (0.11.0)
+
+### Theme color
+
+The MD3 palette moved from purple to green, in the same hue family as the official icon base `#A5D4AD`: primary
+`#2E6B45`, container `#B0F1C6`, `onPrimaryContainer #06210F`, surface `#F7FBF4`. The two purple values hard-coded in the
+conversation page (card outline, avatar text) now read `R.color.md_primary` / `md_on_primary_container`, so future theme
+changes only touch `colors.xml`.
+
+### System read-aloud: porting the whole UtauTTS TTS settings set
+
+UtauTTS's TTS capability has two parts: `TtsService` (the TextToSpeechService implementation) and `SynthSettings` plus
+four cards in its settings page. 0.11.0 completes both:
+
+- `TtsPrefs`: fields, defaults (mora 120 / pause 180 / lead 0 / intonation 4.0), ranges and SharedPreferences keys all
+  mirror `SynthSettings`, so both apps sound the same out of the box.
+- `VoicevoxEngine.synthesizeForTts()`: every setting really lands in the `AudioQuery` (not decoration):
+
+| Setting | Where it lands in VOICEVOX |
+| --- | --- |
+| mora length | scales every `mora.vowelLength` proportionally (`consonantLength` likewise) |
+| pause between sentences | every `accentPhrase.pauseMora.vowelLength`; the last sentence writes `postPhonemeLength` |
+| leading silence | `prePhonemeLength` |
+| intonation | `intonationScale = intonation / 4` (4.00 = neutral) |
+| boundary tone | when off, clears `isInterrogative`, so no rising tail |
+| stretch to fit | on: this layer scales mora lengths with `speedScale=1`; off: left to `speedScale` |
+| pause context | on: interrogative 1.3×, first sentence 0.9×; off: uniform baseline |
+| timing warp | on: proportional to the original rhythm; off: all moras equal length (mechanical but predictable) |
+| micro prosody | hashed per index, ±3% pitch jitter per mora, stable within a sentence |
+
+`TtsService` now uses this path too: voice priority "system Voice > voicebank chosen in settings > the engine's first
+style", speech rate multiplies mora and pause lengths (matching UtauTTS's `scaledSettings`), pitch still goes through
+`pitchScale`.
+
+### UI
+
+New `TtsSettingsActivity` (settings → "System read-aloud"), card order matching the original: system read-aloud
+(voicebank dropdown + open system TTS settings + **preview**) → duration (three sliders) → intonation (slider + two
+switches) → waveform (three switches) → restore defaults. Preview synthesizes one sentence with the current parameters
+and plays it immediately, so you hear the difference right away.
+
+### Desktop verification (actually run, not guessed)
+
+`.work/dl/ttsmap/TtsMapTest.java` runs the same rewrite logic on the JVM against 0.vvm:
+
+```
+[base]   bytes=241196 phrases=7
+[mapped] bytes=276524 mora120=5.76s base=5.024s
+[slow]   23.381s        # mora 600ms
+[flat]   6.571s         # timingWarp off, equal length
+```
+
+Conclusion: these fields are writable, synthesis raises no validation error after rewriting, and durations really follow
+(5.0 s → 23.4 s for the same sentence).
+
+## 7j. Per-syllable editing + batch editing (0.12.0, ported from the UtauTTS editor)
+
+### Entry points
+
+**Long-press the voicebank avatar** on a conversation card opens the editor (matching UtauTTS `ChatActivity`'s
+`avatar.setOnLongClickListener → openEditor`); the ⋮ menu also has "Per-syllable editing…" and "Batch editing…", both
+leading to the same page.
+
+### Why the piano roll was not ported
+
+UtauTTS's editor is a hand-drawn piano roll editing per-syllable cents and millisecond durations in its Go engine.
+VOICEVOX's editing unit is also the mora, but the data source is `AudioQuery`, where the writable fields are:
+
+| Field | Meaning | How this project edits it |
+| --- | --- | --- |
+| `Mora.pitch` | **log pitch** (ln Hz; measured 300 Hz ≈ 5.70, 0 = devoiced) | +n semitones = `pitch + n·ln2/12` |
+| `Mora.vowelLength` | vowel segment length (seconds) | multiplied by the duration factor |
+| `Mora.consonantLength` | consonant segment (seconds, may be null) | multiplied identically |
+
+So the UI is "syllable strip + two sliders for the selected syllable (pitch in cents / duration factor) + two sliders for
+the whole sentence (transpose in semitones / time scale)" — semantically one-to-one with a piano roll, without
+introducing hand-drawn curves.
+
+### A pitfall to remember: in log space you add, not multiply
+
+The first version wrote "raise n semitones" as `pitch * 2^(n/12)` (thinking "scale = raise"), and the desktop run exposed
+it: a 354 Hz syllable raised 6 semitones became **4039 Hz**. Because `pitch` stores ln(Hz), multiplying scales the
+logarithm too and explodes exponentially. The correct form adds `n·ln2/12`; the same syllable becomes 501.9 Hz
+(= 354 × 1.414), as expected.
+
+Also: syllables with `pitch == 0.0` are **devoiced** and always skipped — they must not be turned into voiced notes. After
+editing, values are clamped to `[2.0, 9.0]` (about 7 Hz – 8 kHz) so pushing the slider twice cannot reach illegal values.
+
+### Edited cards must be synthesized as a whole sentence
+
+Per-syllable indices are built from the **whole sentence's** `AudioQuery`; if the card still used auto-splitting, the
+indices would be misaligned with the per-sentence queries. So when `VoiceEdit.isEdited` is true, `beginCard` degrades
+`sentences` to `[card.text]` (the same rule as UtauTTS). Audio export and `.vvproj` export also follow the whole sentence
+and the edited curve.
+
+### Batch editing (something UtauTTS does not have)
+
+With several cards selected: short tap "Apply" = **stack** on each card's current values (0 semitones / ×1.00 means no
+change), long press "Apply" = **overwrite** with the slider values; optionally replace the voicebank for all; a separate
+"Clear edits" restores the engine's automatic prosody. Per-syllable offsets stay with their own card, and "apply to all
+cards" broadcasts only the two sentence-level values.
+
+### Drafts and compatibility
+
+Each `chat_draft.json` entry additionally stores `pitch` / `scale` / `mora_pitch` / `mora_length`; old drafts missing
+those keys fall back to `0 / 1.0 / empty`, so nothing becomes unreadable.
+
+### Desktop verification
+
+`.work/dl/ttsmap/EditTest.java` (isomorphic to `applyEdit`) runs 0.vvm on the JVM:
+
+```
+[base]   5.024s
+[edited] 5.067s      # syllable 2 +6 semitones, ×1.6 duration; that syllable 354 → 501.9 Hz, 0.100 → 0.114 s
+[whole]  7.115s      # whole sentence +5 semitones, ×1.5
+```
+
+## 7k. Installing voicebanks from the official GitHub repo (0.13.0)
+
+### Why an extra "repo" layer
+
+`VoiceCatalog` is a 0.17.1 catalog written at **compile time** (27 packages); the upside is a complete offline list with
+correct sizes and character names, the downside is that a new upstream release — or a package not in the table (future
+characters) — cannot be installed. So `VoicebankSource` reads `github.com/VOICEVOX/voicevox_vvm` at runtime.
+
+### Three data paths, degrading in order
+
+| Path | URL | Provides | Limitation |
+| --- | --- | --- | --- |
+| GitHub REST API | `api.github.com/repos/VOICEVOX/voicevox_vvm/releases`, `/releases/tags/<tag>` | tag, `size` (exact bytes), `digest` (`sha256:`) | 60 requests/hour per IP unauthenticated; measured rate-limited |
+| releases.atom | `github.com/.../releases.atom` | tags and timestamps only | no auth, no rate limit |
+| expanded_assets page | `github.com/.../releases/expanded_assets/<tag>` | asset rows for that tag: file name, `sha256:`, display size (**base 1024**) | needs HTML parsing; falls back to cache if the structure changes |
+
+When all three fail, the cache under `filesDir/github/` (`releases.json`, `assets-<tag>.json`) is used, so the last known
+list is available offline.
+
+### Download: resume + sha256 + hot load
+
+- If a `.part` file exists, `Range:` is sent from its length; a 206 continues writing, a 200 clears and restarts
+  (`VoicebankStore.downloadAsset`).
+- When the official asset carries `sha256:`, the digest is compared after download; a mismatch deletes the file and
+  reports an error.
+- Size fallback: more than 1 KB short of the declared length counts as failure; the progress percentage prefers the
+  server's `Content-Length`, because the "56.6 MB" on the page is a rounded display value.
+- Only after verification does `.part → final name`, then `load()` hot-loads it into the running engine — no restart.
+
+Measured (local curl): `Range: 0-1048575` returns `206 / bytes 0-1048575/59308488`; after a full download the `sha256`
+matches `sha256:ecd35374…` on the page exactly, so the official digests are usable.
+
+### UI
+
+A new "Install from GitHub…" entry in the voicebank page opens `GithubVoicebankActivity`: a version dropdown at the top
+(latest by default, with "Refresh" to force a network hit), one `.vvm` per row (known packages show character names,
+unknown ones show the file name; singing `s*.vvm` files are labelled "for singing" — `s0.vvm` has been bundled since
+0.14.0), and a "Download / Reinstall" button. After installing, packages outside the catalog appear in an "Other
+installed" section on the voicebank page and can be deleted.
+
+## 7l. Singing (0.14.0, modelled on the OpenUtau piano roll)
+
+Said up front: **the officially open-sourced VOICEVOX has no singing**. The VOICEVOX editor only does talk
+(`createAudioQuery` / `synthesis`); VOCALOID-style singing is an interface `voicevox_core` only gained after 0.16 with no
+UI to match. The real piano roll is OpenUtau (also built on voicevox_core) and VOICEVOX's own `voicevox_song` (closed
+source). So this version's UI learns from OpenUtau mobile while the engine uses voicevox_core's singing interface.
+
+### Two keywords on the engine side: teacher and singer
+
+The singing chain has two steps, and the two steps use **different** styles:
+
+```
+Score (notes + kana lyrics) --createSingFrameAudioQuery(teacherStyle)--> FrameAudioQuery
+FrameAudioQuery             --frameSynthesis(singerStyle)-------------> WAV
+```
+
+- The "teacher" lays out the score (`sing` or `singing_teacher` types). In the official `s0.vvm` only **波音リツ
+  ノーマル (6000)** is `sing`.
+- The "singer" makes sound (`frame_decode` type). In `s0.vvm`, dozens work: 3002 四国めたん through 3074 琴詠ニア.
+- Trying `3002` as a teacher yields `StyleNotFoundException`, whose message states only `[singing_teacher, sing]` is
+  accepted.
+- Every style in `0.vvm` is `streaming_talk` and cannot sing at all — so singing requires `s0.vvm`, which is why it is
+  bundled and why the APK grew from 97 MB to 231 MB.
+
+### Frame rate (measured, not read from docs)
+
+A 4200-frame output is `44.800` seconds, and the `f0` array length equals the frame count exactly:
+
+```
+1 frame = 256 samples @24kHz = 10.6667 ms, 93.75 frames/second
+```
+
+Hence `SECONDS_PER_FRAME = 256.0 / 24000.0`, and `SongScore.framesOf(tick)` rounds by it.
+
+### A constraint you must respect: rest at both ends
+
+`Score.validate()` rejects three kinds of score: not starting with a rest, not ending with a rest, gaps between notes.
+So `SongScore.toEngineScore()` does four things:
+
+1. Insert at least `max(gap, 0.05s)` of silence before the first note;
+2. Fill every gap between adjacent notes with rests (anything under one frame counts as one, otherwise the engine sees a
+   discontinuity);
+3. Append `0.05s` of rest at the end;
+4. Merge USTX `+` (tie) into the preceding note of the same pitch.
+
+A desktop replica of the same algorithm (`.work/dl/ttsmap/SongDemo.java`): 6 notes `ドレミファソら`, 120 BPM, 4/4 →
+8 engine notes (5 frames rest + 6×47 frames + 5 frames tail rest = 292 frames); `createSingFrameAudioQuery(6000)` passes,
+`frameSynthesis(3002)` outputs 149548 B / 24 kHz / mono / **3.115 s**, matching 292 × 10.667 ms exactly.
+
+### UI (learning from OpenUtau mobile)
+
+`SongActivity`: top toolbar + singer dropdown + BPM field + a hint line, `PianoRollView` in the middle, transport bar at
+the bottom (play / stop / status / zoom).
+
+Piano roll numbers: keyboard width 46 dp, pitch range MIDI 24–108, key height 34 dp, one beat 96 px by default (zoom
+0.25×–4×).
+
+Gestures follow OpenUtau conventions:
+
+| Action | Result |
+| --- | --- |
+| Tap empty space | Add a note at the nearest 1/16 beat, lyric copied from the previous note (default "ら") |
+| Drag note body | Move (snaps to 1/16 beat horizontally, semitones vertically) |
+| Drag right edge | Change duration (minimum 1/16 beat) |
+| Long-press note | Dialog to edit lyric / pitch / delete |
+
+Dragging remembers the original value at touch-down plus total displacement instead of accumulating per frame, so finger
+jitter cannot fling notes away.
+
+Lyrics accept **kana only** (`Kana.isSingable`): `SongNote.lyric` stores hiragana, and `Kana.toKana()` converts to katakana
+before sending — voicevox_core's singing model wants katakana and fails to parse kanji or English.
+
+### Import / export (`.ustx` / `.vvproj`, both directions)
+
+Both formats are read and written by hand against the official schema; no YAML library was pulled in (USTX only uses a
+narrow slice of YAML).
+
+`.ustx` (OpenUtau):
+
+```
+tempos[{position,bpm}] / timeSignatures[{barPosition,beatPerBar,beatUnit}]
+tracks[]{singer, phonemizer, TrackName, ...}
+voiceParts[]{position, duration, trackNo, notes[]{position, duration, tone, lyric}}
+resolution: 480
+```
+
+`UstxFile.parse` only accepts `resolution: 480` (other resolutions are scaled; absent means 480); `+` in lyrics is kept
+for `toEngineScore()` to merge; unparsable lines are counted in `skipped` and reported. `UstxFile.build` emits a minimal
+project OpenUtau opens directly (singer left empty, OpenUtau calls `USinger.CreateMissing()` to locate a voicebank).
+
+`.vvproj` (VOICEVOX editor):
+
+```
+appVersion / talk{audioKeys,audioItems} / song{tpqn, tempos, timeSignatures, tracks{id:track}, trackOrder}
+track = name, singer{engineId,styleId}, singingTeacher{styleId}, notes[]{id,position,duration,noteNumber,lyric},
+        pitchEditData[], volumeEditData[], phonemeTimingEditData{}, solo, mute, gain, pan
+```
+
+Note the note field is **`noteNumber`** (not `tone`), and `lyric` may be empty. `pitchEditData` / `volumeEditData` are
+written as empty arrays and the editor fills in defaults; import reads `singer.styleId` and switches the singer
+automatically when that style exists on the device.
+
+WAV export has its own entry point (same `frameSynthesis`, writing straight to a SAF output stream).
+
+### Entry points
+
+- Settings → "Singing…"
+- Conversation overflow menu → "Singing…"
+
+### How the bundled model gets into the APK
+
+`s0.vvm` (124 MB) goes into `assets/models/`, and `AssetInstaller`'s `BUNDLE_VERSION` moved from `0.17.1-1` to
+`0.17.1-2` — only upgrading users re-extract and get the singing model. Because `.vvm` is declared `noCompress += "vvm"`
+in `build.gradle.kts`, `assets.openFd().length` can be compared and extraction skipped when lengths match, avoiding
+copying 124 MB on every launch.
+
+### Known limits
+
+- Attention is O(n²): at 36000 frames ORT asks for about 11 GB in one go and fails. Songs up to ~1 minute are fine;
+  longer ones need chunking (no auto chunking yet).
+- No `pitchEditData` curve editing (OpenUtau's tuning pencil); only note pitch and duration.
+- Playback is "render the whole song, then play", so long songs have an obvious delay before the first note.
+
+## 7m. Auto chunking for long songs + tuning pencil (0.15.0)
+
+### Why chunk: O(n²) attention
+
+`frameSynthesis` attention grows with the square of the frame count. The 0.14.0 pitfall: at 36000 frames ORT demands
+about 11 GB. Back-solving gives roughly 8.5 bytes of attention buffer per frame²:
+
+| Frames per chunk | Duration (≈) | Attention buffer |
+| --- | --- | --- |
+| 2048 | 21.8 s | ≈ 35 MB |
+| 4096 | 43.7 s | ≈ 142 MB |
+| 8192 | 87.5 s | ≈ 570 MB |
+| 12000 | 128 s | ≈ 1.2 GB |
+
+Hence `SongRenderer.DEFAULT_MAX_FRAMES = 4096`: 43.7 seconds per chunk, ~142 MB of buffer, which phones can afford, and
+few enough seams that they are not obvious.
+
+### Where to cut: note boundaries only
+
+`SongScore.chunks(maxFrames)` groups by accumulated frames and **only cuts at note starts**, never splitting a syllable.
+For each chunk:
+
+1. Note positions are shifted to 0;
+2. The tuning curve is shifted with the chunk, with an interpolated point added at each end so curves connect across
+   chunks;
+3. Leading/trailing silence shrinks from the whole song's 0.05 s to **0.011 s (about one frame)** — the engine requires
+   rests at both ends, but one frame is enough between chunks, which sounds like a breath rather than a break.
+
+### Joining: a hand-written 44-byte WAV header
+
+`frameSynthesis` returns a complete WAV per chunk. Joining locates the `data` chunk per file (not assuming a 44-byte
+header) and writes PCM sequentially into one file; because the total length is unknown until all chunks are written, the
+header is written first and the `RIFF` and `data` little-endian lengths are back-filled via `RandomAccessFile.seek` at the
+end.
+
+### Tuning pencil
+
+0.14.0's `synthesizeSong` did query and synthesis in one call, so intermediate results were unavailable and pitch could
+not be edited. 0.15.0 splits the engine interface in two:
+
+```
+createSingFrameQuery(score, teacher) -> FrameAudioQuery（f0 is a writable float[], in Hz）
+frameSynthesize(query, singer)       -> WAV
+```
+
+- UI: a "Tune" toggle on the transport bar; when on, the finger becomes a pencil. Drag horizontally across notes, and the
+  vertical axis decides "how many semitones up/down relative to this note", range ±12, quantized to 1/16 beat and 0.1
+  semitone.
+- Apply: `f0[i] *= 2^(semitone/12)` (in log space you **multiply** — same origin as the 0.12.0 syllable-editing pitfall);
+  `f0[i] <= 0` (rests / devoiced) is skipped.
+- Frame↔tick mapping: frame i = `(i - leading rest frames) * 256/24000` seconds, and the engine's frame count equals the
+  sum of note frames (measured: 292 frames = 292×256 samples), so the mapping is exact.
+- Clearing: menu "Clear tuning".
+
+### Export compatibility
+
+- `.vvproj`'s `pitchEditData` is officially `z.array(z.number())`, **absolute Hz per frame**, with a sentinel for no data
+  (`-1` here). Export converts "relative semitones" via `440 * 2^((n-69)/12) * 2^(off/12)`; import converts back to
+  semitones and merges per 1/16 beat (otherwise a 5-minute song would generate hundreds of thousands of points).
+- `.ustx` tuning points are `pitch.data: [{x: ms relative to note start, y: 0.1 semitone}]` + `snapFirst`; export adds one
+  interpolated point at each end of every note. Import does not yet read the USTX pitch section (writing works in
+  OpenUtau; reading ignores tuning).
+
+### Desktop verification (a real 50-second song this time)
+
+`.work/dl/ttsmap/SongLong.java`, 100 notes × 0.5 s = 50 s, chunked at 4096 frames:
+
+```
+chunks=2  frames=4091/613
+chunk 0 f0=4091  pcm=2094592
+chunk 1 f0=613   pcm=313856  tunedFrames=613   （whole chunk +3 semitones）
+totalFrames=4704  pcmBytes=2408448  seconds=50.176  renderMs=16761
+```
+
+- Total frames equal the sum of chunk frames (4091+613=4704), so chunking neither dropped nor duplicated frames;
+- 50.176 s ≈ 50 s plus the two chunks' head/tail silences (4 × ~11 ms plus gap fills) — consistent;
+- Rendering 16.8 s for 50 s ≈ **3× realtime**; a 5-minute song takes about 100 s;
+- All 613 tuned frames had f0 multiplied by `2^(3/12)`, and no rest frames were touched.
+
+## 7n. Multi-track projects + audio tracks (0.16.0, targeting OpenUtau)
+
+### Data structure
+
+```
+SongProject(title, tempo, tpq, tracks[], activeIndex)
+  └ SongTrack(name, score{SongScore}, singerStyleId,
+              mute, solo, gainDb, pan,
+              audioPath?, audioSeconds, peaks)
+```
+
+- Singing track: `audioPath == null`, content is a `SongScore` (notes + tuning curve), rendered by the engine;
+- Audio track: `audioPath` points at the decoded "24 kHz mono WAV" cache created on import, `peaks` holds 512 waveform
+  buckets, and it is just a mix source at render time — never passed to the engine.
+
+`SongProject.syncTempo()` propagates tempo/resolution into every track's `SongScore` (engine queries need it); otherwise a
+track that was not activated after a BPM change would still use the old tempo.
+
+### How audio tracks get in
+
+`AudioImporter`: `MediaExtractor` finds the first audio track → `MediaCodec` decodes → per-frame averaging of channels into
+mono → **streaming linear interpolation** resampling to 24 kHz → write WAV (44-byte header reserved, length back-filled).
+Streaming rather than "read everything into a FloatArray": 10 minutes of 48 kHz stereo is 115 million samples, i.e. 460 MB
+as floats.
+
+After import, 512 peak buckets are computed (max absolute value per bucket) and drawn on the piano roll as "audio block +
+waveform".
+
+### Mixing (targeting OpenUtau's per-track volume/pan)
+
+`SongRenderer.renderProject()`:
+
+1. Filter with `audibleTracks()`: drop muted tracks; if any track is soloed, only solo tracks remain;
+2. Each singing track is rendered as before in 4096-frame chunks into 24k mono temp files; audio tracks use the cache
+   directly;
+3. Read each track in blocks (4096 samples), `v = s * 10^(gainDb/20)`, then compute left/right gains from
+   `pan ∈ [-100,100]`: left = `pan<=0 ? 1 : 1-pan`, right = `pan>=0 ? 1 : 1+pan` (both 1.0 at center; only the side you
+   pan away from attenuates);
+4. Sum, clip, write a **stereo** WAV (24 kHz / 16-bit / 2 channels).
+
+The timeline length is the maximum across tracks; shorter tracks simply leave silence.
+
+### UI
+
+- A track strip appears at the top: buttons like `1 Track1 M S`; tap = switch track, long-press = track settings;
+- Track settings: name, gain dB (-60..12), pan -100..100, mute, solo, singer (singing tracks), delete;
+- "＋Track" adds a singing track, "＋Audio" imports audio via SAF;
+- Switching to an audio track turns the piano roll into an audio block (waveform + file name) and disables the tuning
+  pencil.
+
+### Format mapping
+
+| Format | Multi-track | Audio tracks | Mix parameters |
+| --- | --- | --- | --- |
+| `.vvproj` | `song.tracks{}` + `trackOrder[]`, one set of notes/pitchEditData per track | not written (the VOICEVOX editor has no audio tracks) | `gain` / `pan` / `mute` / `solo` |
+| `.ustx` | `tracks[]` + one `voiceParts[]` per singing track (`trackNo` reference) | not written (`waveParts` requires the audio file next to the project, which SAF cannot provide) | `Volume` / `Pan` / `Mute` / `Solo` |
+
+### Verification status (honest)
+
+- Compiles, `versionCode 16 / 0.16.0`, `SongActivity` and the new widgets are in the APK;
+- The mixing formula and the 0.15.0 chunked rendering were only statically derived plus earlier desktop engine tests;
+- **Audio decoding (MediaCodec) and the whole mixing chain are not verified on a device** — this environment has no
+  Android device and MediaCodec cannot run on the JVM. If the first audio import fails, `LogStore` will show an exception
+  tagged `song`.
+
+## 7o. Render-while-playing (0.17.0)
+
+Previously "Play" rendered the whole project with `renderProject()` before any sound: 16 s wait for a 50-second song, and
+about a minute and a half for a 5-minute song. 0.17.0 renders and plays by **time window**.
+
+**Windowing rule**: only "all-track silence points" are used as window boundaries — the union of note intervals across all
+singing tracks, whose gaps are the safe points. This never splits a syllable (which would sing it twice). Each window is
+filled to a frame budget of `4096`, handled by `SongProject.windows(maxFrames)`.
+
+**Rendering one window**: for each singing track, `Score.windowSlice(start, end)` takes the notes inside the window
+(shifted to 0, tuning curve sliced accordingly) and renders to a 24k mono temp file; audio tracks are read as a sample
+offset into the original file; then everything is mixed by `gain/pan` into a 24k stereo `seg-N.wav`. Each finished window
+calls back `SongRenderer.Segment(index, total, startTick, endTick, file, samples)`.
+
+**Playback queue**: the Activity starts a `MediaPlayer` as soon as window 0 arrives and enqueues later windows; when the
+current one ends, the next is spliced in seamlessly if ready, otherwise "synthesizing next segment…" is shown while
+waiting. The playhead advances by `startTick + elapsed ms / ms-per-tick`. Pressing Stop increments `renderToken`; the
+render thread sees the changed token at the next window and stops, releasing the player.
+
+**Cost**: the whole song is still synthesized window by window, so total time is unchanged (about 3× realtime), but first
+sound drops from "wait for the whole song" to "wait for one window" (songs ≤43.7 s have a single window, so short songs
+start almost instantly). There is one file switch between segments; I cannot confirm from measurement whether a few
+milliseconds of gap appear. If you hear a seam, switching to `setNextMediaPlayer` pre-arming is the next step.
+
+## 7p. `.ustx` import fixed (0.17.1)
+
+The `.ustx` parser written in 0.14.0 had always been broken, just never exercised: in
+`when (key) { "notes:" -> inNotes = true }` the `key` had already been split at the first colon, so it always equalled
+`notes` and `inNotes` never became true; meanwhile any `-` line under `voiceParts` (including every note) was treated as a
+new part. The result was "a pile of empty parts" → `no note found in .ustx`. 0.17.1 rewrote that section:
+
+- `notes:` is matched on its own;
+- Part lines (2-space indent) and note lines (6+ spaces) are distinguished by indentation, with `noteIndent` remembering
+  the first note's indent;
+- `pitch.data` inside notes is now read (`{x: ms, y: 0.1 semitone}` → `PitchPoint(absolute tick, semitone)`); previously
+  write-only;
+- After importing a `.ustx`, `fillSingers()` runs once: `.ustx` carries no singer, so without it every track would have
+  `singerStyleId = 0`, the renderer would find no singer and the whole song would be silent; the same fallback was added to
+  `playSong()`.
+
+Regression test `app/src/test/java/.../UstxParseTest.kt`: four real samples (`ミク` 472 notes / `雨衣` 359 / `AI` 50 /
+three-track merge 881) plus one `build → parse` round trip, all passing (`./gradlew :app:testDebugUnitTest`).
+
+## 7q. 0.18.0: render cache / vertical piano-roll zoom / official ENGINE API
+
+### 1. Chunk-level render cache (`RenderCache.kt`)
+
+A singing chunk is ~40 s and ~2 MB, and previously every playback re-ran the model from scratch: editing one note
+recomputed the whole song, and repeat playback did too. 0.18.0 adds a disk cache whose granularity is exactly
+`SongRenderer`'s chunk:
+
+- Key = SHA-256(version + tempo + tpq + singer styleId + teacher styleId + all notes in the chunk (position/duration/
+  pitch/lyric) + that chunk's tuning curve), first 128 bits used as the file name;
+- Value = the complete WAV (44-byte header + PCM), usable both for splicing into exports and for feeding `MediaPlayer`;
+- Directory `filesDir/rendercache/` (not `cacheDir`, so the system clearing cache cannot delete a song you just rendered),
+  capped at 512 MB, evicting least-recently-used down to 80%;
+- `SongActivity` calls `resetStats()` before each `playSong()` and, after rendering, reports "N segments from the render
+  cache" in the status bar; the menu item "Clear render cache" wipes it.
+
+Any input change changes the key, so "edited a note but still heard the old audio" cannot happen. WAV export goes through
+the same `renderProject(..., cache = renderCache)`, so segments just previewed are not recomputed.
+
+### 2. Vertical piano-roll range
+
+`keyHeight` used to be hard-coded at 34dp with the pitch range locked to 24..108 — only 16 semitones on screen. Now:
+
+- Default row height 22dp (~25 semitones per screen), pitch range opened to MIDI 0..127;
+- `offsetTone` changed from `Int` to `Float`, so dragging scrolls continuously instead of jumping cell by cell;
+- `zoomVertical(factor)`: zooms row height around the centre pitch of the viewport, range 9dp (whole range) to 64dp
+  (precision pitch-bend work);
+- `fitNotesVertically()`: picks a row height from the current score's range and centres it;
+- Pinch: horizontal changes beat width, vertical changes row height, decided independently per axis (3% threshold to avoid
+  jitter);
+- New menu items "Taller rows / Show more notes / Fit all notes on screen".
+
+### 3. Official VOICEVOX ENGINE API (`EngineApi.kt`)
+
+On the same port (default 8765), besides `/v1/*` (the UtauTTS external voicebank protocol), the root paths now speak the
+official ENGINE protocol:
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/version` | `"0.17.1"` (core version) |
+| GET | `/speakers` | characters + styles (`type` is talk / sing / singing_teacher / frame_decode) |
+| GET | `/speaker_info?speaker_uuid=` | structure correct, icon/portrait/preview empty (no official assets bundled) |
+| GET | `/engine_manifest` `/supported_devices` `/models` `/setting` | for client compatibility checks |
+| POST | `/audio_query?text=&speaker=&is_kana=` | text → AudioQuery |
+| POST | `/accent_phrases?text=&speaker=&is_kana=` | prosody only |
+| POST | `/validate_kana?text=&speaker=` | `true` when valid, 422 otherwise |
+| POST | `/synthesis?speaker=` | AudioQuery (JSON) → WAV |
+| POST | `/multi_synthesis?speaker=` | AudioQuery array → zip (000.wav…) |
+| POST | `/cancellable_synthesis` `/connect_waves` | same semantics as upstream |
+| POST | `/sing_frame_audio_query?speaker=` | score → FrameAudioQuery |
+| POST | `/frame_synthesis?speaker=` | FrameAudioQuery → WAV |
+| POST | `/sing_frame_f0` `/sing_frame_volume` | pitch / volume curves |
+
+Two implementation details:
+
+- `serve()` used to drop the query string; it is now parsed into a map and passed into `dispatch`, which every official
+  endpoint needs for `text` / `speaker`;
+- Official endpoints **skip token auth**: clients written against the official protocol do not know
+  `X-UtauTTS-Token`, the server binds `127.0.0.1` only, and local trust is reasonable; `/v1/*` still validates as before.
+
+`MAX_BODY` went from 1 MB to 8 MB (`sing_frame_*` f0 arrays get long).
+
+Desktop verification (real core + real model, `ApiTest.java`): `createAudioQuery` returns 2 sentences / 5 mora,
+`fromAccentPhrases` rebuild passes `validate()` and synthesizes an 87 KB WAV; `createAudioQueryFromKana("コン'ニチワ")`
+works; `createSingFrameF0/Volume` returns 141 frames and `frameSynthesis` produces a 72 KB WAV.
+
+### 4. 0.18.1: export lost the leading silence
+
+Symptom: exporting a multi-track project to WAV, the silence at the start of every track disappeared — vocals started
+immediately.
+
+The cause was `SongScore.chunks()`: it took each chunk's start as "the first note of this chunk"
+(`start = group.first().position`), shifted notes by `start` to 0, and `render()` then wrote chunks back to back — so
+leading silence did not exist at the data level. Nor was it only the beginning: long rests between chunks were squeezed
+out too, so longer songs felt increasingly rushed.
+
+The fix does not touch audio bytes, only the chunking convention:
+
+- Chunk 0 starts at tick 0; every later chunk starts at the **previous chunk's end** (`previousEnd`);
+- Note local coordinates = original position − chunk start, so leading beats become the first note's `position` in the
+  score;
+- `toEngineScore()` already turns the `gap` before the first note into a rest (`max(gap, leadRest)`), so the silence
+  reaches the engine score intact.
+
+The same class of bug in render-while-playing was fixed too: `renderSegments` used to take each segment's length from
+"the longest of all sources", so a short singing track shortened the segment and later segments started early; it is now
+`project.framesBetween(start, end) * 256`, strictly aligned across tracks.
+
+Verification:
+
+- New unit test `ChunkTimelineTest` (4 cases): chunk 0 has `startTick=0` and keeps the first note's position; later chunks
+  start at the previous end; adjacent chunks are contiguous and the last chunk ends at the song end; `windowSlice` keeps
+  silence inside the window; `framesOf` asserts 1920 ticks = 188 frames and 7200 ticks = 703 frames.
+- Desktop run of `LeadingRestTest` against the real engine: score = 188 frames rest + 47 frames "ラ" + 1 frame rest,
+  synthesis output 60416 samples (= 236 frames × 256, zero error), first note sounding at 1.997 s (expected 2.005 s),
+  proving the rest became an equally long silence (the engine leaves ~−50 dB noise floor rather than digital zero).
+
+## 8. Verification status (honest)
+
+Done:
+
+1. **The call chain really runs on the JVM** — `tools/SmokeTest.java` follows exactly the app's order
+   (ORT→OpenJtalk→Synthesizer→loadVoiceModel→createAudioQuery→speed/pitch/intonation→synthesis) on x86_64 Linux and
+   produces a 3.68 s / 24 kHz mono WAV, RMS 1930, peak 14071 — not silence; 2.7 s including model load.
+2. **Rate/pitch mapping measured**: `speedScale` 1.0/1.5/0.6 → 1.81s/1.21s/3.02s; `pitchScale` ±0.5 → about 1.37×/0.71×
+   of F0.
+3. **APK builds**, `aapt2 badging` confirms minSdk 26 / targetSdk 34 / package `com.styisme.voicevoxport`, and the four
+   `.so` files land in the right per-ABI directories.
+4. **Multilingual config is really in the package**: `aapt2 dump xmltree --file res/xml/locales_config.xml` lists
+   `en`/`zh-CN`/`ja`; `<application>` carries `android:localeConfig`; `AppLocalesMetadataHolderService` is in the manifest
+   with `enabled=false` and the `autoStoreLocales` meta-data; `badging` shows `application-label-ja` / `-zh-CN`.
+5. **(0.4.0 history) the external API protocol was exercised against UtauTTS's real server**: its `LocalApiServer.java`
+   copied verbatim to a desktop JVM (only `AppLog` stubbed) plus an echo backend on 8765:
+   - `GET /v1/health` with `X-UtauTTS-Token` → `{"ok":true,...}`; without → 401
+   - `GET /v1/info` parses `plans` / `voicebanks` / `defaults.mora_duration_ms`
+   - `POST /v1/synthesize` with the JSON this client actually builds (`text`/`language`/`phonemizer`/`voicebank_id`/
+     `mora_duration_ms`/`pitch_offset_cent`/`intonation_strength`) → 200 `audio/wav` with `X-UtauTTS-Duration-Ms`,
+     `-Units`, `-Reading`, `-Elapsed-Ms` headers. The echoed body matched what the client sent byte for byte.
+6. **0.5.0's icon and foreground service are in the package**: `badging`'s `application-icon-*` all point to
+   `mipmap-anydpi-v26/ic_launcher.xml`; `dump xmltree` confirms `EngineApiService` with `foregroundServiceType=dataSync`;
+   `INTERNET` / `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` / `POST_NOTIFICATIONS` are all present; `dexdump`
+   contains `LocalApiServer` / `EngineApiService` / `SentenceSplitter` / `WavMux` / `ApiPrefs`.
+7. **The TTS service is really in the package**: `aapt2 dump xmltree` confirms `.TtsService` with `BIND_TTS_SERVICE` +
+   `TTS_SERVICE` action + `DEFAULT` category + `tts_engine` meta-data; `dexdump` confirms `TtsService` /
+   `VoicevoxRuntime` / `LogStore` are in the dex.
+
+### A real bug fixed in 0.6.0: "1 engine registered, 0 voicebanks"
+
+The screenshot showed UtauTTS's "external voicebank engine" as `Voicevox · 127.0.0.1:8765 · 0 voicebanks`. That is not a
+connection failure (which shows "cannot reach engine: …") — it **connected and received an empty list**.
+
+Cause: `/v1/voicebanks` used `VoicevoxRuntime.peek()`. `peek()` only reads the singleton without triggering a load, while
+`EngineApiService` warms up on a separate thread (160 MB of models to disk plus building the ONNX session, tens of
+seconds at minimum). During that window `peek()` is always `null`, so the code dutifully returned
+`{"voicebanks":[],"count":0}` — the peer saw zero voicebanks.
+
+Fix (`LocalApiServer.kt`):
+
+- New `readyEngine(app)`: when `peek()` is empty, call `VoicevoxRuntime.get(app)` **right there**. `get()` has a lock, so
+  if the warm-up thread is loading it waits for that same instance instead of loading twice; on failure it logs and
+  returns empty, so the peer gets a 503 rather than a fake success.
+- `/v1/voicebanks`, `/v1/info`, `/v1/synthesize` all go through `readyEngine`.
+- Every request logs one line like `GET /v1/voicebanks -> 200 1234B`, so the in-app log immediately shows whether the peer
+  asked at all and what status it received.
+
+After installing 0.6.0, tap "Refresh voicebanks" once in UtauTTS (the previously registered entry re-fetches the list).
+
+8. **0.7.0's card conversation page and vvproj are in the package**: `aapt2 dump badging` still shows
+   `launchable-activity` as `ChatActivity`, versionName 0.7.0; `dexdump` contains `ChatActivity` / `VvProj` / `UiPrefs`;
+   all `card_*` / `vvproj_*` strings exist in the three `strings.xml` files (a missing one fails the build beyond
+   `MissingTranslation`, and the build passed).
+9. **`.vvproj` structure checked against official docs**: `appVersion` / `talk.audioKeys` / `talk.audioItems` /
+   `voice.styleId` / `query.accentPhrases[].moras[].{text,consonant,consonantLength,vowel,vowelLength,pitch}` /
+   `pauseMora` / `isInterrogative` all match what the VOICEVOX editor writes (cross-checked against a .vvproj format write-up
+   and the AudioQuery definition in VOICEVOX sources). **I have never opened an exported file in the real VOICEVOX desktop
+   app** — that step is yours to verify.
+
+Not done: **no real device or emulator run** (no Android device, no KVM here). So "JNI dlopens the .so from
+nativeLibraryDir on ART" is reasoned, not measured. The 0.5.0 loopback HTTP server was **only checked at the code level
+against the peer's parsing rules, never started in a process** (the Kotlin service needs an Android Context and cannot run
+on a desktop JVM), and app ↔ real-device UtauTTS integration was never attempted. To actually integrate, first solve
+UtauTTS's cleartext HTTP restriction (section 7), otherwise it cannot reach any `http://127.0.0.1` engine. The
+**language switch itself has never been tapped on a device** — per-app locale is pure AppCompat behaviour with low risk,
+but "the dropdown resets after PopupMenu recreates the Activity" can only be seen on hardware. If startup hangs at
+"loading engine…", check the `dlopen by path:` line in the log — the app already implements the two-level strategy of
+absolute path first, soname fallback.
+
+### 0.8.0 diagnostics (the "0 voicebanks" round)
+
+The server no longer returns an empty list (all three endpoints use `readyEngine()`), so any remaining cause is on the
+peer side. Two things were added:
+
+- **Connection counter**: `LocalApiServer.connectionCount`, incremented on each `accept` and logged as
+  `conn #n from <ip>`; the fourth parameter of the settings status line shows the cumulative count.
+- **Self-test button**: "Run self-test" hits its own `/v1/health` and `/v1/voicebanks` with an HTTP client, showing the
+  HTTP code / voicebank count / elapsed time, cleanly separating "the server is broken" from "the peer never connected".
+  (This is why `network_security_config` was re-added: cleartext allowed only for `127.0.0.1` / `localhost`.)
+
+Decision table — tap "Refresh voicebanks" on the peer once:
+
+| Connection count | Meaning | Next step |
+| --- | --- | --- |
+| +1, list still empty | The peer asked but failed to parse | Check fields (is `id` a plain numeric string), check both logs |
+| Unchanged | The peer sent no request (usually cached an earlier empty result) | Fix on the peer side: do not cache an empty list |
+
+The peer-side issue is written up separately in `../UtauTTS-外部声库引擎-0声库问题.md`.
+
+## 9. Adding other voice models
+
+`.vvm` files are self-contained (one file may hold several characters). Grab `N.vvm` from
+[voicevox_vvm releases](https://github.com/VOICEVOX/voicevox_vvm/releases):
+
+- drop it into `app/src/main/assets/models/` and rebuild; or
+- `adb push 3.vvm /sdcard/Android/data/com.styisme.voicevoxport/files/voicevox/models/` and restart the app.
+
+The code loads every `.vvm` under `models/` and expands all styles in the dropdown — no logic change needed.
+
+Since 0.8.0 it is even easier: open the app's "Voicebanks" page (side ⋮ menu → Manage voicebanks) and tap download; all
+27 packages (53 characters / 138 styles) are listed there and usable once downloaded.
+
+## 10. License and attribution (do not remove)
+
+This project's **code** is MIT (see [LICENSE](LICENSE)). But an APK contains more than code; the per-item boundaries are
+in [LICENSE-SCOPE.en.md](LICENSE-SCOPE.en.md) and the full texts in [`licenses/`](licenses/):
+
+| Component | Terms | Key points |
+| --- | --- | --- |
+| This project's source | MIT | Use freely, keep the copyright and license notice |
+| `voicevox_core` (AAR) | MIT (© 2021 Hiroshiba Kazuyuki) | MIT since 0.16; LGPL up to 0.15 — do not mix them up |
+| `voicevox_onnxruntime` | VOICEVOX ONNX Runtime terms of use | **Not MIT**; based on MIT ONNX Runtime but the custom build adds its own terms |
+| Open JTalk dictionary | Modified BSD (© 2009 NAIST) | Keep `assets/dict/COPYING` |
+| Voice models `.vvm` | VOICEVOX voice model terms of use | "組み込んで再配布" is allowed, but audio must be credited |
+
+Hard requirements for the voice models: when publishing synthesized audio you must write `VOICEVOX:character`
+(e.g. `VOICEVOX:四国めたん`, `VOICEVOX:ずんだもん`, `VOICEVOX:波音リツ`); decompiling and publishing the methods is
+forbidden, as is harming the authors or third parties and violating public order and morals; some characters additionally
+forbid political/religious use — see the full text (`assets/licenses/voicevox_vvm_TERMS.txt` and
+[`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](licenses/VOICEVOX-VOICE-MODEL-TERMS.txt)).
+
+Since 0.19.0 the app ships a "Settings → Licenses & credits" page that renders MIT, the license-scope note, the
+third-party list, both VOICEVOX terms and the dictionary `COPYING` verbatim in-app, plus a "Copy credit line" button
+(default `VOICEVOX:ずんだもん`; change it to the character you actually used). Those texts are copied from the repository
+root into `assets/legal/` at build time by `copyLegalDocs`, so the repository and the APK show the same single copy.
+
+In CI, `tools/check-legal.sh` verifies after packaging that the three term files, the three documents under
+`assets/legal/`, the dictionary `COPYING`, the voice model and the native libraries are all inside the APK, and refuses to
+upload otherwise — legality is enforced by a script, not by memory.
+
+## 11. Possible next steps
+
+- Pre-arm the next segment with `setNextMediaPlayer` between singing chunks to remove the few milliseconds of file switch
+  (there is still one `prepare()` per segment boundary).
+- Import user dictionaries (`UserDict`); `TMPDIR` is already set up; the official API's `/user_dict*` currently returns 501.
+- The official API's `/speaker_info` currently leaves icon/portrait/preview empty (no official assets bundled); showing
+  them would require bundled assets and verified permission.
+- `.vvproj` / `.ustx` export drops audio tracks with no UI warning; a "audio tracks are not exported with the project"
+  notice is needed.
+- Device verification gaps: `MediaPlayer` segment playback, pinch gestures and `MediaCodec` audio-track decoding are only
+  verified logically on the desktop, never as a full flow on hardware.

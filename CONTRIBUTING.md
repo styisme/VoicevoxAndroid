@@ -1,5 +1,7 @@
 # Contributing
 
+**简体中文** · [English](CONTRIBUTING.en.md) · [日本語](CONTRIBUTING.ja.md)
+
 感谢愿意花时间改进 VoicevoxAndroid。这个项目的难点不在 UI，而在「JNI + 大模型 + 音频时间轴」，
 提交前请先读完这份约定，能省掉很多往返。
 
@@ -34,6 +36,29 @@ tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime�
 构建时由 `copyLegalDocs` 复制进 `assets/legal/` 供 App 内「许可与署名」页显示。
 **不要**在 `app/src/main/assets/` 下另建一份副本；改条款只改根目录，然后跑
 `tools/check-legal.sh <apk>` 确认它确实进了包。
+
+## 文档三语约定
+
+对外文档一律三份，中文为默认文件名：
+
+| 文档 | 中文 | English | 日本語 |
+| --- | --- | --- | --- |
+| README | `README.md` | `README.en.md` | `README.ja.md` |
+| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` |
+| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` |
+| 许可范围 | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
+| 第三方组件 | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
+| 本地 API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
+
+三条硬规则：
+
+1. **改一处改三处**：只改一个语言版本视为半成品 PR，CI 的 `Check docs trilingual` 会对结构问题直接失败；
+2. **顶部切换行**：紧跟一级标题，形如 `**简体中文** · [English](README.en.md) · [日本語](README.ja.md)`，两侧互链且用相对路径；
+3. **`LICENSE` 例外**：MIT 原文只有英文版有效，另附 `LICENSE.zh-CN.md` / `LICENSE.ja.md` 作为参考译本，开头必须写明「非正式译本，
+   以英文原文为准」。
+
+提交前本地跑一遍 `bash tools/check-docs.sh`（检查三份是否齐全、切换行是否互链、日文版是否残留简体中文用词）。
+新增文档时把文件名加进 `tools/check-docs.sh` 的 `DOC_BASES` 数组，否则校验不会覆盖到它。
 
 ## 代码约定
 

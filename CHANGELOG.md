@@ -1,5 +1,7 @@
 # Changelog
 
+**简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
+
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.19.0 = 21），不套 `主*10000+次*100+修订` 那套。
 

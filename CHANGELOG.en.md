@@ -1,0 +1,201 @@
+# Changelog
+
+[简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
+
+Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
+`versionCode` simply increments by one (currently 0.19.0 = 21); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.19.0] - 2026-12-06
+
+### Added
+
+- **In-app "Licenses & credits" page** (`LicenseActivity`, entry in settings): renders MIT, `LICENSE-SCOPE.md`,
+  `THIRD-PARTY-NOTICES.md`, both VOICEVOX terms of use and the Open JTalk `COPYING` verbatim, plus a "Copy credit line"
+  button (`VOICEVOX:character` template, ready to paste into a video description).
+  The legal texts are copied from the repository root into `assets/legal/` at build time by `copyLegalDocs` — one source, no
+  drift.
+- Third-party: no new dependencies.
+
+### Changed
+
+- `tools/check-legal.sh` gained three checks for `assets/legal/*`: if the paths the license page reads are not in the package,
+  publishing is refused.
+- `versionCode` 21. A `v*` tag makes CI create a Release (a debug prerelease when no signing secrets are configured).
+
+## [0.18.1] - 2026-12-06
+
+### Fixed
+
+- **Exported WAV lost the intro silence and rests between chunks**: `SongScore.chunks()` used "the first note of this chunk" as
+  the chunk start, shifted notes to 0 and wrote chunks back to back, so the intro and long rests vanished at the data level.
+  Now chunk 0 starts at tick 0 and every later chunk starts at the previous chunk's end, with the silence filled in as rests by
+  `toEngineScore()`.
+- **Segment length in render-while-playing**: `renderSegments` used to take each segment's length from "the longest of all
+  sources", so a short singing track shortened the segment and later segments ran early; it is now fixed to
+  window frames × 256.
+
+### Tests
+
+- New `ChunkTimelineTest` (4 cases): chunk start, chunk contiguity, last chunk end, silence inside a window.
+
+## [0.18.0] - 2026-12-06
+
+### Added
+
+- **Chunk-level render cache** (`RenderCache`): keyed by SHA-256 of "speed + tpq + singer + teacher + the chunk's notes + the
+  chunk's tuning curve", storing the complete WAV; directory `filesDir/rendercache/`, 512 MB cap, LRU eviction; shared by
+  preview and export; the menu can clear it and the status bar shows the hit count.
+- **Official VOICEVOX ENGINE HTTP API** (`EngineApi`): `/version`, `/speakers`, `/speaker_info`, `/engine_manifest`,
+  `/supported_devices`, `/models`, `/setting`, `/audio_query`, `/accent_phrases`, `/validate_kana`, `/synthesis`,
+  `/multi_synthesis`, `/cancellable_synthesis`, `/connect_waves`, `/sing_frame_audio_query`, `/frame_synthesis`,
+  `/sing_frame_f0`, `/sing_frame_volume`, `/initialize_speaker`, `/is_initialized_speaker`. Coexists with UtauTTS `/v1/*`;
+  official endpoints do not check the token.
+- Piano-roll vertical zoom: default row height 34dp → 22dp, pitch range 24..108 → 0..127, continuous scrolling, pinch,
+  `zoomVertical()`, `fitNotesVertically()`, three menu entries.
+- Settings page documents the official API; `MAX_BODY` 1 MB → 8 MB.
+
+### Changed
+
+- `LocalApiServer.dispatch()` now receives the query string (official endpoints read `text` / `speaker` from it).
+
+## [0.17.1] - 2026-12-05
+
+### Fixed
+
+- **`.ustx` import always failed**: in `when (key) { "notes:" -> ... }` the `key` had already been split at the colon, so
+  `inNotes` never became true; every `-` line under `voiceParts` was treated as a new part. Now parts and notes are
+  distinguished by indentation, and `pitch.data` is read as well.
+- `fillSingers()` runs after import and `playSong()` gained a "no singer assigned" fallback, avoiding a completely silent song.
+
+### Docs
+
+- New `THIRD-PARTY-NOTICES.md`: attribution for voicevox_core, voicevox_onnxruntime, open_jtalk and the voice model terms.
+
+## [0.17.0] - 2026-12-05
+
+### Added
+
+- **Render while playing**: `SongProject.windows(maxFrames)` cuts windows at all-track silence points,
+  `SongRenderer.renderSegments()` renders and mixes window by window, and playback starts as soon as window 0 is written — first
+  sound latency drops from "the whole song" to "one window".
+- `renderToken` increments implement stop/cancel.
+
+## [0.16.0] - 2026-12-04
+
+### Added
+
+- **Multi-track projects**: `SongProject` / `SongTrack`, with per-track singer, gain, pan, mute/solo.
+- Audio tracks: import any audio, normalized to 24 kHz mono PCM by `AudioImporter`.
+- Mixdown export as 24 kHz stereo WAV.
+
+## [0.15.0] - 2026-12-04
+
+### Added
+
+- Automatic chunking for long songs (frame budget 4096, cuts only at note boundaries).
+- Tuning pencil: draw semitone offsets on the piano roll in 1/16-beat steps, with interpolated points across chunks.
+
+## [0.14.0] - 2026-12-03
+
+### Added
+
+- **Singing**: piano-roll editor, `createSingFrameAudioQuery` + `frameSynthesis` chain.
+- Import/export `.ustx` and `.vvproj`; teacher/singer selection.
+
+## [0.13.0] - 2026-12-02
+
+### Added
+
+- Download and install voicebanks from the official `voicevox_vvm` GitHub releases (`GithubVoicebankActivity`).
+
+## [0.12.0] - 2026-12-01
+
+### Added
+
+- Per-syllable (mora) editing: pitch, length, consonant length.
+- Batch editing: uniform adjustments across a sentence.
+
+## [0.11.0] - 2026-11-30
+
+### Added
+
+- Green theme (Material 3 dynamic color base).
+- Full system read-aloud parameters: rate, pitch, intonation, volume, leading/trailing pauses.
+
+## [0.10.0] - 2026-11-29
+
+### Changed
+
+- Single-sentence synthesis and settings split into two pages.
+
+## [0.9.0] - 2026-11-28
+
+### Added
+
+- `auto_follow`: automatic scrolling to the currently read card.
+
+## [0.8.0] - 2026-11-27
+
+### Added
+
+- On-demand download of all voicebanks (27 `.vvm`, 53 characters, 138 styles).
+- Character names localized to the system language.
+
+## [0.7.0] - 2026-11-26
+
+### Added
+
+- Card conversation page completed: long-press menu (move up/down/delete), play from this sentence.
+
+## [0.6.0] - 2026-11-25
+
+### Added
+
+- Card + avatar + ⋮ conversation page skeleton (aligned with UtauTTS interaction).
+
+## [0.5.0] - 2026-11-24
+
+### Added
+
+- **This app as a server**: `LocalApiServer` exposes `/v1/health|info|voicebanks|synthesize` on `127.0.0.1:8765` for UtauTTS to
+  register under "Settings → External voicebank engine".
+
+## [0.3.0] - 2026-11-22
+
+### Added
+
+- Multilingual UI: English / Simplified Chinese / Japanese.
+
+## [0.2.0] - 2026-11-21
+
+### Added
+
+- Registered as a system TTS engine (`TtsService`), callable by any app.
+
+## [0.1.0] - 2026-11-20
+
+### Added
+
+- First runnable version: official AAR `voicevoxcore-android:0.17.1` + `voicevox_onnxruntime 1.17.3`, bundled `0.vvm`, offline
+  Japanese speech synthesis.
+
+[0.19.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.1...v0.19.0
+[0.18.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.0...v0.18.1
+[0.18.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.1...v0.18.0
+[0.17.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.0...v0.17.1
+[0.17.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.3.0...v0.5.0
+[0.3.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/styisme/VoicevoxAndroid/releases/tag/v0.1.0

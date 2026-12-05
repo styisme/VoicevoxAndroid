@@ -1,5 +1,7 @@
 # 本地 API 文档
 
+**简体中文** · [English](API.en.md) · [日本語](API.ja.md)
+
 App 内置一个 HTTP 服务端（`LocalApiServer`），**只监听 `127.0.0.1`**，默认端口 `8765`。
 同一个端口上跑两套协议：
 

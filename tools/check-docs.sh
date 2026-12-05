@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# 文档三语齐备性自检：每个文档必须有 中文(.md) / English(.en.md) / 日本語(.ja.md) 三份，
+# 每份顶部都要有交叉链接的切换行；日文版不得残留简体中文用词（切换行本身除外）。
+# 用法：bash tools/check-docs.sh   （在仓库根执行；CI 里的 "Check docs trilingual" 步骤也调用它）
+set -uo pipefail
+
+DOC_BASES=(
+  "README"
+  "CHANGELOG"
+  "CONTRIBUTING"
+  "LICENSE-SCOPE"
+  "THIRD-PARTY-NOTICES"
+  "docs/API"
+)
+
+# 只在中文里出现、日文里不该出现的词（多字词，避免与日文常用汉字误伤）。
+# 切换行本身含「简体中文」，检查时会先剔除。
+ZH_ONLY=(
+  "简体中文" "设置" "页面" "声库" "数据" "网络" "时间轴" "缓存" "渲染" "导出" "导入"
+  "轨道" "声线" "面板" "参数" "麦克风" "视频" "音频" "服务器" "客户端" "编译"
+  "仓库" "文档" "下载" "上传" "安装" "支持" "我们" "你的" "可以" "已经"
+  "如果" "因为" "所以" "但是" "这个" "那个" "什么" "怎么" "没有" "就是"
+)
+
+fail=0
+note() { printf '  \033[31m✗\033[0m %s\n' "$1"; fail=$((fail + 1)); }
+pass() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
+
+# 取文件前 8 行里的切换行（切换行必须紧跟标题，纵深不超过 3 行）
+switch_line() { head -8 "$1" | grep -m1 -E '简体中文|日本語|English' || true; }
+
+for base in "${DOC_BASES[@]}"; do
+  zh="${base}.md"
+  en="${base}.en.md"
+  ja="${base}.ja.md"
+  echo "[$base]"
+  before=$fail
+
+  for f in "$zh" "$en" "$ja"; do
+    [ -f "$f" ] || note "缺少 $f"
+  done
+  [ -f "$zh" ] && [ -f "$en" ] && [ -f "$ja" ] || continue
+
+  zh_name=$(basename "$zh")
+  en_name=$(basename "$en")
+  ja_name=$(basename "$ja")
+
+  for pair in "$zh:$en_name:$ja_name" "$en:$zh_name:$ja_name" "$ja:$zh_name:$en_name"; do
+    f=${pair%%:*}
+    rest=${pair#*:}
+    a=${rest%%:*}
+    b=${rest#*:}
+    line=$(switch_line "$f")
+    if [ -z "$line" ]; then
+      note "$f 顶部缺少语言切换行"
+    elif ! printf '%s' "$line" | grep -qF "($a)" || ! printf '%s' "$line" | grep -qF "($b)"; then
+      note "$f 的切换行没有同时链到 $a 与 $b"
+    fi
+  done
+
+  # 日文版中文残留（剔除切换行后扫描）
+  body=$(grep -v -F "$(switch_line "$ja")" "$ja" 2>/dev/null || true)
+  for w in "${ZH_ONLY[@]}"; do
+    if printf '%s' "$body" | grep -qF "$w"; then
+      line_no=$(printf '%s\n' "$body" | grep -nF "$w" | head -1 | cut -d: -f1)
+      note "$ja 残留中文用词「$w」（剔除切换行后第 ${line_no} 行）"
+    fi
+  done
+
+  [ "$fail" -eq "$before" ] && pass "三语齐备且切换行互链"
+done
+
+# LICENSE 是法务文本：英文原文为唯一有效版本，另附中/日参考译本
+echo "[LICENSE]"
+for f in LICENSE LICENSE.zh-CN.md LICENSE.ja.md; do
+  [ -f "$f" ] || note "缺少 $f"
+done
+for f in LICENSE.zh-CN.md LICENSE.ja.md; do
+  [ -f "$f" ] || continue
+  if ! head -6 "$f" | grep -q "LICENSE" || ! head -6 "$f" | grep -qE "参考译本|参考訳"; then
+    note "$f 顶部需注明「非正式参考译本，以英文原文为准」"
+  fi
+done
+[ -f LICENSE.zh-CN.md ] && [ -f LICENSE.ja.md ] && pass "英文原文 + 中/日参考译本"
+
+echo
+if [ "$fail" -ne 0 ]; then
+  echo "文档三语自检失败：$fail 项"
+  exit 1
+fi
+echo "文档三语自检通过"

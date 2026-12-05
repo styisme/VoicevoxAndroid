@@ -62,6 +62,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # 文档三语自检：README / CHANGELOG / CONTRIBUTING / LICENSE-SCOPE / THIRD-PARTY-NOTICES / docs/API
+      # 必须各有 中文(.md) / English(.en.md) / 日本語(.ja.md)，且顶部切换行互链、日文版无简体残留
+      - name: Check docs trilingual
+        run: bash tools/check-docs.sh
+
       # 纯逻辑单测（.ustx 解析、缓存键、切段时序）不需要音源，先跑，几十秒出结果
       - name: Unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest

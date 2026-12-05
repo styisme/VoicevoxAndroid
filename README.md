@@ -1,5 +1,7 @@
 # VOICEVOX for Android（移植版 / 0.19.0）
 
+**简体中文** · [English](README.en.md) · [日本語](README.ja.md)
+
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
