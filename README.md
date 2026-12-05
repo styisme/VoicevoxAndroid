@@ -25,6 +25,8 @@ tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm�
 | `dist/*.apk` | 每份 231 MB | 自行构建，或从 Release / 网盘取 |
 | `local.properties` | — | 写本机 `sdk.dir` |
 
+第三方组件与许可见 `THIRD-PARTY-NOTICES.md`。
+
 `samples/ustx/` 是导入功能的回归样本（4 个，见 `UstxParseTest`），`tools/ust2ustx.py` 是 UST → USTX 转换脚本。
 
 ## 一、移植路线：为什么不用 Python，也不自己写 JNI
