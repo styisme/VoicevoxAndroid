@@ -112,7 +112,10 @@ object UstxFile {
                 "voiceParts" -> {
                     // 结构：voiceParts[] → { position / duration / trackNo / name / notes: [ - position ... ] }
                     // 音符行与 part 行都以 `-` 开头，只能靠缩进区分（part 2 格、音符 6 格起）。
-                    val isPitchPoint = inPitchData && body.startsWith("-")
+                    // 调音点在音符号（6 格）下面两层（12 格）。早先只看「以 - 开头」，
+                    // 结果第一个音符的 pitch.data 之后，**后面所有音符的 `- position` 都被当成调音点吞掉**，
+                    // 整首只剩一个音符。所以这里必须连缩进一起判。
+                    val isPitchPoint = inPitchData && body.startsWith("-") && indent > noteIndent.coerceAtLeast(0)
                     when {
                         body == "notes:" -> {
                             inNotes = true
@@ -146,6 +149,9 @@ object UstxFile {
                             if (isNote) {
                                 if (noteIndent < 0) noteIndent = indent
                                 flushNote()
+                                // 新音符开始，上一个音符的 pitch 块到此为止
+                                inPitch = false
+                                inPitchData = false
                                 val value = SongNote(part?.position ?: 0, 0, 60, "")
                                 note = value
                                 applyField(value, body.removePrefix("-").trim())

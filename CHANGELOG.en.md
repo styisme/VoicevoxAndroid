@@ -3,7 +3,25 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.20.1 = 24); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.20.2 = 25); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.20.2] - 2026-12-06
+
+### Fixed
+
+- **A `.ustx` with pitch data imported only its first note**: after a note's `pitch.data`, the parser treated every following
+  note's `- position:` line as a pitch point and swallowed it, leaving one note with an ever-growing duration. The check only
+  looked for a leading `-`, not the indentation; it now requires deeper indentation than the note line and clears the pitch
+  state when a new note starts. It went unnoticed because no regression sample had pitch data.
+
+### Repository
+
+- **The repository is now public**: the code is MIT and the shipped voice/runtime terms are under `licenses/`. To make that
+  safe, the four projects converted from **real songs** were moved out of `samples/ustx/` (local `.samples-private/`,
+  gitignored) — they carry third-party melody and lyrics.
+- They are replaced by generated scales/chords from `tools/make-test-fixtures.py` (scale, two parts, three tracks, pitch data),
+  shipped under MIT. `UstxParseTest` now **fails** when a sample is missing instead of silently skipping — on CI those five
+  cases had been testing nothing.
 
 ## [0.20.1] - 2026-12-06
 

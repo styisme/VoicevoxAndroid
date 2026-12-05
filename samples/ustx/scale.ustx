@@ -1,0 +1,62 @@
+ustxVersion: 0.6
+name: "Scale"
+comment: ""
+outputDir: "Vocal"
+cacheDir: "UCache"
+resolution: 480
+key: 0
+timeSignatures:
+  - barPosition: 0
+    beatPerBar: 4
+    beatUnit: 4
+tempos:
+  - position: 0
+    bpm: 120.0
+tracks:
+  - singer: ""
+    phonemizer: ""
+    TrackName: "Scale"
+    TrackColor: "Blue"
+    Mute: false
+    Solo: false
+    Volume: 0.0
+    Pan: 0.0
+voiceParts:
+  - position: 0
+    duration: 2640
+    trackNo: 0
+    name: "Scale"
+    comment: ""
+    notes:
+      - position: 480
+        duration: 240
+        tone: 60
+        lyric: "ら"
+      - position: 720
+        duration: 240
+        tone: 61
+        lyric: "ら"
+      - position: 960
+        duration: 240
+        tone: 62
+        lyric: "ら"
+      - position: 1200
+        duration: 240
+        tone: 63
+        lyric: "ら"
+      - position: 1440
+        duration: 240
+        tone: 64
+        lyric: "ら"
+      - position: 1680
+        duration: 240
+        tone: 65
+        lyric: "ら"
+      - position: 1920
+        duration: 240
+        tone: 66
+        lyric: "ら"
+      - position: 2160
+        duration: 240
+        tone: 67
+        lyric: "ら"

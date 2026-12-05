@@ -65,7 +65,8 @@ Reproduce the same checks locally:
 bash tools/check-legal.sh dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk
 ```
 
-`samples/ustx/` holds four regression samples for the import feature (see `UstxParseTest`);
+`samples/ustx/` holds four regression samples for the import feature (see `UstxParseTest`), **generated** by
+`tools/make-test-fixtures.py` — plain scales and chords, no third-party melody or lyrics, so they ship under MIT;
 `tools/ust2ustx.py` is the UST → USTX converter.
 
 ## 1. Porting route: why no Python and no hand-written JNI

@@ -64,7 +64,9 @@ tools/fetch-assets.sh      # Open JTalk 辞書、0.vvm（トーク）、s0.vvm�
 bash tools/check-legal.sh dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk
 ```
 
-`samples/ustx/` はインポート機能の回帰サンプル（4 件、`UstxParseTest` 参照）、`tools/ust2ustx.py` は UST → USTX 変換スクリプトです。
+`samples/ustx/` はインポート機能の回帰サンプル（4 件、`UstxParseTest` 参照）で、`tools/make-test-fixtures.py` による
+**生成物**です（音階と和音のみ、第三者の旋律・歌詞を含まないため MIT で配布できます）。`tools/ust2ustx.py` は UST → USTX
+変換スクリプトで、変換した工程はコミットしないでください。
 
 ## 1. 移植方針：なぜ Python も自前 JNI も使わないのか
 

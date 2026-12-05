@@ -1,0 +1,57 @@
+ustxVersion: 0.6
+name: "PitchEdit"
+comment: ""
+outputDir: "Vocal"
+cacheDir: "UCache"
+resolution: 480
+key: 0
+timeSignatures:
+  - barPosition: 0
+    beatPerBar: 4
+    beatUnit: 4
+tempos:
+  - position: 0
+    bpm: 120.0
+tracks:
+  - singer: ""
+    phonemizer: ""
+    TrackName: "Bend"
+    TrackColor: "Blue"
+    Mute: false
+    Solo: false
+    Volume: 0.0
+    Pan: 0.0
+voiceParts:
+  - position: 0
+    duration: 1440
+    trackNo: 0
+    name: "Bend"
+    comment: ""
+    notes:
+      - position: 0
+        duration: 480
+        tone: 60
+        lyric: "あ"
+        pitch:
+          data:
+            - {x: 0.0, y: 0.0}
+            - {x: 120.0, y: -5.0}
+            - {x: 240.0, y: 0.0}
+          snapFirst: true
+      - position: 480
+        duration: 480
+        tone: 62
+        lyric: "い"
+        pitch:
+          data:
+            - {x: 0.0, y: 0.0}
+            - {x: 240.0, y: 10.0}
+          snapFirst: true
+      - position: 960
+        duration: 480
+        tone: 64
+        lyric: "う"
+        pitch:
+          data:
+            - {x: 0.0, y: 0.0}
+          snapFirst: true

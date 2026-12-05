@@ -30,4 +30,4 @@ Copyright (c) 2026 styisme
 - `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so` —— VOICEVOX ONNX Runtime 利用規約（非 MIT）
 - `app/src/main/assets/dict/` —— Open JTalk 词典，修改 BSD，© 2009 奈良先端科学技術大学院大学
 - `app/src/main/assets/models/*.vvm` —— VOICEVOX 音声モデル利用規約（可在 App 内再分发，需署名）
-- `samples/ustx/` —— 由用户提供的 UST 转换而来，不随 MIT 授权，公开使用前请自行确认原曲版权
+- `samples/ustx/` —— 由 `tools/make-test-fixtures.py` 生成的音阶/和弦样本，随 MIT 授权（不含他人作品）

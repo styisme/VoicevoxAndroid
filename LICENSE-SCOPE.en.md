@@ -56,9 +56,12 @@ religious use) are in the full text, which is both in this app's "Licenses & cre
 
 ## 4. Samples and converted artifacts
 
-`samples/ustx/*.ustx` were converted from user-supplied `.ust` files with `tools/ust2ustx.py` and contain only note positions,
-pitches and kana lyrics — **no audio**. A UST file itself may carry the melody copyright of the original song; verify before
-publishing. This part is not covered by this project's MIT license.
+`samples/ustx/*.ustx` are **generated** by `tools/make-test-fixtures.py`: a scale, chords, a multi-track file and a pitch-edit
+file. They contain only note positions, pitches and kana lyrics — **no audio and no third-party melody or lyrics** — and are
+therefore MIT-licensed like the code.
+
+Projects converted from real songs (which may carry third-party melody and lyric rights) are **not** committed; they stay in
+`.samples-private/` locally (gitignored). If you convert your own `.ust` with `tools/ust2ustx.py`, do not commit the output.
 
 ## 5. Releases and CI artifacts
 

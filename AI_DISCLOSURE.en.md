@@ -42,8 +42,8 @@ was carried by a human.
    compile-time guarantees.
 2. **The intermittent singing-WAV export crash is undiagnosed**: 0.19.1 persists a crash log and ships "Share diagnostics"
    so a real stack trace can be obtained.
-3. **Copyright of the songs behind `samples/ustx/` is unconfirmed**: they were converted from user-supplied UST files;
-   confirm before publishing.
+3. **The samples are now generated scales and chords**: projects converted from real songs were moved out of the repository
+   (they live in a local `.samples-private/`), so the public repo carries no third-party melody or lyrics.
 4. **No release signing**: without keystore secrets in CI the artefacts are debug builds and cannot upgrade a release install.
 5. **AI-written docs may still contain errors**: version numbers, links and branch names were checked by hand, but omissions
    are possible; the code is authoritative and an issue is welcome.

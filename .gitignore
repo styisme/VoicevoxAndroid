@@ -22,3 +22,7 @@ app/src/main/assets/dict/
 keystore.properties
 *.jks
 *.keystore
+
+# 真实歌曲转换出来的工程（含他人作品的旋律/歌词）：不随公开仓库分发，本地留在 .samples-private/
+.samples-private/
+samples/ustx/*.ust
