@@ -297,4 +297,24 @@
     <string name="song_segment_ready">已渲染 %1$d/%2$d 段</string>
     <string name="song_playing_segment">正在播放 %1$d/%2$d</string>
     <string name="song_waiting_segment">正在合成下一段…</string>
+
+    <!-- 0.19.0：应用内许可与署名（VOICEVOX 条款要求クレジット表記） -->
+    <string name="license_title">许可与署名</string>
+    <string name="license_intro">本应用代码为 MIT；随包的 VOICEVOX 音源、VOICEVOX ONNX Runtime、Open JTalk 词典都不在 MIT 覆盖范围内，各自按原厂条款。下面是这些条款的原文，直接读本 APK 内随包的文件。</string>
+    <string name="license_version">版本 %1$s</string>
+    <string name="license_credit_hint">公开发布合成音频时，按音源条款署名，例如 VOICEVOX:ずんだもん（把 ずんだもん 换成你实际用的角色）。</string>
+    <string name="license_credit_value">VOICEVOX:ずんだもん</string>
+    <string name="license_copy_credit">复制署名</string>
+    <string name="license_copied">署名已复制</string>
+    <string name="license_loading">读取中…</string>
+    <string name="license_missing">（未随包：%1$s）</string>
+    <string name="license_doc_mit">本项目代码 · MIT</string>
+    <string name="license_doc_scope">许可范围说明（哪些受 MIT、哪些不受）</string>
+    <string name="license_doc_third_party">第三方组件清单</string>
+    <string name="license_doc_core">VOICEVOX Core · 利用規約</string>
+    <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
+    <string name="license_doc_dict">Open JTalk 词典 · 修改 BSD</string>
+    <string name="settings_license">许可与署名</string>
+    <string name="settings_license_desc">随包条款原文、第三方组件清单，以及发布音频时该用的署名串。</string>
+
 </resources>

@@ -297,4 +297,24 @@
     <string name="song_segment_ready">%1$d/%2$d セグメントを生成済み</string>
     <string name="song_playing_segment">再生中 %1$d/%2$d</string>
     <string name="song_waiting_segment">次のセグメントを合成中…</string>
+
+    <!-- 0.19.0：アプリ内ライセンス表示（音声モデル利用規約のクレジット表記に対応） -->
+    <string name="license_title">ライセンスとクレジット</string>
+    <string name="license_intro">アプリのコードは MIT です。同梱の VOICEVOX 音声モデル、VOICEVOX ONNX Runtime、Open JTalk 辞書は MIT の対象外で、それぞれ本来の規約に従います。以下はこの APK に同梱されたファイルをそのまま表示したものです。</string>
+    <string name="license_version">バージョン %1$s</string>
+    <string name="license_credit_hint">合成音声を公開するときは、音声モデルの規約に従ってクレジットを表記してください（例：VOICEVOX:ずんだもん）。</string>
+    <string name="license_credit_value">VOICEVOX:ずんだもん</string>
+    <string name="license_copy_credit">クレジットをコピー</string>
+    <string name="license_copied">クレジットをコピーしました</string>
+    <string name="license_loading">読み込み中…</string>
+    <string name="license_missing">（同梱なし：%1$s）</string>
+    <string name="license_doc_mit">本プロジェクトのコード · MIT</string>
+    <string name="license_doc_scope">MIT の範囲（何が対象で何が対象外か）</string>
+    <string name="license_doc_third_party">サードパーティ製コンポーネント</string>
+    <string name="license_doc_core">VOICEVOX Core · 利用規約</string>
+    <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
+    <string name="license_doc_dict">Open JTalk 辞書 · 修正 BSD</string>
+    <string name="settings_license">ライセンスとクレジット</string>
+    <string name="settings_license_desc">同梱規約の原文、サードパーティ表記、音声公開時のクレジット表記。</string>
+
 </resources>

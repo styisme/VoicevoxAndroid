@@ -86,6 +86,13 @@
             android:label="@string/tts_title"
             android:parentActivityName=".SettingsActivity" />
 
+        <!-- 0.19.0：许可与署名页（随包条款原文 + 可复制的署名串），从设置页进入 -->
+        <activity
+            android:name=".LicenseActivity"
+            android:exported="false"
+            android:label="@string/license_title"
+            android:parentActivityName=".SettingsActivity" />
+
         <!-- 单句合成页：只放文本框和按钮，配置项都在设置页 -->
         <!-- 0.14.0：唱歌页 -->
         <activity

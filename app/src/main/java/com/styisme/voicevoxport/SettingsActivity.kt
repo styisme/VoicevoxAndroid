@@ -53,6 +53,9 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnTts.setOnClickListener {
             startActivity(Intent(this, TtsSettingsActivity::class.java))
         }
+        binding.btnLicense.setOnClickListener {
+            startActivity(Intent(this, LicenseActivity::class.java))
+        }
         binding.btnSynth.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
         }

@@ -1,7 +1,22 @@
 # Changelog
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.18.1 = 20），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.19.0 = 21），不套 `主*10000+次*100+修订` 那套。
+
+## [0.19.0] - 2026-12-06
+
+### 新增
+
+- **应用内「许可与署名」页**（`LicenseActivity`，设置页入口）：把 MIT、`LICENSE-SCOPE.md`、
+  `THIRD-PARTY-NOTICES.md`、两份 VOICEVOX 利用規約原文、Open JTalk `COPYING` 按原文渲染，
+  并提供「复制署名」按钮（`VOICEVOX:角色名` 模板，可粘贴到视频简介）。
+  法务文本由 `copyLegalDocs` 在构建时从仓库根目录复制进 `assets/legal/`，单一来源、不会漂移。
+- 第三方：无新增依赖。
+
+### 变更
+
+- `tools/check-legal.sh` 增加三项 `assets/legal/*` 检查：许可页读的路径不在包里就拒绝发布。
+- `versionCode` 21。CI 打到 `v*` tag 时自动建 Release（未配签名 secret 则出 debug 预发布包）。
 
 ## [0.18.1] - 2026-12-06
 

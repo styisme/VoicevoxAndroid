@@ -28,6 +28,21 @@ if (hasKeystore) {
     FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
 }
 
+// ---------------------------------------------------------------------------
+// 许可文档单点来源（0.19.0）
+//
+// 法务文本只维护仓库根目录一份：LICENSE / LICENSE-SCOPE.md / THIRD-PARTY-NOTICES.md。
+// 构建时复制进 assets/legal/，App 的「许可与署名」页直接读这些文件，
+// 因此 APK 里呈现的条款与仓库里的永远是同一份，不会各自漂移。
+// ---------------------------------------------------------------------------
+val copyLegalDocs by tasks.registering(Copy::class) {
+    from(rootProject.file("LICENSE")) { rename { "LICENSE-MIT.txt" } }
+    from(rootProject.file("LICENSE-SCOPE.md"))
+    from(rootProject.file("THIRD-PARTY-NOTICES.md"))
+    // 落到 assets/legal/ 下，和 LicenseActivity 里读取的路径一致
+    into(layout.buildDirectory.dir("generated/legalDocs/legal"))
+}
+
 android {
     namespace = "com.styisme.voicevoxport"
     compileSdk = 34
@@ -36,8 +51,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 20
-        versionName = "0.18.1"
+        versionCode = 21
+        versionName = "0.19.0"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -53,6 +68,14 @@ android {
         }
     }
 
+    sourceSets {
+        // 用显式 File 而不是 Provider：AGP 的 assets.srcDir 对懒加载目录支持不一致，
+        // 显式路径 + preBuild 依赖最稳（已实测会进 APK）。
+        getByName("main").assets.srcDir(
+            layout.buildDirectory.dir("generated/legalDocs").get().asFile,
+        )
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -62,6 +85,9 @@ android {
             }
         }
     }
+
+    // 生成目录必须在打包前就绪
+    tasks.named("preBuild") { dependsOn(copyLegalDocs) }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

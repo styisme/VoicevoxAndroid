@@ -28,6 +28,13 @@ tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime�
 仓库**不包含** `app/src/main/assets/models/`、`app/src/main/assets/dict/`、`dist/` 与任何 APK，
 请不要在 PR 里提交它们（`.gitignore` 已挡）。
 
+## 法务文本只有一份
+
+`LICENSE`、`LICENSE-SCOPE.md`、`THIRD-PARTY-NOTICES.md` 只维护根目录那一份，
+构建时由 `copyLegalDocs` 复制进 `assets/legal/` 供 App 内「许可与署名」页显示。
+**不要**在 `app/src/main/assets/` 下另建一份副本；改条款只改根目录，然后跑
+`tools/check-legal.sh <apk>` 确认它确实进了包。
+
 ## 代码约定
 
 - 单 Activity 一件事：对话、设置、声库、唱歌各自独立，共享逻辑放 `VoicevoxEngine` / `SongRenderer`；

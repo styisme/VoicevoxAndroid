@@ -22,6 +22,9 @@ required=(
   "assets/licenses/voicevox_onnxruntime_TERMS.txt"  # VOICEVOX 自建 onnxruntime 条款
   "assets/dict/COPYING"                             # Open JTalk 词典：修改 BSD
   "assets/models/0.vvm"                             # 音源本体（缺失说明资产没拉全）
+  "assets/legal/LICENSE-MIT.txt"                    # 自研代码的 MIT（App 内许可页要显示）
+  "assets/legal/LICENSE-SCOPE.md"                   # 哪些受 MIT、哪些不受
+  "assets/legal/THIRD-PARTY-NOTICES.md"             # 第三方组件清单
 )
 
 missing=0
@@ -53,4 +56,10 @@ if [ "$missing" -ne 0 ]; then
   exit 1
 fi
 
-echo "许可自检通过：条款原文、词典 COPYING、音源、native 库齐全。"
+# 许可页是按固定路径读的，路径和代码里的 docs 列表必须一致，否则用户看到的是空白
+if ! grep -q "assets/legal/THIRD-PARTY-NOTICES.md" <<<"$LIST"; then
+  echo "::error file=$APK::许可页依赖的 legal/ 目录没进包（检查 app/build.gradle.kts 的 copyLegalDocs）" >&2
+  exit 1
+fi
+
+echo "许可自检通过：条款原文、词典 COPYING、音源、应用内许可文档、native 库齐全。"

@@ -1,8 +1,8 @@
-# VOICEVOX for Android（移植版 / 0.18.1）
+# VOICEVOX for Android（移植版 / 0.19.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.18.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -12,7 +12,7 @@
 > 代码是 **MIT**，但包里还塞了 VOICEVOX 的音源、VOICEVOX 自建 onnxruntime 与 Open JTalk 词典，
 > 这三样**不是** MIT。哪种用途可以、怎么署名，只看 [LICENSE-SCOPE.md](LICENSE-SCOPE.md)。
 
-- 产物：`dist/VoicevoxAndroid-0.18.1-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.18.1-x86_64-debug.apk`（模拟器用）
+- 产物：`dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.19.0-x86_64-debug.apk`（模拟器用）
 - 0.2.0 新增：**系统级 TTS 引擎**（在「文字转语音」里选中 VOICEVOX 后，任意应用 `speak()` 都会用本地 VOICEVOX 朗读）
 - 内置音源：`0.vvm`（朗读，4 个角色共 10 个 style：四国めたん / ずんだもん / 春日部つむぎ / 雨晴はう）+ `s0.vvm`（**唱歌**，约 30 个角色，0.14.0 起内置）
 - 最低系统：Android 8.0（API 26）
@@ -58,7 +58,7 @@ tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm�
 本地复现同一套校验：
 
 ```bash
-bash tools/check-legal.sh dist/VoicevoxAndroid-0.18.1-arm64-v8a-debug.apk
+bash tools/check-legal.sh dist/VoicevoxAndroid-0.19.0-arm64-v8a-debug.apk
 ```
 
 `samples/ustx/` 是导入功能的回归样本（4 个，见 `UstxParseTest`），`tools/ust2ustx.py` 是 UST → USTX 转换脚本。
@@ -945,8 +945,13 @@ SongProject(title, tempo, tpq, tracks[], activeIndex)
 禁止违反公序良俗；部分角色还禁止政治/宗教用途，具体见条款原文
 （`assets/licenses/voicevox_vvm_TERMS.txt` 与 [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](licenses/VOICEVOX-VOICE-MODEL-TERMS.txt)）。
 
-CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、词典 `COPYING`、音源与 native 库是否都在包里，
-缺一个就拒绝上传——合法性靠脚本兜底，不靠记性。
+0.19.0 起 App 内自带「设置 → 许可与署名」页：把 MIT、许可范围说明、第三方清单、两份 VOICEVOX
+規約原文、词典 `COPYING` 全部按原文渲染，并给一个「复制署名」按钮（默认 `VOICEVOX:ずんだもん`，
+改成你实际用的角色）。这些文本由 `app/build.gradle.kts` 的 `copyLegalDocs` 在构建时从仓库根目录复制进
+`assets/legal/`，仓库与 APK 里看到的是同一份，不会各写各的。
+
+CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/legal/` 三份文档、词典 `COPYING`、
+音源与 native 库是否都在包里，缺一个就拒绝上传——合法性靠脚本兜底，不靠记性。
 
 ## 十一、下一步可做
 

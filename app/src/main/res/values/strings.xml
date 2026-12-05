@@ -298,4 +298,24 @@
     <string name="song_segment_ready">Rendered %1$d/%2$d segments</string>
     <string name="song_playing_segment">Playing %1$d/%2$d</string>
     <string name="song_waiting_segment">Synthesizing the next segment…</string>
+
+    <!-- 0.19.0: in-app licenses & credits (VOICEVOX terms require credit notation) -->
+    <string name="license_title">Licenses &amp; credits</string>
+    <string name="license_intro">The app code is MIT. The bundled VOICEVOX voice models, VOICEVOX ONNX Runtime and the Open JTalk dictionary are NOT covered by MIT and stay under their own terms — full texts below, read straight from the files shipped inside this APK.</string>
+    <string name="license_version">Version %1$s</string>
+    <string name="license_credit_hint">When you publish synthesized audio, credit the voice as required by the voice model terms, e.g. VOICEVOX:ずんだもん (replace ずんだもん with the character you actually used).</string>
+    <string name="license_credit_value">VOICEVOX:ずんだもん</string>
+    <string name="license_copy_credit">Copy credit line</string>
+    <string name="license_copied">Credit line copied</string>
+    <string name="license_loading">Loading…</string>
+    <string name="license_missing">(not bundled: %1$s)</string>
+    <string name="license_doc_mit">This project\'s code — MIT</string>
+    <string name="license_doc_scope">What MIT covers, what it does not</string>
+    <string name="license_doc_third_party">Third-party components</string>
+    <string name="license_doc_core">VOICEVOX Core — terms of use</string>
+    <string name="license_doc_ort">VOICEVOX ONNX Runtime — terms of use</string>
+    <string name="license_doc_dict">Open JTalk dictionary — modified BSD</string>
+    <string name="settings_license">Licenses &amp; credits</string>
+    <string name="settings_license_desc">Bundled terms of use, third-party notices and the credit line to use when publishing audio.</string>
+
 </resources>
