@@ -2,7 +2,7 @@
 
 <!-- 一句话说明问题与做法。-->
 
-## AI 参与（[AI 开发规范](docs/AI-DEVELOPMENT-GUIDELINES.md) 第 3、5 条）
+## AI 参与（[AI 开发规范](https://github.com/styisme/VoicevoxAndroid/blob/main/docs/AI-DEVELOPMENT-GUIDELINES.md) 第 3、5 条）
 
 - [ ] **已声明 AI 参与范围**：在本段说明哪些文件/函数由 AI 生成、哪些由人改写（"全是 AI 写的"也要写）
 - [ ] **已在目标平台编译通过**：贴出 `./gradlew :app:assembleDebug` 或 CI run 链接
@@ -14,7 +14,7 @@
 - [ ] 单元测试：`./gradlew :app:testDebugUnitTest`
 - [ ] 文档三语自检：`bash tools/check-docs.sh`
 - [ ] 许可自检（改了依赖或资产时）：`bash tools/check-legal.sh <apk>`
-- [ ] 真机 / 模拟器验证：**没有条件就写「未验证」**，不要留空（见 [开发环境约束](docs/DEVELOPMENT-CONSTRAINTS.md)）
+- [ ] 真机 / 模拟器验证：**没有条件就写「未验证」**，不要留空（见 [开发环境约束](https://github.com/styisme/VoicevoxAndroid/blob/main/docs/DEVELOPMENT-CONSTRAINTS.md)）
 
 ## 影响面
 
