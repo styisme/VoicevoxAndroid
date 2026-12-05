@@ -43,6 +43,14 @@ val copyLegalDocs by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("generated/legalDocs/legal"))
 }
 
+// ずん子系音源規約（voicevox_vvm_TERMS.txt 只是链接到它，本体必须随包，否则离线看不到）。
+// 注意 Copy 的 per-source into 是相对任务 into 的，塞进上面那个任务会落到 legal/licenses/，
+// 而 LicenseActivity 读的是 licenses/，所以单独一个任务。
+val copyZunkoTerms by tasks.registering(Copy::class) {
+    from(rootProject.file("licenses/ZUNKO-VOICE-TERMS.txt"))
+    into(layout.buildDirectory.dir("generated/legalDocs/licenses"))
+}
+
 android {
     namespace = "com.styisme.voicevoxport"
     compileSdk = 34
@@ -51,8 +59,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 22
-        versionName = "0.19.1"
+        versionCode = 23
+        versionName = "0.20.0"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -87,7 +95,7 @@ android {
     }
 
     // 生成目录必须在打包前就绪
-    tasks.named("preBuild") { dependsOn(copyLegalDocs) }
+    tasks.named("preBuild") { dependsOn(copyLegalDocs, copyZunkoTerms) }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

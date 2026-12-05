@@ -1,6 +1,6 @@
 **简体中文** · [English](AI_DISCLOSURE.en.md) · [日本語](AI_DISCLOSURE.ja.md)
 
-> 最后更新：2026-12-06（版本 0.19.1）。参与范围或风险发生实质变化时同步更新本文件。
+> 最后更新：2026-12-06（版本 0.20.0）。参与范围或风险发生实质变化时同步更新本文件。
 > 规范依据：[AI 开发规范](docs/AI-DEVELOPMENT-GUIDELINES.md)（v1.0.0）｜环境限制：[开发环境约束](docs/DEVELOPMENT-CONSTRAINTS.md)
 
 # AI 参与声明

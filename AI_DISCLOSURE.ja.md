@@ -1,6 +1,6 @@
 [简体中文](AI_DISCLOSURE.md) · [English](AI_DISCLOSURE.en.md) · **日本語**
 
-> 最終更新：2026-12-06（バージョン 0.19.1）。AI の関与範囲やリスクが実質的に変わったときに更新します。
+> 最終更新：2026-12-06（バージョン 0.20.0）。AI の関与範囲やリスクが実質的に変わったときに更新します。
 > 規範：[AI 開発ガイドライン](docs/AI-DEVELOPMENT-GUIDELINES.ja.md)（v1.0.0）｜環境：[開発環境の制約](docs/DEVELOPMENT-CONSTRAINTS.ja.md)
 
 # AI 関与の開示

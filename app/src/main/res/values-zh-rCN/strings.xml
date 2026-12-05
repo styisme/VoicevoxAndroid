@@ -312,6 +312,7 @@
     <string name="license_doc_scope">许可范围说明（哪些受 MIT、哪些不受）</string>
     <string name="license_doc_third_party">第三方组件清单</string>
     <string name="license_doc_core">VOICEVOX Core · 利用規約</string>
+    <string name="license_doc_char">音源（ずんだもん・ずん子系）— 利用规约</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
     <string name="license_doc_dict">Open JTalk 词典 · 修改 BSD</string>
     <string name="settings_license">许可与署名</string>

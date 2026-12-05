@@ -1,6 +1,6 @@
 [简体中文](AI_DISCLOSURE.md) · **English** · [日本語](AI_DISCLOSURE.ja.md)
 
-> Last updated: 2026-12-06 (version 0.19.1). This file is updated whenever the scope of AI involvement or the risks change
+> Last updated: 2026-12-06 (version 0.20.0). This file is updated whenever the scope of AI involvement or the risks change
 > materially.
 > Spec: [AI development guidelines](docs/AI-DEVELOPMENT-GUIDELINES.en.md) (v1.0.0) · Environment: [constraints](docs/DEVELOPMENT-CONSTRAINTS.en.md)
 

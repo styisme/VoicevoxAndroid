@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
  *
  * 文本来源分两处，都是「构建时从仓库根目录复制进来的」，只此一份：
  *  - assets/licenses 下的 .txt     VOICEVOX Core / ONNX Runtime / 音源 条款原文
+ *                                  （ZUNKO-VOICE-TERMS.txt 是 ずん子系音源本体条款，vvm 条款只链接过去）
  *  - assets/dict/COPYING            Open JTalk 词典（修改 BSD-3）
  *  - assets/legal/LICENSE-MIT.txt   本项目自研代码的 MIT
  *  - assets/legal/LICENSE-SCOPE.md  哪些文件受 MIT、哪些不受
@@ -36,6 +37,7 @@ class LicenseActivity : AppCompatActivity() {
         Doc(R.string.license_doc_scope, "legal/LICENSE-SCOPE.md"),
         Doc(R.string.license_doc_third_party, "legal/THIRD-PARTY-NOTICES.md"),
         Doc(R.string.license_doc_core, "licenses/voicevox_vvm_TERMS.txt"),
+        Doc(R.string.license_doc_char, "licenses/ZUNKO-VOICE-TERMS.txt"),
         Doc(R.string.license_doc_ort, "licenses/voicevox_onnxruntime_TERMS.txt"),
         Doc(R.string.license_doc_dict, "dict/COPYING"),
     )

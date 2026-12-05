@@ -17,6 +17,7 @@
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime 利用規約**（基于 MIT 的 ONNX Runtime，但发布版另附条款） | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`，[VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk 词典 | 1.11.1 | 修改 BSD 3 条款（© 2009 奈良先端科学技術大学院大学） | `app/src/main/assets/dict/`，包内自带 `COPYING` |
 | VOICEVOX 音源（`0.vvm` / `s0.vvm`） | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各角色条款 | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) releases，全文见 `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |
+| ずん子系音源の利用規約 | 2026-12-06 取得 | ずんだもん等 9 角色的本体条款（SSS／ずん子企划，日本法） | <https://zunko.jp/con_ongen_kiyaku.html>，全文见 `app/src/main/assets/licenses/ZUNKO-VOICE-TERMS.txt` |
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin 标准库 / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |
@@ -24,6 +25,8 @@
 > `0.vvm` / `s0.vvm` 是**音源**。VOICEVOX 音声モデル利用規約允许「組み込んで再配布」——
 > 把音源打进 APK 分发是被许可的，但必须保留条款原文、并在公开音频时署名 `VOICEVOX:角色名`。
 > 各角色的附加限制（政治、宗教、诽谤等）见条款原文，与本项目代码的 MIT 无关。
+> `voicevox_vvm_TERMS.txt` 每个角色节只写「详细请看 zunko.jp」并给链接，所以我们把该页正文
+> （`ZUNKO-VOICE-TERMS.txt`）也一并随包，离线也能读到真正的条件——否则等于只给了目录没给条文。
 
 ## 只在开发/构建时使用的组件
 

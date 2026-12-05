@@ -3,7 +3,18 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.19.1 = 22），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.20.0 = 23），不套 `主*10000+次*100+修订` 那套。
+
+## [0.20.0] - 2026-12-06
+
+### 新增
+
+- **随包内置ずん子系音源本体条款**（`licenses/ZUNKO-VOICE-TERMS.txt`，出处 <https://zunko.jp/con_ongen_kiyaku.html>，
+  2026-12-06 取得）：VOICEVOX 的 `voicevox_vvm_TERMS.txt` 在每个角色节只写「详细请看 zunko.jp」并留链接，
+  真正规定「署名怎么写、哪些用途禁止、免署名商用的价格」的是那一页。App 是全离线的，只给链接等于没给条文，
+  所以把正文一并打进 APK，「许可与署名」页新增一栏可读全文。中文/英文参考译本随仓库提供（非正式，以日文原文为准）。
+- 法务自检 `tools/check-legal.sh` 增加 `assets/licenses/ZUNKO-VOICE-TERMS.txt` 必检项；
+  `tools/check-docs.sh` 增加该条款的译本、出处 URL、共通规约正文校验。
 
 ## [0.19.1] - 2026-12-06
 

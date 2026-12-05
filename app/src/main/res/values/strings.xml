@@ -313,6 +313,7 @@
     <string name="license_doc_scope">What MIT covers, what it does not</string>
     <string name="license_doc_third_party">Third-party components</string>
     <string name="license_doc_core">VOICEVOX Core — terms of use</string>
+    <string name="license_doc_char">Voice sources (Zundamon, Zunko family) — terms of use</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime — terms of use</string>
     <string name="license_doc_dict">Open JTalk dictionary — modified BSD</string>
     <string name="settings_license">Licenses &amp; credits</string>

@@ -3,7 +3,20 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.19.1 = 22); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.20.0 = 23); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.20.0] - 2026-12-06
+
+### Added
+
+- **The Zunko-family voice-source terms now ship inside the APK** (`licenses/ZUNKO-VOICE-TERMS.txt`, source
+  <https://zunko.jp/con_ongen_kiyaku.html>, retrieved 2026-12-06): VOICEVOX's `voicevox_vvm_TERMS.txt` only says "see zunko.jp
+  for details" in each character section. That page is what actually defines how the credit must read, which uses are
+  forbidden, and the price of credit-free commercial use. This app is fully offline, so a link is not terms — the body text is
+  packaged and the "Licences and credits" page gained a section showing it in full. Chinese and English reference translations
+  live in the repo (unofficial; the Japanese text governs).
+- `tools/check-legal.sh` now requires `assets/licenses/ZUNKO-VOICE-TERMS.txt` in the APK; `tools/check-docs.sh` checks its
+  translations, source URL and common-terms body.
 
 ## [0.19.1] - 2026-12-06
 

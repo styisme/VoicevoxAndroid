@@ -18,6 +18,7 @@
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime 利用規約**（MIT の ONNX Runtime がベースだが、リリース版には別途規約） | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`、[VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk 辞書 | 1.11.1 | 修正 BSD 3 条項（© 2009 奈良先端科学技術大学院大学） | `app/src/main/assets/dict/`、`COPYING` を同梱 |
 | VOICEVOX 音声モデル（`0.vvm` / `s0.vvm`） | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各キャラの規約 | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) の releases、全文は `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |
+| ずん子系音源の利用規約 | 2026-12-06 取得 | ずんだもんほか 9 キャラの本体規約（SSS／東北ずん子プロジェクト、日本法） | <https://zunko.jp/con_ongen_kiyaku.html>、全文は `app/src/main/assets/licenses/ZUNKO-VOICE-TERMS.txt` |
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin 標準ライブラリ / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |

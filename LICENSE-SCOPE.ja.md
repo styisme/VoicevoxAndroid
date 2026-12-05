@@ -29,7 +29,7 @@ MIT、[LICENSE](./LICENSE) 参照（日本語参考訳：[LICENSE.ja.md](./LICEN
 | `voicevoxcore-android`（`app/libs/*.aar`） | 0.17.1 | MIT、© 2021 Hiroshiba Kazuyuki | はい | [`licenses/VOICEVOX-CORE-MIT.txt`](./licenses/VOICEVOX-CORE-MIT.txt) |
 | `libvoicevox_onnxruntime.so` | 1.17.3 | VOICEVOX ONNX Runtime 利用規約 | **いいえ**（MIT の ONNX Runtime がベースだが、VOICEVOX ビルド版には別途規約がある） | [`licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt`](./licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt) |
 | Open JTalk 辞書（`assets/dict/`） | 1.11.1 | 修正 BSD（3 条項）、© 2009 奈良先端科学技術大学院大学 | いいえ | [`licenses/OPEN-JTALK-DIC-COPYING.txt`](./licenses/OPEN-JTALK-DIC-COPYING.txt) |
-| 音声モデル `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各キャラの規約 | **いいえ** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) |
+| 音声モデル `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各キャラの規約 | **いいえ** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) ＋ [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | いいえ | Maven Central のパッケージ内 |
 | AndroidX / Material Components | — | Apache-2.0 | いいえ | Google Maven のパッケージ内 |
 

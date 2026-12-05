@@ -111,7 +111,15 @@ check_translation() {
 check_translation VOICEVOX-VOICE-MODEL-TERMS.txt VOICEVOX-VOICE-MODEL-TERMS.zh-CN.md VOICEVOX-VOICE-MODEL-TERMS.en.md
 check_translation VOICEVOX-ONNXRUNTIME-TERMS.txt VOICEVOX-ONNXRUNTIME-TERMS.zh-CN.md VOICEVOX-ONNXRUNTIME-TERMS.en.md
 check_translation VOICEVOX-CORE-MIT.txt VOICEVOX-CORE-MIT.zh-CN.md VOICEVOX-CORE-MIT.ja.md
+check_translation ZUNKO-VOICE-TERMS.txt ZUNKO-VOICE-TERMS.zh-CN.md ZUNKO-VOICE-TERMS.en.md
 check_translation OPEN-JTALK-DIC-COPYING.txt OPEN-JTALK-DIC-COPYING.zh-CN.md OPEN-JTALK-DIC-COPYING.ja.md
+# ずん子系音源規約：必须标注出处与取得日，并保留「共通規約」正文（缺了等于只给了链接）
+grep -q "zunko.jp/con_ongen_kiyaku.html" licenses/ZUNKO-VOICE-TERMS.txt \
+  || note "licenses/ZUNKO-VOICE-TERMS.txt 缺少出处 URL"
+grep -q "音源についての共通規約" licenses/ZUNKO-VOICE-TERMS.txt \
+  || note "licenses/ZUNKO-VOICE-TERMS.txt 缺少「音源についての共通規約」正文"
+grep -q "ZUNKO-VOICE-TERMS.txt" licenses/README.md \
+  || note "licenses/README.md 索引里没有 ZUNKO-VOICE-TERMS.txt"
 [ -f licenses/README.md ] || note "缺少 licenses/README.md（译本索引）"
 [ "$fail" -eq "$before" ] && pass "条款原文 + 中/英/日参考译本齐备"
 

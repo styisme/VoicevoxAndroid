@@ -29,7 +29,7 @@ You may use, modify, redistribute and sell it, as long as the copyright and lice
 | `voicevoxcore-android` (`app/libs/*.aar`) | 0.17.1 | MIT, © 2021 Hiroshiba Kazuyuki | Yes | [`licenses/VOICEVOX-CORE-MIT.txt`](./licenses/VOICEVOX-CORE-MIT.txt) |
 | `libvoicevox_onnxruntime.so` | 1.17.3 | VOICEVOX ONNX Runtime terms of use | **No** (based on MIT ONNX Runtime, but the VOICEVOX build adds terms) | [`licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt`](./licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt) |
 | Open JTalk dictionary (`assets/dict/`) | 1.11.1 | Modified BSD (3-clause), © 2009 NAIST | No | [`licenses/OPEN-JTALK-DIC-COPYING.txt`](./licenses/OPEN-JTALK-DIC-COPYING.txt) |
-| Voice models `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX voice model terms of use + per-character terms | **No** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) |
+| Voice models `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX voice model terms of use + per-character terms | **No** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) + [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | No | Inside the Maven Central artifact |
 | AndroidX / Material Components | — | Apache-2.0 | No | Inside Google Maven artifacts |
 

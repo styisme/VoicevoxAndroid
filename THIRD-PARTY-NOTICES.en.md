@@ -18,6 +18,7 @@ License boundaries (which part is MIT, which is not) are in [LICENSE-SCOPE.en.md
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime terms of use** (based on MIT ONNX Runtime, but the release adds terms) | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`, [VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk dictionary | 1.11.1 | Modified BSD 3-clause (© 2009 NAIST) | `app/src/main/assets/dict/`, ships `COPYING` |
 | VOICEVOX voice models (`0.vvm` / `s0.vvm`) | 0.17.1 | VOICEVOX voice model terms of use + per-character terms | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) releases; full text at `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |
+| Zunko-family voice source terms | retrieved 2026-12-06 | the governing terms for Zundamon and eight more (SSS / Tohoku Zunko Project, Japanese law) | <https://zunko.jp/con_ongen_kiyaku.html>; full text at `app/src/main/assets/licenses/ZUNKO-VOICE-TERMS.txt` |
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin standard library / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |

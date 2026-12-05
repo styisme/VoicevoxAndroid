@@ -28,7 +28,7 @@ MIT，见 [LICENSE](./LICENSE)（中文参考译本：[LICENSE.zh-CN.md](./LICEN
 | `voicevoxcore-android`（`app/libs/*.aar`） | 0.17.1 | MIT，© 2021 Hiroshiba Kazuyuki | 是 | [`licenses/VOICEVOX-CORE-MIT.txt`](./licenses/VOICEVOX-CORE-MIT.txt) |
 | `libvoicevox_onnxruntime.so` | 1.17.3 | VOICEVOX ONNX Runtime 利用規約 | **否**（基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款） | [`licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt`](./licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt) |
 | Open JTalk 词典（`assets/dict/`） | 1.11.1 | 修改 BSD（3 条款），© 2009 奈良先端科学技術大学院大学 | 否 | [`licenses/OPEN-JTALK-DIC-COPYING.txt`](./licenses/OPEN-JTALK-DIC-COPYING.txt) |
-| 音源 `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各角色条款 | **否** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) |
+| 音源 `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各角色条款 | **否** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) + [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | 否 | Maven Central 包内 |
 | AndroidX / Material Components | — | Apache-2.0 | 否 | Google Maven 包内 |
 

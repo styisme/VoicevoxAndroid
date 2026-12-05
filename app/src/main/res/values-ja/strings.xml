@@ -312,6 +312,7 @@
     <string name="license_doc_scope">MIT の範囲（何が対象で何が対象外か）</string>
     <string name="license_doc_third_party">サードパーティ製コンポーネント</string>
     <string name="license_doc_core">VOICEVOX Core · 利用規約</string>
+    <string name="license_doc_char">音源（ずんだもん・ずん子系）— 利用規約</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
     <string name="license_doc_dict">Open JTalk 辞書 · 修正 BSD</string>
     <string name="settings_license">ライセンスとクレジット</string>

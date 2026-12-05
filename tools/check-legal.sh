@@ -19,6 +19,7 @@ LIST="$("$UNZIP" -Z1 "$APK")"
 
 required=(
   "assets/licenses/voicevox_vvm_TERMS.txt"          # 音源条款（允许随 App 再分发的前提）
+  "assets/licenses/ZUNKO-VOICE-TERMS.txt"           # ずん子系音源本体条款（vvm 条款只链接到它）
   "assets/licenses/voicevox_onnxruntime_TERMS.txt"  # VOICEVOX 自建 onnxruntime 条款
   "assets/dict/COPYING"                             # Open JTalk 词典：修改 BSD
   "assets/models/0.vvm"                             # 音源本体（缺失说明资产没拉全）
