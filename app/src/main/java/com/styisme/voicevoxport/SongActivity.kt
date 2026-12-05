@@ -76,6 +76,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     private val emptyScore = SongScore()
 
     private val audioDir: File by lazy { File(cacheDir, "song").apply { mkdirs() } }
+
+    /** 分段合成缓存：同一段（音色/音符/调音都没变）第二次直接读盘，不再跑模型。 */
+    private val renderCache: RenderCache by lazy { RenderCache.default(this) }
     private val audioCacheDir: File by lazy { File(filesDir, "songaudio").apply { mkdirs() } }
 
     // ------------------------------------------------------------------
@@ -517,6 +520,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 .forEach { it.singerStyleId = preferred.styleId }
         }
         stopPlayback()
+        renderCache.resetStats()
         val token = ++renderToken
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = true
@@ -536,6 +540,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     outDir = outDir,
                     isCancelled = { token != renderToken },
                     onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                    cache = renderCache,
                     onSegment = { segment -> ui.post { if (token == renderToken) onSegmentReady(segment) } },
                 )
             }
@@ -544,7 +549,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 btnPlay.isEnabled = true
                 btnPitch.isEnabled = project.active?.isAudio != true
                 result.onSuccess { samples ->
-                    LogStore.add("song", "segments rendered: $samples samples")
+                    LogStore.add("song", "segments rendered: $samples samples, cache hits=${renderCache.hits}")
+                    if (renderCache.hits > 0 && player == null) {
+                        status.text = getString(R.string.song_cache_hit, renderCache.hits)
+                    }
                 }.onFailure { error ->
                     LogStore.error("song", error)
                     status.text = getString(R.string.song_failed, error.message ?: "?")
@@ -628,6 +636,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     outFile = cache,
                     onProgress = { p -> reportProgress(p.done, p.total) },
                     onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                    cache = renderCache,
                 )
                 contentResolver.openOutputStream(uri)?.use { out ->
                     cache.inputStream().use { it.copyTo(out) }
@@ -777,6 +786,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         menu.add(0, M_DEMO, 6, R.string.song_demo)
         menu.add(0, M_CLEAR_PITCH, 7, R.string.song_pitch_clear)
         menu.add(0, M_CLEAR, 8, R.string.song_clear)
+        menu.add(0, M_ZOOM_Y_IN, 9, R.string.song_zoom_y_in)
+        menu.add(0, M_ZOOM_Y_OUT, 10, R.string.song_zoom_y_out)
+        menu.add(0, M_ZOOM_Y_FIT, 11, R.string.song_zoom_y_fit)
+        menu.add(0, M_CLEAR_CACHE, 12, R.string.song_cache_clear)
         return true
     }
 
@@ -790,6 +803,23 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         M_DEMO -> {
             replaceProject(SongProject.single(demoScore()))
             status.setText(R.string.song_demo_loaded)
+            true
+        }
+        M_ZOOM_Y_IN -> {
+            roll.zoomVertical(1.25f)
+            true
+        }
+        M_ZOOM_Y_OUT -> {
+            roll.zoomVertical(0.8f)
+            true
+        }
+        M_ZOOM_Y_FIT -> {
+            roll.fitNotesVertically()
+            true
+        }
+        M_CLEAR_CACHE -> {
+            renderCache.clear()
+            status.text = getString(R.string.song_cache_cleared)
             true
         }
         M_CLEAR_PITCH -> {
@@ -881,6 +911,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_CLEAR = 9307
         private const val M_CLEAR_PITCH = 9308
         private const val M_ADD_AUDIO = 9309
+        private const val M_ZOOM_Y_IN = 9310
+        private const val M_ZOOM_Y_OUT = 9311
+        private const val M_ZOOM_Y_FIT = 9312
+        private const val M_CLEAR_CACHE = 9313
 
         fun intent(context: android.content.Context) = Intent(context, SongActivity::class.java)
     }

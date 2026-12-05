@@ -4,8 +4,8 @@ import android.content.Context
 import android.system.Os
 import android.util.Log
 import jp.hiroshiba.voicevoxcore.AccelerationMode
-import jp.hiroshiba.voicevoxcore.AudioQuery
 import jp.hiroshiba.voicevoxcore.AccentPhrase
+import jp.hiroshiba.voicevoxcore.AudioQuery
 import jp.hiroshiba.voicevoxcore.CharacterMeta
 import jp.hiroshiba.voicevoxcore.Mora
 import jp.hiroshiba.voicevoxcore.FrameAudioQuery
@@ -72,6 +72,9 @@ class VoicevoxEngine private constructor(
     /** 乐谱解析用的教师 style：优先 `sing`（能自己唱），否则找 `singing_teacher`。 */
     fun singingTeacherStyleId(): Int? {
         val all = characters.flatMap { it.styles.toList() }
+        // 注意：s0.vvm 里只有「波音リツ/ノーマル」(id 6000) 是 sing 类型，其余都是 frame_decode。
+        // frame_decode 的 id 只能当歌手（frameSynthesis 的第二参数），拿它当教师会报
+        // StyleNotFoundException，所以不能把 frame_decode 折进来兜底。
         return all.firstOrNull { it.type == StyleType.SING }?.id
             ?: all.firstOrNull { it.type == StyleType.SINGING_TEACHER }?.id
     }
@@ -163,6 +166,45 @@ class VoicevoxEngine private constructor(
         query.outputStereo = false
         return synthesizer.synthesis(query, styleId).perform()
     }
+
+    // ------------------------------------------------------------------
+    // 官方 VOICEVOX ENGINE API 需要的能力（0.18.0）
+    // 都是对 core 的薄封装，参数语义和官方 /audio_query、/synthesis 完全一致
+    // ------------------------------------------------------------------
+
+    /** 文本 → AudioQuery（官方 `/audio_query`）。`isKana=true` 走 AquesTalk 风假名前端。 */
+    @Synchronized
+    fun audioQuery(text: String, styleId: Int, isKana: Boolean): AudioQuery {
+        val query = if (isKana) synthesizer.createAudioQueryFromKana(text, styleId)
+        else synthesizer.createAudioQuery(text, styleId)
+        query.outputSamplingRate = 24000
+        query.outputStereo = false
+        return query
+    }
+
+    /** 只解析韵律（官方 `/accent_phrases`）。 */
+    @Synchronized
+    fun accentPhrases(text: String, styleId: Int, isKana: Boolean): List<AccentPhrase> =
+        if (isKana) synthesizer.createAccentPhrasesFromKana(text, styleId)
+        else synthesizer.createAccentPhrases(text, styleId)
+
+    /** AudioQuery → WAV（官方 `/synthesis`）：请求里带的速度/音高/停顿原样生效。 */
+    @Synchronized
+    fun synthesizeQuery(query: AudioQuery, styleId: Int): ByteArray {
+        query.outputSamplingRate = 24000
+        query.outputStereo = false
+        return synthesizer.synthesis(query, styleId).perform()
+    }
+
+    /** 歌唱的音高曲线（官方 `/sing_frame_f0`），单位 Hz。 */
+    @Synchronized
+    fun singFrameF0(score: Score, query: FrameAudioQuery, styleId: Int): FloatArray =
+        synthesizer.createSingFrameF0(score, query, styleId)
+
+    /** 歌唱的响度曲线（官方 `/sing_frame_volume`）。 */
+    @Synchronized
+    fun singFrameVolume(score: Score, query: FrameAudioQuery, styleId: Int): FloatArray =
+        synthesizer.createSingFrameVolume(score, query, styleId)
 
     /**
      * 只做文本解析，不合成：拿到 AudioQuery（含 accentPhrases / 每个 mora 的时长与音高）。

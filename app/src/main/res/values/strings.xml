@@ -39,6 +39,7 @@
 
     <string name="api_title">Local API — external voicebank provider</string>
     <string name="api_hint">Exposes this app\'s voices on 127.0.0.1 so the UtauTTS app can register it via \"Settings → External voice engine\". UtauTTS does the editing; synthesis happens here.</string>
+    <string name="api_official_hint">Same port also serves the official VOICEVOX ENGINE API: /version, /speakers, /audio_query?text=…&amp;speaker=0, /synthesis?speaker=0, /sing_frame_audio_query, /frame_synthesis. These paths need no token.</string>
     <string name="api_enable">Serve voicebanks to other apps</string>
     <string name="api_port">Port</string>
     <string name="api_token">Token (optional)</string>
@@ -273,6 +274,12 @@
     <string name="song_pitch_hint">Drag horizontally on a note to draw the pitch curve (±12 semitones).</string>
     <string name="song_pitch_clear">Clear tuning</string>
     <string name="song_pitch_cleared">Tuning cleared</string>
+    <string name="song_zoom_y_in">Taller rows</string>
+    <string name="song_zoom_y_out">More notes</string>
+    <string name="song_zoom_y_fit">Fit all notes</string>
+    <string name="song_cache_clear">Clear synth cache</string>
+    <string name="song_cache_cleared">Synthesis cache cleared</string>
+    <string name="song_cache_hit">Synthesis cache hit for %1$d segment(s)</string>
     <string name="song_chunk">Rendering part %1$d/%2$d…</string>
     <!-- 0.16.0 多轨 -->
     <string name="song_add_audio">Import audio track…</string>

@@ -2,7 +2,7 @@
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
-- 产物：`dist/VoicevoxAndroid-0.17.1-arm64-v8a-debug.apk`（231 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.17.1-x86_64-debug.apk`（模拟器用）
+- 产物：`dist/VoicevoxAndroid-0.18.0-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.18.0-x86_64-debug.apk`（模拟器用）
 - 0.2.0 新增：**系统级 TTS 引擎**（在「文字转语音」里选中 VOICEVOX 后，任意应用 `speak()` 都会用本地 VOICEVOX 朗读）
 - 内置音源：`0.vvm`（朗读，4 个角色共 10 个 style：四国めたん / ずんだもん / 春日部つむぎ / 雨晴はう）+ `s0.vvm`（**唱歌**，约 30 个角色，0.14.0 起内置）
 - 最低系统：Android 8.0（API 26）
@@ -752,6 +752,60 @@ SongProject(title, tempo, tpq, tracks[], activeIndex)
 - 导入 `.ustx` 后补一次 `fillSingers()`：`.ustx` 不含歌手，不补的话所有轨 `singerStyleId = 0`，渲染找不到歌手、整首静音；`playSong()` 里也加了同样的兜底。
 
 回归测试 `app/src/test/java/.../UstxParseTest.kt`：4 个真实样本（`ミク` 472 音 / `雨衣` 359 音 / `AI` 50 音 / 三轨合并 881 音）+ 一次 `build → parse` 往返，全部通过（`./gradlew :app:testDebugUnitTest`）。
+
+
+## 七之十七、0.18.0：合成缓存 / 卷帘纵向缩放 / 官方 ENGINE API
+
+### 1. 分段合成缓存（`RenderCache.kt`）
+
+唱歌每段约 40 秒、2 MB，以前每次播放都从零跑模型：改一个音符要重算整首，重复播放也是。0.18.0 加了一层磁盘缓存，粒度就是 `SongRenderer` 的 chunk：
+
+- 键 = SHA-256(版本 + 速度 + tpq + 歌手 styleId + 教师 styleId + 该段所有音符（位置/时长/音高/歌词）+ 该段调音曲线)，取前 128 bit 当文件名；
+- 值 = 完整 WAV（44 字节头 + PCM），取出来既能直接拼进导出，也能直接喂 `MediaPlayer`；
+- 目录 `filesDir/rendercache/`（不是 `cacheDir`，系统清缓存不会把刚合成的歌删掉），上限 512 MB，超了按「最久未访问」删到 80%；
+- `SongActivity` 在每次 `playSong()` 前 `resetStats()`，渲染完如果命中过就在状态栏提示「其中 N 段来自合成缓存」；菜单「清除合成缓存」一键清空。
+
+任何输入变了键就变，所以不会出现「改了音符还播旧音频」。导出 WAV 走同一条 `renderProject(..., cache = renderCache)`，刚才试听过的段落导出时不再重算。
+
+### 2. 钢琴卷纵向幅度
+
+以前 `keyHeight` 写死 34dp、音域锁死 24..108，一屏只能看 16 个半音。现在：
+
+- 默认行高 22dp（同屏约 25 个半音），音域放开到 MIDI 0..127；
+- `offsetTone` 从 `Int` 改成 `Float`，拖动是连续滚动，不再一格一格跳；
+- `zoomVertical(factor)`：以视口中心音为锚点缩放行高，范围 9dp（看全音域）~ 64dp（精修弯音）；
+- `fitNotesVertically()`：按当前乐谱音域自动选行高并居中；
+- 双指捏合：横向改拍宽、纵向改行高，两轴独立判断（3% 阈值防抖）；
+- 菜单新增「行高放大 / 显示更多音 / 一屏装下全部音符」。
+
+### 3. 官方 VOICEVOX ENGINE API（`EngineApi.kt`）
+
+同一端口（默认 8765）除了 `/v1/*`（UtauTTS 外部声库协议）之外，根路径现在按官方 ENGINE 协议对外：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/version` | `"0.17.1"`（core 版本） |
+| GET | `/speakers` | 角色 + 风格（`type` 为 talk / sing / singing_teacher / frame_decode） |
+| GET | `/speaker_info?speaker_uuid=` | 结构对，图标/立绘/试听留空（不打包官网素材） |
+| GET | `/engine_manifest` `/supported_devices` `/models` `/setting` | 供客户端做兼容性判断 |
+| POST | `/audio_query?text=&speaker=&is_kana=` | 文本 → AudioQuery |
+| POST | `/accent_phrases?text=&speaker=&is_kana=` | 只解析韵律 |
+| POST | `/validate_kana?text=&speaker=` | 合法回 `true`，不合法 422 |
+| POST | `/synthesis?speaker=` | AudioQuery(JSON) → WAV |
+| POST | `/multi_synthesis?speaker=` | AudioQuery 数组 → zip(000.wav…) |
+| POST | `/cancellable_synthesis` `/connect_waves` | 同官方语义 |
+| POST | `/sing_frame_audio_query?speaker=` | 乐谱 → FrameAudioQuery |
+| POST | `/frame_synthesis?speaker=` | FrameAudioQuery → WAV |
+| POST | `/sing_frame_f0` `/sing_frame_volume` | 音高 / 响度曲线 |
+
+两个实现细节：
+
+- `serve()` 以前把 query string 丢掉了，现在解析成 map 一并传进 `dispatch`，官方端点全靠它拿 `text` / `speaker`；
+- 官方端点**不走 token 鉴权**：按官方协议写的客户端不知道 `X-UtauTTS-Token`，服务只绑 `127.0.0.1`，本地信任是合理的；`/v1/*` 仍然照旧校验。
+
+`MAX_BODY` 从 1 MB 提到 8 MB（`sing_frame_*` 的 f0 数组会很长）。
+
+桌面验证（真 core + 真模型，`ApiTest.java`）：`createAudioQuery` 拿到 2 句 5 mora、`fromAccentPhrases` 重建后 `validate()` 通过并合成出 87 KB WAV；`createAudioQueryFromKana("コン'ニチワ")` 正常；`createSingFrameF0/Volume` 141 帧、`frameSynthesis` 出 72 KB WAV。
 
 ## 八、验证情况（如实说明）
 

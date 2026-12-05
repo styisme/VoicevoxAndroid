@@ -38,6 +38,7 @@
 
     <string name="api_title">ローカル API — 外部声庫の提供元</string>
     <string name="api_hint">127.0.0.1 でこのアプリの声を公開します。UtauTTS 側の「設定 → 外部声庫エンジン」に登録すると、編集は UtauTTS、合成はここで行えます。</string>
+    <string name="api_official_hint">同じポートで公式 VOICEVOX ENGINE API も公開します：/audio_query?text=…&amp;speaker=0、/synthesis?speaker=0、/speakers、/speaker_info、/sing_frame_audio_query、/frame_synthesis など。公式プロトコルのクライアントはトークン不要です。</string>
     <string name="api_enable">他のアプリに声庫を提供する</string>
     <string name="api_port">ポート</string>
     <string name="api_token">トークン（任意）</string>
@@ -272,6 +273,12 @@
     <string name="song_pitch_hint">音符の上を横にドラッグしてピッチカーブを描きます（±12 半音）。</string>
     <string name="song_pitch_clear">ピッチ編集をクリア</string>
     <string name="song_pitch_cleared">ピッチ編集をクリアしました</string>
+    <string name="song_zoom_y_in">行の高さを拡大</string>
+    <string name="song_zoom_y_out">より多くの音を表示</string>
+    <string name="song_zoom_y_fit">全音符を画面に収める</string>
+    <string name="song_cache_clear">合成キャッシュを削除</string>
+    <string name="song_cache_cleared">合成キャッシュを削除しました</string>
+    <string name="song_cache_hit">%1$d 件の区間は合成キャッシュから</string>
     <string name="song_chunk">パート %1$d/%2$d を合成中…</string>
     <!-- 0.16.0 マルチトラック -->
     <string name="song_add_audio">音声トラックを読み込む…</string>

@@ -35,7 +35,7 @@ object LocalApiServer {
     const val PREFIX = "/v1"
     const val DEFAULT_PORT = 8765
     private const val MAX_HEAD = 16 * 1024
-    private const val MAX_BODY = 1 * 1024 * 1024
+    private const val MAX_BODY = 8 * 1024 * 1024
     private const val MAX_CONNECTIONS = 4
 
     /** VOICEVOX 的「1.0 倍速」对应的每音节时长，用于把 UtauTTS 的 mora 时长换算回 speedScale。 */
@@ -139,7 +139,10 @@ object LocalApiServer {
 
             val path = target.substringBefore('?')
             val query = target.substringAfter('?', "")
-            if (!authorized(headers, query, token)) {
+            // 官方 VOICEVOX ENGINE API 不设鉴权：按官方协议写的客户端（编辑器、插件）
+            // 根本不知道我们的 X-UtauTTS-Token，凭 token 拦它只会让所有人 401。
+            // 服务只监听 127.0.0.1，外部进程进不来，本地信任是合理的。
+            if (!EngineApi.handles(path) && !authorized(headers, query, token)) {
                 reply(
                     output, 401, "application/json",
                     jsonError("unauthorized", "send X-UtauTTS-Token or Authorization: Bearer <token>"),
@@ -147,7 +150,7 @@ object LocalApiServer {
                 return
             }
             requestCount++
-            dispatch(app, method, path, body) { code, ctype, bytes, extra ->
+            dispatch(app, method, path, query, body) { code, ctype, bytes, extra ->
                 // 每个请求都落一行日志：UtauTTS 那边显示「0 个声库」时，
                 // 只要看这里就能分清是没请求过来、还是请求过来了但结果是空的。
                 LogStore.add("api", "$method $path -> $code ${bytes.size}B")
@@ -165,10 +168,20 @@ object LocalApiServer {
         app: Context,
         method: String,
         rawPath: String,
+        query: String,
         body: String,
         send: (Int, String, ByteArray, Map<String, String>) -> Unit,
     ) {
         val path = rawPath.trimEnd('/').ifEmpty { "/" }
+
+        // 官方 VOICEVOX ENGINE API（根路径，如 /audio_query、/synthesis）先截走；
+        // 下面那套 /v1/* 是 UtauTTS 的外部声库协议，两者互不影响。
+        if (EngineApi.handles(path)) {
+            val reply = EngineApi.handle(readyEngine(app), method, path, EngineApi.parseQuery(query), body)
+            send(reply.status, reply.contentType, reply.bytes, emptyMap())
+            return
+        }
+
         try {
             when {
                 path == "/" -> send(200, "text/plain; charset=utf-8", indexText().toByteArray(), emptyMap())
@@ -364,6 +377,12 @@ object LocalApiServer {
         appendLine("GET  $PREFIX/info")
         appendLine("GET  $PREFIX/voicebanks")
         appendLine("POST $PREFIX/synthesize")
+        appendLine()
+        appendLine("官方 VOICEVOX ENGINE API（同一端口，根路径）：")
+        appendLine("GET  /version  /speakers  /speaker_info  /engine_manifest  /supported_devices")
+        appendLine("POST /audio_query?text=&speaker=   POST /accent_phrases?text=&speaker=")
+        appendLine("POST /synthesis?speaker=          POST /multi_synthesis?speaker=")
+        appendLine("POST /sing_frame_audio_query?speaker=   POST /frame_synthesis?speaker=")
         appendLine()
         appendLine("在 UtauTTS 的「设置 → 外部声库引擎」里填 127.0.0.1:$boundPort 即可登记本引擎。")
     }

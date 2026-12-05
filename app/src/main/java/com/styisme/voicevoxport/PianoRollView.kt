@@ -81,11 +81,18 @@ class PianoRollView @JvmOverloads constructor(
 
     // 视图参数
     private var beatWidth = 96f      // 一拍（= tpq tick）的像素宽
-    private val keyHeight = dp(34f)  // 一个音（半音）的行高
+    /**
+     * 一个半音的行高（可缩放）。
+     *
+     * 旧版固定 34dp、音域锁死 24..108：一屏只能看到 16 个半音左右，画和声走向时非常局促。
+     * 现在默认 22dp（同样屏幕高度能看到 25 个半音），支持双指纵向捏合 / 菜单里的纵向缩放，
+     * 最小 9dp（能一眼看完整音域）、最大 64dp（精修单个音的弯音）。
+     */
+    private var keyHeight = dp(22f)
     private var offsetX = 0f         // 已滚动的 tick（像素换算后的）
-    private var offsetTone = 84      // 视口最上方那一行的音号
-    private val lowTone = 24
-    private val highTone = 108
+    private var offsetTone = 84f     // 视口最上方那一行的音号（带小数 → 滚动是连续的，不再整行跳）
+    private val lowTone = 0          // MIDI 全音域，实际可视范围由 keyHeight 决定
+    private val highTone = 127
     private val keyboardWidth = dp(46f)
 
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -132,11 +139,12 @@ class PianoRollView @JvmOverloads constructor(
     }
 
     private fun drawRows(canvas: Canvas) {
-        val rows = (height / keyHeight).toInt() + 1
+        val rows = (height / keyHeight).toInt() + 2
+        val base = kotlin.math.floor(offsetTone).toInt()
         for (row in 0..rows) {
-            val tone = offsetTone - row
+            val tone = base - row
             if (tone < lowTone || tone > highTone) continue
-            val top = row * keyHeight
+            val top = (offsetTone - tone) * keyHeight
             // C 行（tone % 12 == 0）底色略深，方便数行
             val black = isBlackKey(tone)
             notePaint.color = when {
@@ -264,11 +272,12 @@ class PianoRollView @JvmOverloads constructor(
     }
 
     private fun drawKeyboard(canvas: Canvas) {
-        val rows = (height / keyHeight).toInt() + 1
+        val rows = (height / keyHeight).toInt() + 2
+        val base = kotlin.math.floor(offsetTone).toInt()
         for (row in 0..rows) {
-            val tone = offsetTone - row
+            val tone = base - row
             if (tone < lowTone || tone > highTone) continue
-            val top = row * keyHeight
+            val top = (offsetTone - tone) * keyHeight
             val black = isBlackKey(tone)
             notePaint.color = if (black) 0xFF202020.toInt() else Color.WHITE
             canvas.drawRect(0f, top, keyboardWidth - dp(2f), top + keyHeight, notePaint)
@@ -313,8 +322,26 @@ class PianoRollView @JvmOverloads constructor(
 
     private enum class Mode { NONE, SCROLL, MOVE, RESIZE, PITCH }
 
+    /** 双指捏合：两个方向分别缩放（横向 = 拍宽，纵向 = 行高）。 */
+    private var pinchSpanX = 0f
+    private var pinchSpanY = 0f
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount >= 2) {
+                    removeCallbacks(longPressRunnable)
+                    pinchSpanX = spanX(event)
+                    pinchSpanY = spanY(event)
+                    mode = Mode.NONE
+                    dragIndex = -1
+                    return true
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                pinchSpanX = 0f
+                pinchSpanY = 0f
+            }
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
@@ -346,6 +373,25 @@ class PianoRollView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2 && pinchSpanX > 1f) {
+                    val nextX = spanX(event)
+                    val nextY = spanY(event)
+                    // 只有某个方向变了 3% 以上才动，避免手指抖动同时改两个轴
+                    val minSpan = dp(24f)
+                    if (nextX > minSpan && pinchSpanX > minSpan &&
+                        Math.abs(nextX / pinchSpanX - 1f) > 0.03f
+                    ) {
+                        zoom(nextX / pinchSpanX)
+                    }
+                    if (nextY > minSpan && pinchSpanY > minSpan &&
+                        Math.abs(nextY / pinchSpanY - 1f) > 0.03f
+                    ) {
+                        zoomVertical(nextY / pinchSpanY)
+                    }
+                    pinchSpanX = nextX
+                    pinchSpanY = nextY
+                    return true
+                }
                 val dx = event.x - lastX
                 val dy = event.y - lastY
                 if (Math.abs(event.x - downX) > dp(6f) || Math.abs(event.y - downY) > dp(6f)) {
@@ -355,7 +401,7 @@ class PianoRollView @JvmOverloads constructor(
                 when (mode) {
                     Mode.SCROLL -> {
                         offsetX -= dx
-                        offsetTone = (offsetTone + (dy / keyHeight).roundToInt())
+                        offsetTone += dy / keyHeight
                         clampScroll()
                         invalidate()
                     }
@@ -375,6 +421,8 @@ class PianoRollView @JvmOverloads constructor(
                     val tone = yToTone(event.y)
                     if (tick >= 0 && tone in lowTone..highTone) listener?.onEmptyTap(tick, tone)
                 }
+                pinchSpanX = 0f
+                pinchSpanY = 0f
                 if (dragging && mode != Mode.SCROLL) listener?.onScoreChanged()
                 if (mode == Mode.PITCH) listener?.onScoreChanged()
                 mode = Mode.NONE
@@ -463,13 +511,18 @@ class PianoRollView @JvmOverloads constructor(
         return tick.coerceAtLeast(0)
     }
 
-    private fun yToTone(y: Float): Int = (offsetTone - (y / keyHeight).toInt()).coerceIn(lowTone, highTone)
+    private fun yToTone(y: Float): Int =
+        kotlin.math.floor(offsetTone - y / keyHeight).toInt().coerceIn(lowTone, highTone)
 
     fun tickOfPlayhead(): Int = playheadTick
 
     private fun clampScroll() {
         offsetX = offsetX.coerceAtLeast(0f)
-        offsetTone = offsetTone.coerceIn(lowTone + 2, highTone - 2)
+        // 上下各留两行的余量：滚到顶/底也不至于让目标音贴边看不见
+        val visible = height / keyHeight
+        val top = (highTone + 2).toFloat()
+        val bottom = (lowTone - 2).toFloat() + visible
+        offsetTone = offsetTone.coerceIn(bottom.coerceAtMost(top), top)
     }
 
     /** 把视口移到某个 tick 附近（播放跟进、导入后定位用）。 */
@@ -479,10 +532,41 @@ class PianoRollView @JvmOverloads constructor(
         invalidate()
     }
 
+    /**
+     * 纵向缩放：以视口中心那个音为锚点加减行高。
+     * `factor > 1` 放大（看得少、看得清），`< 1` 缩小（看得多）。
+     */
+    fun zoomVertical(factor: Float) {
+        val anchor = offsetTone - (height / 2f) / keyHeight
+        keyHeight = (keyHeight * factor).coerceIn(dp(9f), dp(64f))
+        offsetTone = anchor + (height / 2f) / keyHeight
+        clampScroll()
+        invalidate()
+    }
+
+    /** 「一屏装下所有音符」：按当前乐谱的音域自动选行高并居中。 */
+    fun fitNotesVertically() {
+        val notes = score.notes
+        if (notes.isEmpty() || height <= 0) return
+        val lowest = notes.minOf { it.tone }
+        val highest = notes.maxOf { it.tone }
+        val span = (highest - lowest + 3).coerceAtLeast(6)
+        keyHeight = (height / span.toFloat()).coerceIn(dp(9f), dp(64f))
+        offsetTone = (highest + lowest) / 2f + (height / 2f) / keyHeight
+        clampScroll()
+        invalidate()
+    }
+
     fun zoom(factor: Float) {
         beatWidth = (beatWidth * factor).coerceIn(dp(32f), dp(320f))
         invalidate()
     }
+
+    private fun spanX(event: MotionEvent): Float =
+        Math.abs(event.getX(0) - event.getX(1))
+
+    private fun spanY(event: MotionEvent): Float =
+        Math.abs(event.getY(0) - event.getY(1))
 
     private fun isBlackKey(tone: Int): Boolean = when (tone % 12) {
         1, 3, 6, 8, 10 -> true

@@ -38,6 +38,7 @@
 
     <string name="api_title">本地 API — 对外提供声库</string>
     <string name="api_hint">在 127.0.0.1 上公开本应用的声库，供 UtauTTS 在「设置 → 外部声库引擎」里登记。编辑在 UtauTTS，合成回到这里。</string>
+    <string name="api_official_hint">同一端口还按官方 VOICEVOX ENGINE 协议对外：/audio_query?text=…&amp;speaker=0、/synthesis?speaker=0、/speakers、/speaker_info、/sing_frame_audio_query、/frame_synthesis 等，按官方协议写的客户端无需令牌即可直连。</string>
     <string name="api_enable">向其他应用提供声库</string>
     <string name="api_port">端口</string>
     <string name="api_token">令牌（可留空）</string>
@@ -272,6 +273,12 @@
     <string name="song_pitch_hint">在音符上横向拖动画音高曲线（±12 半音）。</string>
     <string name="song_pitch_clear">清除调音</string>
     <string name="song_pitch_cleared">已清除调音</string>
+    <string name="song_zoom_y_in">行高放大</string>
+    <string name="song_zoom_y_out">显示更多音</string>
+    <string name="song_zoom_y_fit">一屏装下全部音符</string>
+    <string name="song_cache_clear">清除合成缓存</string>
+    <string name="song_cache_cleared">已清除合成缓存</string>
+    <string name="song_cache_hit">其中 %1$d 段来自合成缓存</string>
     <string name="song_chunk">正在合成第 %1$d/%2$d 段…</string>
     <!-- 0.16.0 多轨 -->
     <string name="song_add_audio">导入音频轨…</string>

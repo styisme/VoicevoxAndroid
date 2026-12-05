@@ -47,6 +47,7 @@ object SongRenderer {
         maxFrames: Int = DEFAULT_MAX_FRAMES,
         onProgress: (Progress) -> Unit = {},
         onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+        cache: RenderCache? = null,
     ): Int {
         val chunks = score.chunks(maxFrames)
         require(chunks.isNotEmpty()) { "no note to sing" }
@@ -57,10 +58,19 @@ object SongRenderer {
             raf.setLength(0)
             raf.write(header(0, false))
             chunks.forEachIndexed { index, chunk ->
-                val engineScore: Score = chunk.score.toEngineScore()
-                val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
-                onPitch?.invoke(query, chunk)
-                val wav = engine.frameSynthesize(query, singerStyleId)
+                // 缓存键覆盖这一段的所有输入：改音符、改调音、换歌手都会换成新键
+                val key = cache?.key(
+                    RenderCache.material(score.tempo, score.tpq, singerStyleId, teacherStyleId, chunk.score),
+                )
+                val cached = key?.let { cache.get(it) }
+                val wav: ByteArray = cached ?: run {
+                    val engineScore: Score = chunk.score.toEngineScore()
+                    val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
+                    onPitch?.invoke(query, chunk)
+                    val bytes = engine.frameSynthesize(query, singerStyleId)
+                    if (key != null) cache.put(key, bytes)
+                    bytes
+                }
                 val range = dataRange(wav) ?: throw IllegalStateException("no data chunk in wav")
                 raf.write(wav, range.first, range.last - range.first + 1)
                 dataBytes += range.last - range.first + 1
@@ -86,6 +96,7 @@ object SongRenderer {
         maxFrames: Int = DEFAULT_MAX_FRAMES,
         onProgress: (Progress) -> Unit = {},
         onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+        cache: RenderCache? = null,
     ): Int {
         val audible = project.audibleTracks()
         require(audible.isNotEmpty()) { "all tracks are muted" }
@@ -105,7 +116,10 @@ object SongRenderer {
                 val singer = track.singerStyleId.takeIf { it > 0 }
                     ?: audible.firstOrNull { it.singerStyleId > 0 }?.singerStyleId
                     ?: throw IllegalStateException("no singer selected")
-                samples = render(engine, track.score, singer, teacherStyleId, file, maxFrames, onPitch = onPitch)
+                samples = render(
+                    engine, track.score, singer, teacherStyleId, file, maxFrames,
+                    onPitch = onPitch, cache = cache,
+                )
             }
             sources.add(Source(file, 0, samples, track.gainLinear(), track.pan / 100.0))
             onProgress(Progress(index + 1, audible.size + 1, sources.sumOf { it.samples }))
@@ -137,6 +151,7 @@ object SongRenderer {
         outDir: File,
         isCancelled: () -> Boolean = { false },
         onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+        cache: RenderCache? = null,
         onSegment: (Segment) -> Unit,
     ): Int {
         val audible = project.audibleTracks()
@@ -167,7 +182,10 @@ object SongRenderer {
                         ?: audible.firstOrNull { it.singerStyleId > 0 }?.singerStyleId
                         ?: return@forEach
                     val file = File(outDir, "seg-${index}-${track.id}.wav")
-                    val samples = render(engine, slice, singer, teacherStyleId, file, windowFrames, onPitch = onPitch)
+                    val samples = render(
+                        engine, slice, singer, teacherStyleId, file, windowFrames,
+                        onPitch = onPitch, cache = cache,
+                    )
                     sources.add(Source(file, 0, samples, track.gainLinear(), track.pan / 100.0))
                 }
             }
