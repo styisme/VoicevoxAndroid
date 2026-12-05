@@ -46,7 +46,7 @@ tools/fetch-assets.sh      # Open JTalk 辞書、0.vvm（トーク）、s0.vvm�
 音声モデルと辞書を取得（キャッシュあり）→ arm64-v8a と x86_64 をビルド → `zipalign`/`aapt2` 検証 →
 `tools/check-legal.sh` でライセンス原文が APK 内にあるか確認 → artifact をアップロード。
 
-署名は任意の secret で行い、keystore は**リポジトリに置きません**：
+署名は secret から注入し、keystore は**リポジトリに置きません**（パスワードも出力しません）：
 
 | Secret | 用途 |
 | --- | --- |
@@ -55,8 +55,12 @@ tools/fetch-assets.sh      # Open JTalk 辞書、0.vvm（トーク）、s0.vvm�
 | `VOICEVOX_KEY_ALIAS` | キーエイリアス（既定 `voicevox`） |
 | `VOICEVOX_KEY_PASSWORD` | キーのパスワード |
 
-`v*` タグを push すると Release が自動作成され、APK と `SHA256SUMS.txt` が添付されます。keystore が無い場合は
-**prerelease の debug ビルド**になるので、安定版に混ざることはありません。
+`v*` タグを push すると Release が自動作成され、APK と `SHA256SUMS.txt` が添付されます。**4 つの secret は設定済み**なので、
+タグからは**署名済みの正式版**（prerelease ではない）が出ます。`apksigner verify` が証明書を表示し、SHA-256 は
+`44:56:4a` で始まります（`SHA256SUMS.txt` の隣のビルドログを参照）。
+
+secret が無い場合（fork など）は**prerelease の debug ビルド**になり、正式版に紛れ込むことはありません。
+**debug ビルドとは署名が異なる**ため、テスト版から正式版へ移る際は一度アンインストールが必要です。
 
 同じ検証をローカルで再現：
 
@@ -160,8 +164,9 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 adb logcat -s VoicevoxEngine VoicevoxCore     # 初回展開時にログが出ます
 ```
 
-エミュレータは `app-x86_64-debug.apk` を使います。release は署名未設定なので、debug パッケージを使うか
-`signingConfig` を自分で追加してください。
+エミュレータは `app-x86_64-release.apk`（または debug）を使ってください。ローカルで正式パッケージを作るには
+リポジトリ直下の `keystore.properties` が必要です（gitignore 済み。書式は `app/build.gradle.kts` 冒頭のコメント参照）。
+keystore が無くても debug パッケージで機能は同じですが、署名が異なるため相互に上書きインストールはできません。
 
 アセット（辞書 / `.vvm` / `voicevox_onnxruntime`）は `tools/fetch-assets.sh` で再取得できます。バージョンを変えるときは
 `VVM_VERSION`、`ORT_VERSION` 環境変数を書き換えてください。

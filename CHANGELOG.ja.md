@@ -3,7 +3,24 @@
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md) · **日本語**
 
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
-`versionCode` は単純に +1（現在 0.20.2 = 25）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+`versionCode` は単純に +1（現在 0.21.0 = 26）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+
+## [0.21.0] - 2026-12-06
+
+### リリース
+
+- **初の署名済み正式版**：リリース用 keystore（RSA 4096 / SHA384withRSA / 有効期間 10000 日、エイリアス `voicevox`）を生成し、
+  リポジトリ外で保管しています。4 つの secret（`ANDROID_KEYSTORE_BASE64`、`VOICEVOX_STORE_PASSWORD`、
+  `VOICEVOX_KEY_ALIAS`、`VOICEVOX_KEY_PASSWORD`）を設定済みで、`v*` タグからは**署名済み正式版**が出ます（prerelease ではありません）。
+  CI はパッケージ後に `apksigner verify --print-certs` を実行し、証明書 SHA-256 は `44:56:4a…d6:c9`（subject `CN=styisme`）です。
+- **テスト版からの更新はアンインストールが必要**：debug と正式版は署名が異なり、Android は同一パッケージ名への
+  別署名での上書きインストールを拒否します。
+
+### ビルド
+
+- `assembleRelease` で `lintVital` を無効化（`lint { checkReleaseBuilds = false }`）。`lint-gradle` の追加ダウンロードが
+  必要でオフラインビルドが通らず、そもそも lint は本プロジェクトのゲートに入っていません
+  （`docs/DEVELOPMENT-CONSTRAINTS.ja.md` 参照）。無効化によりオフラインでも正式パッケージを作れます。
 
 ## [0.20.2] - 2026-12-06
 

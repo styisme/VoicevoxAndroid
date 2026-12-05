@@ -73,7 +73,7 @@
 | `EngineApi` / `EngineApiService`（本地 HTTP 协议解析） | ⚠️ 仅 CI 编译，未连过真实客户端 |
 | `SongRenderer` / 导出写入（路径、WAV 头、分段拼接） | ⚠️ 仅 CI + 单测；**导出闪退未定位** |
 | `TtsService`（系统朗读入口） | ❌ 未验证 |
-| `.github/workflows/android.yml`（发布脚本、签名注入） | ✅ CI 实际运行通过（如 run `47565745551`） |
+| `.github/workflows/android.yml`（发布脚本、签名注入） | ✅ CI 实际运行通过；`apksigner verify` 已验到正式证书 |
 | `copyLegalDocs` / `LicenseActivity`（条款随包） | ✅ CI 自检脚本逐项校验 |
 
 > 标注 ❌/⚠️ **不代表不能发布**，但使用前请评估风险。

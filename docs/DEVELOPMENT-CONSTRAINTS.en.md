@@ -76,7 +76,7 @@ One more note: the local API port and token fields are always visible, but the s
 | `EngineApi` / `EngineApiService` (local HTTP protocol parsing) | CI compile only; never driven by a real client |
 | `SongRenderer` / export writing (paths, WAV header, chunk stitching) | CI + unit tests; **export crash undiagnosed** |
 | `TtsService` (system read-aloud entry point) | unverified |
-| `.github/workflows/android.yml` (release script, signing) | actually executed in CI (e.g. run `47565745551`) |
+| `.github/workflows/android.yml` (release script, signing) | executed in CI; `apksigner verify` confirms the release cert |
 | `copyLegalDocs` / `LicenseActivity` (terms shipped in the APK) | checked item by item in CI |
 
 > "Compile only" or "unverified" does **not** mean "must not ship", but do assess the risk.

@@ -59,8 +59,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 25
-        versionName = "0.20.2"
+        versionCode = 26
+        versionName = "0.21.0"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -82,6 +82,14 @@ android {
         getByName("main").assets.srcDir(
             layout.buildDirectory.dir("generated/legalDocs").get().asFile,
         )
+    }
+
+    // release 会把 lintVital 挂在打包链上，但它要额外下载 lint-gradle，离线环境编不动；
+    // 本项目没有 lint baseline，且从未在 gate 里跑过 lint（见 docs/DEVELOPMENT-CONSTRAINTS.md），
+    // 所以这里显式关掉，保证 `assembleRelease` 在离线环境也能出包。
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     buildTypes {

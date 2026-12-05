@@ -44,7 +44,9 @@ was carried by a human.
    so a real stack trace can be obtained.
 3. **The samples are now generated scales and chords**: projects converted from real songs were moved out of the repository
    (they live in a local `.samples-private/`), so the public repo carries no third-party melody or lyrics.
-4. **No release signing**: without keystore secrets in CI the artefacts are debug builds and cannot upgrade a release install.
+4. **A single signing key**: the release keystore is kept by the maintainer outside the repository, with its password only in
+   GitHub secrets and on that machine. If it is lost, no future release can upgrade an installed one — a real single point of
+   failure for a one-person project.
 5. **AI-written docs may still contain errors**: version numbers, links and branch names were checked by hand, but omissions
    are possible; the code is authoritative and an issue is welcome.
 

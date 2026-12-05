@@ -47,7 +47,7 @@ Pushing to `main` or opening a PR runs `.github/workflows/android.yml`: install 
 fetch voice models and dictionary (cached) → build arm64-v8a and x86_64 → `zipalign`/`aapt2` checks →
 `tools/check-legal.sh` verifies the license texts are actually inside the APK → upload artifact.
 
-Signing uses optional secrets; **no keystore is committed**:
+Signing is injected from secrets; **no keystore is committed** (and its passwords are never printed):
 
 | Secret | Purpose |
 | --- | --- |
@@ -56,8 +56,12 @@ Signing uses optional secrets; **no keystore is committed**:
 | `VOICEVOX_KEY_ALIAS` | key alias (default `voicevox`) |
 | `VOICEVOX_KEY_PASSWORD` | key password |
 
-Pushing a `v*` tag creates a Release with the APKs and `SHA256SUMS.txt`. Without a keystore it publishes a
-**prerelease debug build**, so it never mixes into the stable channel.
+Pushing a `v*` tag creates a Release with the APKs and `SHA256SUMS.txt`. **All four secrets are configured**, so tag builds are
+**properly signed releases** (not prereleases): `apksigner verify` prints the certificate, whose SHA-256 starts with
+`44:56:4a` (see the build log next to `SHA256SUMS.txt`).
+
+Without the secrets (e.g. a fork) it publishes a **prerelease debug build**, so it never masquerades as a release.
+**The signature differs from the debug builds**, so moving from a test build to a release needs an uninstall first.
 
 Reproduce the same checks locally:
 
@@ -161,8 +165,9 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 adb logcat -s VoicevoxEngine VoicevoxCore     # first extraction logs here
 ```
 
-Use `app-x86_64-debug.apk` for emulators. Release is unsigned, so either use debug builds or supply your own
-`signingConfig`.
+Use `app-x86_64-release.apk` (or the debug one) for emulators. Building a release locally needs `keystore.properties` at the
+repo root (gitignored; format documented at the top of `app/build.gradle.kts`). Without the keystore, debug builds behave the
+same — only the signature differs, so the two cannot overwrite each other.
 
 Assets (dictionary / `.vvm` / `voicevox_onnxruntime`) can be re-fetched with `tools/fetch-assets.sh`; change the
 `VVM_VERSION` / `ORT_VERSION` environment variables to switch versions.

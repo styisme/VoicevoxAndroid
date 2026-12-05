@@ -3,7 +3,23 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.20.2 = 25），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.21.0 = 26），不套 `主*10000+次*100+修订` 那套。
+
+## [0.21.0] - 2026-12-06
+
+### 发布
+
+- **首个正式签名版**：发布用 keystore（RSA 4096 / SHA384withRSA / 有效期 10000 天，别名 `voicevox`）已生成，
+  私有保管在仓库外；四个 secret（`ANDROID_KEYSTORE_BASE64`、`VOICEVOX_STORE_PASSWORD`、`VOICEVOX_KEY_ALIAS`、
+  `VOICEVOX_KEY_PASSWORD`）已配置。打 `v*` tag 出来的就是**签名正式版**，不再走 prerelease。
+  CI 在打包后跑 `apksigner verify --print-certs`，证书 SHA-256 `44:56:4a…d6:c9`（subject `CN=styisme`）。
+- **从测试版升级要先卸载**：debug 包与正式包签名不同，Android 不允许同包名换签名覆盖安装。
+
+### 构建
+
+- `assembleRelease` 关掉 `lintVital`（`lint { checkReleaseBuilds = false }`）。它要额外下载 `lint-gradle`，
+  离线环境直接编不动，而本项目从未把 lint 放进 gate（见 `docs/DEVELOPMENT-CONSTRAINTS.md`），
+  关掉后离线也能出正式包。
 
 ## [0.20.2] - 2026-12-06
 

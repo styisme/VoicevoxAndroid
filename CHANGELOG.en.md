@@ -3,7 +3,25 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.20.2 = 25); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.21.0 = 26); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.21.0] - 2026-12-06
+
+### Release
+
+- **First properly signed release**: a release keystore (RSA 4096 / SHA384withRSA / 10,000-day validity, alias `voicevox`) was
+  generated and is kept outside the repository; the four secrets (`ANDROID_KEYSTORE_BASE64`, `VOICEVOX_STORE_PASSWORD`,
+  `VOICEVOX_KEY_ALIAS`, `VOICEVOX_KEY_PASSWORD`) are configured. A `v*` tag now produces a **signed release**, no longer a
+  prerelease. CI runs `apksigner verify --print-certs` after packaging: certificate SHA-256 `44:56:4a…d6:c9`, subject
+  `CN=styisme`.
+- **Upgrading from a test build needs an uninstall**: debug and release have different signatures, and Android refuses to
+  overwrite a package with a differently signed one.
+
+### Build
+
+- `assembleRelease` no longer runs `lintVital` (`lint { checkReleaseBuilds = false }`). It needs to download `lint-gradle`,
+  which breaks offline builds, and lint has never been part of this project's gates (see
+  `docs/DEVELOPMENT-CONSTRAINTS.en.md`); turning it off keeps release builds reproducible offline.
 
 ## [0.20.2] - 2026-12-06
 

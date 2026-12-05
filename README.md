@@ -46,7 +46,7 @@ tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm�
 拉音源与词典（带缓存）→ 打包 arm64-v8a 与 x86_64 → `zipalign`/`aapt2` 校验 →
 `tools/check-legal.sh` 检查包内条款原文是否齐全 → 上传 artifact。
 
-签名走可选 secret，仓库里**不放** keystore：
+签名走 secret 注入，仓库里**不放** keystore（也从不打印口令）：
 
 | Secret | 用途 |
 | --- | --- |
@@ -55,8 +55,12 @@ tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm�
 | `VOICEVOX_KEY_ALIAS` | 密钥别名（默认 `voicevox`） |
 | `VOICEVOX_KEY_PASSWORD` | 密钥口令 |
 
-打了 `v*` tag 会自动建 Release 并附 APK + `SHA256SUMS.txt`；没有 keystore 时发的是
-**prerelease 的 debug 包**，不会混进正式版。
+打了 `v*` tag 会自动建 Release 并附 APK + `SHA256SUMS.txt`。**四个 secret 都已配置**，
+所以 tag 出来的是**签名正式版**（非 prerelease）：`apksigner verify` 会打印证书，证书 SHA-256 应为
+`44:56:4a:…:d6:c9`（完整值见 Release 页的 `SHA256SUMS.txt` 旁的构建日志）。
+
+secret 缺失（例如 fork 仓库）时自动退回 **prerelease 的 debug 包**，不会混进正式版。
+**签名与 debug 包不同**，从测试版换正式版必须先卸载（同包名不同签名会被系统拒绝覆盖）。
 
 本地复现同一套校验：
 
@@ -154,7 +158,8 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 adb logcat -s VoicevoxEngine VoicevoxCore     # 首次解压会打日志
 ```
 
-模拟器用 `app-x86_64-debug.apk`。release 没配签名，直接用 debug 包或自行补 `signingConfig`。
+模拟器用 `app-x86_64-release.apk`（或 debug）。本地出正式包需要仓库根目录的 `keystore.properties`（已 gitignore，
+格式见 `app/build.gradle.kts` 顶部注释）；拿不到 keystore 就用 debug 包，功能一样，只是签名不同、不能互相覆盖。
 
 资产（词典 / `.vvm` / `voicevox_onnxruntime`）可用 `tools/fetch-assets.sh` 一键重拉，换版本改 `VVM_VERSION`、`ORT_VERSION` 环境变量即可。
 

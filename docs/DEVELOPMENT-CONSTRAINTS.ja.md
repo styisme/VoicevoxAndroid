@@ -75,7 +75,7 @@
 | `EngineApi` / `EngineApiService`（ローカル HTTP のプロトコル解析） | CI コンパイルのみ。実クライアント未接続 |
 | `SongRenderer` / 書き出し（パス、WAV ヘッダ、区間連結） | CI と単体テストのみ。**書き出しクラッシュ未特定** |
 | `TtsService`（システム読み上げの入口） | 未検証 |
-| `.github/workflows/android.yml`（リリーススクリプト、署名） | CI で実際に実行済み（例：run `47565745551`） |
+| `.github/workflows/android.yml`（リリーススクリプト、署名） | CI で実行済み。`apksigner verify` で正式証明書を確認済み |
 | `copyLegalDocs` / `LicenseActivity`（規約の同梱） | CI の自己検査で項目ごとに確認済み |
 
 > 「コンパイルのみ」「未検証」は**リリース不可という意味ではありません**が、利用前にリスクを評価してください。
