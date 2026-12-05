@@ -317,4 +317,5 @@
     <string name="settings_license">ライセンスとクレジット</string>
     <string name="settings_license_desc">同梱規約の原文、サードパーティ表記、音声公開時のクレジット表記。</string>
 
+    <string name="settings_diag_share">診断ログを共有</string>
 </resources>

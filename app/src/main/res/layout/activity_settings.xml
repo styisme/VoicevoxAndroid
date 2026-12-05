@@ -267,6 +267,15 @@
                 android:fontFamily="monospace"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textIsSelectable="true" />
+
+            <!-- 闪退排查：崩溃日志 + 本次日志打包分享出去 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDiag"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_diag_share" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -16,11 +16,11 @@ import kotlin.math.roundToInt
  * 3. [renderSegments]：按「全轨静默点」切时间窗，一窗一窗渲染并回调，播放器第一窗就能开声。
  *
  * 帧预算的依据：`frameSynthesis` 的注意力是 O(n²)，36000 帧时 ORT 要 11 GB 直接失败；
- * 4096 帧（≈43.7s）约 140 MB。
+ * 2048 帧（≈21.9s）约 35 MB；4096 帧（≈43.7s）要约 140 MB，低内存机导出多轨时容易失败，所以默认取 2048。
  */
 object SongRenderer {
 
-    const val DEFAULT_MAX_FRAMES = 4096
+    const val DEFAULT_MAX_FRAMES = 2048
 
     data class Progress(val done: Int, val total: Int, val frames: Int)
 
@@ -64,12 +64,25 @@ object SongRenderer {
                 )
                 val cached = key?.let { cache.get(it) }
                 val wav: ByteArray = cached ?: run {
-                    val engineScore: Score = chunk.score.toEngineScore()
-                    val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
-                    onPitch?.invoke(query, chunk)
-                    val bytes = engine.frameSynthesize(query, singerStyleId)
-                    if (key != null) cache.put(key, bytes)
-                    bytes
+                    try {
+                        val engineScore: Score = chunk.score.toEngineScore()
+                        val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
+                        onPitch?.invoke(query, chunk)
+                        val bytes = engine.frameSynthesize(query, singerStyleId)
+                        if (key != null) cache.put(key, bytes)
+                        bytes
+                    } catch (error: Throwable) {
+                        // 合成在原生层失败会直接 abort 整个进程（闪退），所以这里把「哪一段、多长、
+                        // 多少音符」一起抛出来；能捕获到的异常至少要让用户看到可复制的信息。
+                        val notes = chunk.score.notes
+                        val frames = notes.sumOf { Math.round(chunk.score.secondsOf(it.duration) / SongScore.SECONDS_PER_FRAME) }
+                        throw IllegalStateException(
+                            "chunk ${index + 1}/${chunks.size} failed " +
+                                "(tick ${chunk.startTick}..${chunk.endTick}, notes=${notes.size}, frames=$frames): " +
+                                (error.message ?: error.javaClass.simpleName),
+                            error,
+                        )
+                    }
                 }
                 val range = dataRange(wav) ?: throw IllegalStateException("no data chunk in wav")
                 raf.write(wav, range.first, range.last - range.first + 1)
@@ -231,6 +244,9 @@ object SongRenderer {
         val left = FloatArray(block)
         val right = FloatArray(block)
         val buffer = ByteArray(block * 2)
+        // 一整块先拼好再一次性写出：以前每个采样点调 4 次 RandomAccessFile.write(int)，
+        // 3 分钟立体声就是 3000 万次系统调用，导出要等好几分钟，看起来像卡死。
+        val packed = ByteArray(block * 4)
 
         RandomAccessFile(outFile, "rw").use { raf ->
             raf.setLength(0)
@@ -257,10 +273,17 @@ object SongRenderer {
                         sampleIndex++
                     }
                 }
+                var cursor = 0
                 for (i in 0 until count) {
-                    writeSample(raf, left[i])
-                    writeSample(raf, right[i])
+                    val l = (left[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                    val r = (right[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                    packed[cursor] = (l and 0xFF).toByte()
+                    packed[cursor + 1] = ((l shr 8) and 0xFF).toByte()
+                    packed[cursor + 2] = (r and 0xFF).toByte()
+                    packed[cursor + 3] = ((r shr 8) and 0xFF).toByte()
+                    cursor += 4
                 }
+                raf.write(packed, 0, count * 4)
                 position += count
             }
             raf.seek(4)
@@ -268,12 +291,6 @@ object SongRenderer {
             raf.seek(40)
             raf.write(intLe(length * 4))
         }
-    }
-
-    private fun writeSample(raf: RandomAccessFile, value: Float) {
-        val sample = (value.coerceIn(-1f, 1f) * 32767f).toInt()
-        raf.write(sample and 0xFF)
-        raf.write((sample shr 8) and 0xFF)
     }
 
     /** 把调音曲线应用到某一帧：f0 是 Hz，升 n 个半音就乘 `2^(n/12)`。 */

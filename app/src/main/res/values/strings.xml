@@ -318,4 +318,5 @@
     <string name="settings_license">Licenses &amp; credits</string>
     <string name="settings_license_desc">Bundled terms of use, third-party notices and the credit line to use when publishing audio.</string>
 
+    <string name="settings_diag_share">Share diagnostics</string>
 </resources>

@@ -62,6 +62,8 @@ class SettingsActivity : AppCompatActivity() {
 
         logObserver = LogStore.observe { ui.post { binding.log.text = LogStore.snapshot() } }
         binding.log.text = LogStore.snapshot()
+        // 闪退排查入口：崩溃日志（如果有）+ 本次会话日志，一起以文本分享出去
+        binding.btnDiag.setOnClickListener { shareDiagnostics() }
 
         setupApi()
     }
@@ -263,4 +265,23 @@ class SettingsActivity : AppCompatActivity() {
         const val UTAUTTS_PACKAGE = "org.utautts.mobile"
         const val REQUEST_NOTIFICATIONS = 41
     }
+
+    /**
+     * 把「上一次崩溃的落盘日志 + 本次会话日志 + 机型信息」打成一段文本分享。
+     * 用 ACTION_SEND 而不是写文件：用户不需要找路径，直接发到任意聊天窗口即可。
+     */
+    private fun shareDiagnostics() {
+        val report = runCatching { CrashLog.report(this) }
+            .getOrElse { error ->
+                LogStore.error("app", error)
+                return
+            }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.settings_diag_share))
+            putExtra(Intent.EXTRA_TEXT, report)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.settings_diag_share)))
+    }
+
 }

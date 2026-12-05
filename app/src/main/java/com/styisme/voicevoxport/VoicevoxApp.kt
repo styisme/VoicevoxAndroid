@@ -1,0 +1,18 @@
+package com.styisme.voicevoxport
+
+import android.app.Application
+
+/**
+ * 应用入口，只做两件事：装崩溃捕获、记一条运行标记。
+ * 闪退（尤其是原生 abort）无法在崩溃后被询问，只能靠「上一次跑到哪一步」的落盘日志。
+ */
+class VoicevoxApp : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+        CrashLog.install(this)
+        CrashLog.markRun(this)
+        LogStore.add("app", "start version=${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}")
+        if (CrashLog.hasCrash(this)) LogStore.add("app", "上次运行以崩溃结束，设置页可导出崩溃日志")
+    }
+}

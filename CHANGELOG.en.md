@@ -5,6 +5,22 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.19.0 = 21); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.19.1] - 2026-12-06
+
+### Fixed
+
+- **Investigating and hardening the singing WAV export crash**:
+  - chunk frame budget 4096 → 2048 (native peak ~140 MB → ~35 MB), so multi-track export no longer fails easily on
+    low-memory devices;
+  - every chunk is synthesised inside try/catch and the error now names the chunk index, tick range, note count and frame
+    count instead of a bare `Failed: ?`;
+  - playback is stopped before exporting, so MediaPlayer and the render thread no longer compete for the engine;
+  - mixing now packs a whole block and writes it once (previously 4 `RandomAccessFile.write` calls per sample — over 30
+    million syscalls for a three-minute song, which made export look like a hang).
+- **Crash logs are now persisted**: `VoicevoxApp` installs an `UncaughtExceptionHandler` that writes the log snapshot and
+  full stack trace to `filesDir/diag/last-crash.txt`; the settings page gained "Share diagnostics", which sends the crash
+  log, the current session log and device details in one go.
+
 ## [0.19.0] - 2026-12-06
 
 ### Added
@@ -181,6 +197,7 @@ Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, 
 - First runnable version: official AAR `voicevoxcore-android:0.17.1` + `voicevox_onnxruntime 1.17.3`, bundled `0.vvm`, offline
   Japanese speech synthesis.
 
+[0.19.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.1...v0.18.0

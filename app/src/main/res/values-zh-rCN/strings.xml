@@ -317,4 +317,5 @@
     <string name="settings_license">许可与署名</string>
     <string name="settings_license_desc">随包条款原文、第三方组件清单，以及发布音频时该用的署名串。</string>
 
+    <string name="settings_diag_share">分享诊断日志</string>
 </resources>

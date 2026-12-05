@@ -5,6 +5,22 @@
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
 `versionCode` は単純に +1（現在 0.19.0 = 21）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
 
+## [0.19.1] - 2026-12-06
+
+### 修正
+
+- **歌唱 WAV 書き出し時のクラッシュ調査と堅牢化**：
+  - 区間合成のフレーム予算を 4096 → 2048 に（ネイティブのピーク約 140 MB → 約 35 MB）。低メモリ端末のマルチトラック
+    書き出しで失敗しにくくなりました；
+  - 各区間の合成を try/catch で囲み、失敗時は「何番目の区間 / tick 範囲 / 音符数 / フレーム数」をエラーに含めます
+    （`Failed: ?` だけにならない）；
+  - 書き出し前に再生を自動停止し、MediaPlayer と合成スレッドがエンジンを奪い合わないようにしました；
+  - ミックスをブロック単位でまとめて書き出し（以前は 1 サンプルにつき `RandomAccessFile.write` 4 回、3 分の曲で
+    3000 万回以上のシステムコールになり、書き出しが固まったように見えていました）。
+- **クラッシュログの保存**：`VoicevoxApp` が `UncaughtExceptionHandler` を登録し、クラッシュ直前のログと完全な
+  スタックトレースを `filesDir/diag/last-crash.txt` に書き出します。設定ページに「診断ログを共有」を追加し、
+  クラッシュログ＋今回のログ＋端末情報をまとめて送れるようにしました。
+
 ## [0.19.0] - 2026-12-06
 
 ### 追加
@@ -179,6 +195,7 @@
 
 - 最初の動作版：公式 AAR `voicevoxcore-android:0.17.1` + `voicevox_onnxruntime 1.17.3`、`0.vvm` 同梱、オフラインで日本語音声を合成。
 
+[0.19.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.1...v0.18.0

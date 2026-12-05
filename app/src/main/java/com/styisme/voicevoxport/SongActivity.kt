@@ -623,8 +623,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private fun exportWav(uri: Uri) {
         val teacher = engine?.singingTeacherStyleId() ?: return
+        // 正在播放时导出会让 MediaPlayer 和合成线程抢同一个引擎、也抢内存，先停掉
+        if (player != null) stopPlayback()
         progress.visibility = View.VISIBLE
         status.setText(R.string.song_synthesizing)
+        LogStore.add(
+            "song",
+            "export start tracks=${project.tracks.size} audible=${project.audibleTracks().size} " +
+                "frames/track=${project.tracks.joinToString { it.score.notes.size.toString() }}",
+        )
         val snapshot = project
         worker.execute {
             val result = runCatching {
