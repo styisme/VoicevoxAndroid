@@ -2,7 +2,7 @@
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
-- 产物：`dist/VoicevoxAndroid-0.18.0-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.18.0-x86_64-debug.apk`（模拟器用）
+- 产物：`dist/VoicevoxAndroid-0.18.1-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.18.1-x86_64-debug.apk`（模拟器用）
 - 0.2.0 新增：**系统级 TTS 引擎**（在「文字转语音」里选中 VOICEVOX 后，任意应用 `speak()` 都会用本地 VOICEVOX 朗读）
 - 内置音源：`0.vvm`（朗读，4 个角色共 10 个 style：四国めたん / ずんだもん / 春日部つむぎ / 雨晴はう）+ `s0.vvm`（**唱歌**，约 30 个角色，0.14.0 起内置）
 - 最低系统：Android 8.0（API 26）
@@ -806,6 +806,26 @@ SongProject(title, tempo, tpq, tracks[], activeIndex)
 `MAX_BODY` 从 1 MB 提到 8 MB（`sing_frame_*` 的 f0 数组会很长）。
 
 桌面验证（真 core + 真模型，`ApiTest.java`）：`createAudioQuery` 拿到 2 句 5 mora、`fromAccentPhrases` 重建后 `validate()` 通过并合成出 87 KB WAV；`createAudioQueryFromKana("コン'ニチワ")` 正常；`createSingFrameF0/Volume` 141 帧、`frameSynthesis` 出 72 KB WAV。
+
+
+### 4. 0.18.1：导出时前奏空白被吃掉
+
+症状：多轨工程导出 WAV，所有轨道开头那段空白都没了，一上来就是人声。
+
+原因在 `SongScore.chunks()`：它把每段起点取成「这一段的第一个音」(`start = group.first().position`)，音符再减掉 `start` 平移到 0，`render()` 又把各段按顺序首尾相接写进文件——于是段首空白在数据层面根本不存在。不只开头：段与段之间的长空拍同样被压掉，所以长歌后面会越听越赶。
+
+改法是不动音频字节，只改切段约定：
+
+- 第 0 段从 tick 0 起，之后每段从**上一段的终点**起（`previousEnd`）；
+- 音符局部坐标 = 原位置 − 段起点，段首的空拍因此变成谱面里第一个音的 `position`；
+- `toEngineScore()` 本来就会把首音前的 `gap` 补成休止（首音前取 `max(gap, leadRest)`），空白于是原样进了引擎谱面。
+
+顺手修了边渲染边播的同类问题：`renderSegments` 每段长度以前是「所有源里最长的那个」，歌唱轨短了整段就短，后面的段会整体提前；现在固定为 `project.framesBetween(start, end) * 256`，多轨按窗口严格对齐。
+
+验证：
+
+- 新增单元测试 `ChunkTimelineTest`（4 例）：首段 `startTick=0` 且首音位置保留、后续段起点 = 上段终点、相邻段首尾相接且末段终点 = 全曲终点、`windowSlice` 保留窗内空白；`framesOf` 断言 1920 tick = 188 帧、7200 tick = 703 帧。
+- 桌面用真引擎跑 `LeadingRestTest`：谱面 = 188 帧休止 + 47 帧「ラ」+ 1 帧休止，合成结果 60416 采样（= 236 帧 × 256，误差 0），第一个音符在 1.997 秒处起声（期望 2.005 秒），说明休止真的变成了等长空白。
 
 ## 八、验证情况（如实说明）
 

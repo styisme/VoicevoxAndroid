@@ -190,8 +190,10 @@ object SongRenderer {
                 }
             }
 
-            // 整窗没有发声时也写一个最短文件，避免 MediaPlayer 拿到 0 长度而报错
-            val length = (sources.maxOfOrNull { it.samples } ?: 0).coerceAtLeast(1)
+            // 每段长度严格等于这一窗的帧数：多轨对齐靠它，短了会让后面的段整体提前。
+            // （整窗无声时也写一个最短文件，避免 MediaPlayer 拿到 0 长度而报错）
+            val windowSamples = project.framesBetween(window.start, window.end) * 256
+            val length = windowSamples.coerceAtLeast(1)
             val out = File(outDir, "seg-$index.wav")
             mix(sources, length, out)
             sources.forEach { it.close() }

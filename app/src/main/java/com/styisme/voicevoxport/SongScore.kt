@@ -89,9 +89,15 @@ data class SongScore(
         }
         if (current.isNotEmpty()) groups.add(current)
 
+        // 每段的起点不是「第一个音」，而是「上一段的终点」（第一段就是 0）。
+        // 这样段首的空白会作为谱面休止被 toEngineScore 补进去（`gap` 那段），
+        // render() 把各段首尾相接时空白还在——以前直接从第一个音起算，
+        // 前奏空白和段落之间的长空拍都被吃掉了（导出 WAV 听感上就是「一开头就唱」）。
+        var previousEnd = 0
         return groups.map { group ->
-            val start = group.first().position
+            val start = previousEnd
             val end = group.maxOf { it.position + it.duration }
+            previousEnd = end
             val local = group.map { SongNote(it.position - start, it.duration, it.tone, it.lyric) }
             val chunk = SongScore(
                 tempo = tempo,
