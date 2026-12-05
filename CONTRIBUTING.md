@@ -49,6 +49,9 @@ tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime�
 | 许可范围 | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
 | 第三方组件 | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
 | 本地 API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
+| AI 参与声明 | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
+| AI 开发规范（采纳副本） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
+| 开发环境约束 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
 
 三条硬规则：
 

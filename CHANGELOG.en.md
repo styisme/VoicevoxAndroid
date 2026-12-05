@@ -3,9 +3,18 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.19.0 = 21); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.19.1 = 22); that `major*10000+minor*100+patch` scheme is not used here.
 
 ## [0.19.1] - 2026-12-06
+
+### Docs and process
+
+- **Adopted [AI development guidelines](docs/AI-DEVELOPMENT-GUIDELINES.en.md) v1.0.0** (CC BY 4.0, credit styisme):
+  the spec and the constraints template live under `docs/` unchanged except for the language switcher and internal links.
+  New [AI disclosure](AI_DISCLOSURE.en.md) and [development constraints](docs/DEVELOPMENT-CONSTRAINTS.en.md) (stating which
+  conclusions are only "it compiles"), a PR template with the three required checks (AI involvement declared / target
+  platform built / security-sensitive code reviewed), and `tools/check-docs.sh` now verifies the spec version, upstream
+  link, disclosure date and PR template. All three new documents exist in Chinese, English and Japanese.
 
 ### Fixed
 

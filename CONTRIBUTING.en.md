@@ -49,6 +49,9 @@ Every public document exists three times, with Chinese as the default filename:
 | License scope | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
 | Third-party | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
 | Local API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
+| AI disclosure | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
+| AI guidelines (adopted copy) | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
+| Development constraints | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
 
 Three hard rules:
 

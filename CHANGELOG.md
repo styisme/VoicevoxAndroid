@@ -3,9 +3,17 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.19.0 = 21），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.19.1 = 22），不套 `主*10000+次*100+修订` 那套。
 
 ## [0.19.1] - 2026-12-06
+
+### 文档与流程
+
+- **采纳 [AI 开发规范](docs/AI-DEVELOPMENT-GUIDELINES.md) v1.0.0**（CC BY 4.0，署名 styisme）：规范与约束说明按原文
+  收进 `docs/`，条款未改、只裁语种并改内部链接。新增 [AI 参与声明](AI_DISCLOSURE.md) 与
+  [开发环境约束](docs/DEVELOPMENT-CONSTRAINTS.md)（写清哪些结论只是"编译通过"），
+  PR 模板加入「AI 参与已声明 / 目标平台已编译 / 安全敏感代码已审」三项检查，
+  `tools/check-docs.sh` 增加规范版本、上游地址、披露日期与 PR 模板的校验。三份新文档均为中/英/日。
 
 ### 修复
 

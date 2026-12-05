@@ -9,7 +9,8 @@
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
 **文档索引**：[构建与云编译](#零仓库里有什么怎么跑起来) · [本地 API](docs/API.md) · [更新记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md) ·
-[许可范围](LICENSE-SCOPE.md) · [第三方组件](THIRD-PARTY-NOTICES.md) · [条款译本](licenses/README.md)
+[许可范围](LICENSE-SCOPE.md) · [第三方组件](THIRD-PARTY-NOTICES.md) · [条款译本](licenses/README.md) ·
+[AI 参与声明](AI_DISCLOSURE.md) · [AI 开发规范](docs/AI-DEVELOPMENT-GUIDELINES.md)
 
 > 代码是 **MIT**，但包里还塞了 VOICEVOX 的音源、VOICEVOX 自建 onnxruntime 与 Open JTalk 词典，
 > 这三样**不是** MIT。哪种用途可以、怎么署名，只看 [LICENSE-SCOPE.md](LICENSE-SCOPE.md)。

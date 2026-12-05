@@ -9,7 +9,8 @@
 VOICEVOX CORE 0.17.1 packaged as a **fully offline, on-device** Android reader app. No Python, no VOICEVOX ENGINE, no network.
 
 **Docs**: [Build & CI](#0-whats-in-the-repo--how-to-run-it) · [Local API](docs/API.en.md) · [Changelog](CHANGELOG.en.md) · [Contributing](CONTRIBUTING.en.md) ·
-[License scope](LICENSE-SCOPE.en.md) · [Third-party](THIRD-PARTY-NOTICES.en.md) · [Terms translations](licenses/README.md)
+[License scope](LICENSE-SCOPE.en.md) · [Third-party](THIRD-PARTY-NOTICES.en.md) · [Terms translations](licenses/README.md) ·
+[AI disclosure](AI_DISCLOSURE.en.md) · [AI development guidelines](docs/AI-DEVELOPMENT-GUIDELINES.en.md)
 
 > The code is **MIT**, but the APK also ships VOICEVOX voice models, the VOICEVOX-built onnxruntime and the Open JTalk
 > dictionary. Those three are **not** MIT. What you may do and how to credit is defined only in

@@ -49,6 +49,9 @@ tools/fetch-assets.sh                       # 辞書 + 音声モデル + onnxrun
 | ライセンス範囲 | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
 | サードパーティ | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
 | ローカル API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
+| AI 関与の開示 | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
+| AI 開発ガイドライン（採用コピー） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
+| 開発環境の制約 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
 
 3 つの必須ルール：
 

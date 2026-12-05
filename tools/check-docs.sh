@@ -11,6 +11,9 @@ DOC_BASES=(
   "LICENSE-SCOPE"
   "THIRD-PARTY-NOTICES"
   "docs/API"
+  "AI_DISCLOSURE"
+  "docs/AI-DEVELOPMENT-GUIDELINES"
+  "docs/DEVELOPMENT-CONSTRAINTS"
 )
 
 # 只在中文里出现、日文里不该出现的词（多字词，避免与日文常用汉字误伤）。
@@ -111,6 +114,19 @@ check_translation VOICEVOX-CORE-MIT.txt VOICEVOX-CORE-MIT.zh-CN.md VOICEVOX-CORE
 check_translation OPEN-JTALK-DIC-COPYING.txt OPEN-JTALK-DIC-COPYING.zh-CN.md OPEN-JTALK-DIC-COPYING.ja.md
 [ -f licenses/README.md ] || note "缺少 licenses/README.md（译本索引）"
 [ "$fail" -eq "$before" ] && pass "条款原文 + 中/英/日参考译本齐备"
+
+# AI 规范采纳与披露：必须写明采纳版本、上游地址、最后更新时间，否则文件会随上游漂移
+echo "[ai-spec]"
+before=$fail
+[ -f docs/AI-DEVELOPMENT-GUIDELINES.md ] && grep -q "v1.0.0" docs/AI-DEVELOPMENT-GUIDELINES.md \
+  || note "docs/AI-DEVELOPMENT-GUIDELINES.md 未写明采纳的上游版本（v1.0.0）"
+grep -q "github.com/styisme/ai-development-guidelines" docs/AI-DEVELOPMENT-GUIDELINES.md 2>/dev/null \
+  || note "docs/AI-DEVELOPMENT-GUIDELINES.md 缺少上游地址与 CC BY 4.0 署名"
+grep -qE "最后更新：20[0-9]{2}-|Last updated: 20[0-9]{2}-" AI_DISCLOSURE.md AI_DISCLOSURE.en.md 2>/dev/null \
+  || note "AI_DISCLOSURE 缺少「最后更新」日期"
+[ -f .github/PULL_REQUEST_TEMPLATE.md ] && grep -q "AI 参与" .github/PULL_REQUEST_TEMPLATE.md \
+  || note "PR 模板缺少 AI 参与三项检查"
+[ "$fail" -eq "$before" ] && pass "AI 规范采纳信息与披露齐全"
 
 echo
 if [ "$fail" -ne 0 ]; then
