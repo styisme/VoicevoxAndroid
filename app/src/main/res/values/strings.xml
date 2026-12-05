@@ -320,4 +320,8 @@
     <string name="settings_license_desc">Bundled terms of use, third-party notices and the credit line to use when publishing audio.</string>
 
     <string name="settings_diag_share">Share diagnostics</string>
+    <string name="song_draft_restored">Restored from autosave (%1$s)</string>
+    <string name="settings_diag_copy">Copy diagnostics</string>
+    <string name="diag_copied">Diagnostics copied to clipboard</string>
+    <string name="diag_share_unavailable">No app can share this — copied to the clipboard instead</string>
 </resources>

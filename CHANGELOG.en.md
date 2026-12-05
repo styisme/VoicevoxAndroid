@@ -3,7 +3,22 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.20.0 = 23); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.20.1 = 24); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.20.1] - 2026-12-06
+
+### Fixed
+
+- **The song project now autosaves a draft**: it only lived in memory, so one kill (low-memory reclaim, emulator
+  backgrounding, native abort, activity recreation while the save dialog is up) wiped hours of work — exactly the
+  "the app restarted halfway through saving" symptom, with only the demo melody left on return. Edits are now written to
+  `filesDir/drafts/song.json` 1.5 s after they settle and immediately on pause; reopening the song page restores the draft and
+  shows "Restored from autosave (time)". The draft has its own format instead of `.vvproj` because VVPROJ cannot hold audio
+  tracks by design; a missing audio cache only drops that one track.
+- **Checkpoints in export/save**: `save ustx/vvproj begin/end`, `wav copy begin/end`, and `heap=used/max` at export start.
+  A process killed by the system leaves no stack trace, so these lines are the only evidence of where it stopped.
+- **Diagnostics can be copied**: a new "Copy diagnostics" button. On an emulator nothing accepts `ACTION_SEND`, so sharing
+  only produced "no app can perform this action"; a failed share now falls back to the clipboard.
 
 ## [0.20.0] - 2026-12-06
 

@@ -77,6 +77,30 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private val audioDir: File by lazy { File(cacheDir, "song").apply { mkdirs() } }
 
+    /** 自动保存草稿：改动后 1.5s 落盘一次，退到后台立刻落盘。 */
+    private val autosaveTask = Runnable { autosaveNow() }
+
+    /**
+     * 改动后延迟落盘。连点/拖音符时会不断重置计时，只写最后一次状态。
+     * 落盘放到 worker 上，避免在主线程写 JSON。
+     */
+    private fun scheduleAutosave() {
+        ui.removeCallbacks(autosaveTask)
+        ui.postDelayed(autosaveTask, 1500)
+    }
+
+    private fun autosaveNow() {
+        ui.removeCallbacks(autosaveTask)
+        val snapshot = project
+        worker.execute { SongDraft.save(this, snapshot) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // 切后台/被系统回收前先保一份，别等 1.5s 的延迟
+        autosaveNow()
+    }
+
     /** 分段合成缓存：同一段（音色/音符/调音都没变）第二次直接读盘，不再跑模型。 */
     private val renderCache: RenderCache by lazy { RenderCache.default(this) }
     private val audioCacheDir: File by lazy { File(filesDir, "songaudio").apply { mkdirs() } }
@@ -130,10 +154,24 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
         roll.listener = this
 
-        // 默认工程：一条歌唱轨 + 一段示例旋律
-        project = SongProject(title = "DO-RE-MI", tempo = 120.0, tpq = 480)
-        project.addTrack(SongTrack(name = "Track 1", score = demoScore()))
-        refreshAll()
+        // 有草稿就恢复草稿（上次没正常退出：切后台被回收、原生 abort、保存途中被重建），
+        // 没有才给默认工程。见 SongDraft 里的说明。
+        val draft = SongDraft.load(this)
+        if (draft != null && draft.project.tracks.isNotEmpty()) {
+            project = draft.project
+            refreshAll()
+            updateStatus()
+            status.text = getString(R.string.song_draft_restored, draft.savedAt)
+            LogStore.add(
+                "song",
+                "draft restored savedAt=${draft.savedAt} tracks=${project.tracks.size} skippedAudio=${draft.skippedAudio}",
+            )
+        } else {
+            // 默认工程：一条歌唱轨 + 一段示例旋律
+            project = SongProject(title = "DO-RE-MI", tempo = 120.0, tpq = 480)
+            project.addTrack(SongTrack(name = "Track 1", score = demoScore()))
+            refreshAll()
+        }
 
         btnPlay.setOnClickListener { playSong() }
         btnStop.setOnClickListener { stopPlayback() }
@@ -192,6 +230,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         singerInput.setOnItemClickListener { _, _, position, _ ->
             singers.getOrNull(position)?.let { style ->
                 project.active?.singerStyleId = style.styleId
+                scheduleAutosave()
             }
         }
         // 每条新歌唱轨默认挑一个「frame_decode」的角色唱，而不是教师本身
@@ -305,6 +344,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         )
         refreshTrackBar()
         refreshRoll()
+        scheduleAutosave()
     }
 
     /** 音频轨：解码成 24k 单声道缓存，同时算好波形峰值。 */
@@ -332,6 +372,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     )
                     refreshTrackBar()
                     refreshRoll()
+                    scheduleAutosave()
                     status.text = getString(R.string.song_audio_imported, decoded.seconds)
                 }.onFailure { error ->
                     LogStore.error("song", error)
@@ -398,11 +439,13 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 track.solo = solo.isChecked
                 refreshTrackBar()
                 refreshRoll()
+                scheduleAutosave()
             }
             .setNeutralButton(R.string.song_track_delete) { _, _ ->
                 project.removeTrack(index)
                 refreshTrackBar()
                 refreshRoll()
+                scheduleAutosave()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -420,6 +463,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         roll.score = score
         roll.selectedIndex = score.notes.size - 1
         updateStatus()
+        scheduleAutosave()
     }
 
     override fun onNoteLongPress(index: Int) {
@@ -446,6 +490,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         score.pitchEdit.sortBy { it.position }
         roll.invalidate()
+        scheduleAutosave()
     }
 
     override fun onScoreChanged() {
@@ -453,6 +498,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         score.notes.sortBy { it.position }
         roll.invalidate()
         updateStatus()
+        scheduleAutosave()
     }
 
     private fun editNote(index: Int, note: SongNote) {
@@ -627,10 +673,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         if (player != null) stopPlayback()
         progress.visibility = View.VISIBLE
         status.setText(R.string.song_synthesizing)
+        // 内存水位一起记：模拟器/低内存机上导出被杀（不是 Java 崩溃，抓不到堆栈）时，
+        // 只有这行能说明「开始导出时堆已经快满了」。
+        val runtime = Runtime.getRuntime()
         LogStore.add(
             "song",
             "export start tracks=${project.tracks.size} audible=${project.audibleTracks().size} " +
-                "frames/track=${project.tracks.joinToString { it.score.notes.size.toString() }}",
+                "notes/track=${project.tracks.joinToString { it.score.notes.size.toString() }} " +
+                "heap=${(runtime.totalMemory() - runtime.freeMemory()) / 1048576}MB/" +
+                "${runtime.maxMemory() / 1048576}MB",
         )
         val snapshot = project
         worker.execute {
@@ -645,9 +696,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
                     cache = renderCache,
                 )
+                LogStore.add("song", "wav copy begin bytes=${cache.length()}")
                 contentResolver.openOutputStream(uri)?.use { out ->
                     cache.inputStream().use { it.copyTo(out) }
                 } ?: throw IllegalStateException("cannot open $uri")
+                LogStore.add("song", "wav copy end")
                 cache.length().also { cache.delete() }.also { LogStore.add("song", "exported $samples samples") }
             }
             ui.post {
@@ -758,15 +811,18 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         project.activeIndex = project.activeIndex.coerceIn(0, project.tracks.size - 1)
         refreshAll()
+        scheduleAutosave()
     }
 
     private fun writeText(uri: Uri, content: String, kind: String) {
         progress.visibility = View.VISIBLE
+        LogStore.add("song", "save $kind begin chars=${content.length} uri=$uri")
         worker.execute {
             val result = runCatching {
                 contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
                     ?: throw IllegalStateException("cannot open $uri")
             }
+            LogStore.add("song", "save $kind end ok=${result.isSuccess}")
             ui.post {
                 progress.visibility = View.GONE
                 result.onSuccess {
@@ -857,6 +913,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         if (value in 20.0..400.0) {
             project.tempo = value
             project.syncTempo()
+            scheduleAutosave()
         }
     }
 

@@ -64,6 +64,13 @@ class SettingsActivity : AppCompatActivity() {
         binding.log.text = LogStore.snapshot()
         // 闪退排查入口：崩溃日志（如果有）+ 本次会话日志，一起以文本分享出去
         binding.btnDiag.setOnClickListener { shareDiagnostics() }
+        binding.btnDiagCopy.setOnClickListener {
+            val report = runCatching { CrashLog.report(this) }.getOrElse { error ->
+                LogStore.error("app", error)
+                return@setOnClickListener
+            }
+            copyDiagnostics(report, getString(R.string.diag_copied))
+        }
 
         setupApi()
     }
@@ -281,7 +288,23 @@ class SettingsActivity : AppCompatActivity() {
             putExtra(Intent.EXTRA_SUBJECT, getString(R.string.settings_diag_share))
             putExtra(Intent.EXTRA_TEXT, report)
         }
-        startActivity(Intent.createChooser(intent, getString(R.string.settings_diag_share)))
+        // 模拟器 / 精简系统里可能一个能收 text/plain 的 App 都没有，
+        // 那样只会弹「没有应用可执行此操作」，日志就永远传不出去。退化到剪贴板。
+        val launched = runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.settings_diag_share)))
+        }.isSuccess
+        if (!launched) copyDiagnostics(report, getString(R.string.diag_share_unavailable))
+    }
+
+    /** 复制到剪贴板：模拟器 / 无分享目标时唯一能把日志带出来的办法。 */
+    private fun copyDiagnostics(report: String, toast: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard == null) {
+            Toast.makeText(this, R.string.diag_share_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.settings_diag_copy), report))
+        Toast.makeText(this, toast, Toast.LENGTH_SHORT).show()
     }
 
 }
