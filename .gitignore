@@ -17,3 +17,8 @@ app/src/main/assets/dict/
 # 桌面验证产物
 /work/
 *.class
+
+# 发布签名配置（不进 git）
+keystore.properties
+*.jks
+*.keystore

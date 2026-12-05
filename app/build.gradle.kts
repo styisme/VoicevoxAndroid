@@ -1,6 +1,31 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+/**
+ * 发布签名（可选）。
+ *
+ * 仓库里**不放** keystore：一旦公开，任何人都能签同包名覆盖安装。
+ * 本地发版时手写一份 `keystore.properties`（已在 .gitignore 里）：
+ *
+ * ```
+ * storeFile=/绝对路径/release.jks
+ * storePassword=...
+ * keyAlias=...
+ * keyPassword=...
+ * ```
+ *
+ * 没有这份文件时，release 构建照常能跑，只是不签名（CI 会退回 debug 包）。
+ */
+val keystoreProps = Properties()
+val keystorePropsFile = rootProject.file("keystore.properties")
+val hasKeystore = keystorePropsFile.isFile
+if (hasKeystore) {
+    FileInputStream(keystorePropsFile).use { keystoreProps.load(it) }
 }
 
 android {
@@ -17,10 +42,24 @@ android {
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
 
+    signingConfigs {
+        if (hasKeystore) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // 未配置签名，release 仅用于验证打包；安装请用 debug 或自行补 signingConfig。
+            // 没配 keystore 时保持未签名：只用于验证打包，不能直接安装。
+            if (hasKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

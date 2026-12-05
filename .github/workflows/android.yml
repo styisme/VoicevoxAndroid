@@ -1,0 +1,185 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 与 app/build.gradle.kts 里 compileSdk / buildTools 保持一致（本工程没有 android-35 也能编）
+  ANDROID_COMPILE_SDK: 34
+  ANDROID_BUILD_TOOLS: 34.0.0
+  # 音源与运行时版本：跟 tools/fetch-assets.sh 的默认值一致，升级时两处一起改
+  VVM_VERSION: "0.17.1"
+  ORT_VERSION: "1.17.3"
+  VVM_FILES: "0.vvm s0.vvm"
+  # 默认打 debug；有 keystore secret 时由「Prepare signing keystore」这一步改写成 release，
+  # 写进 $GITHUB_ENV 后会覆盖这里的默认值（后续步骤的 env 与 shell 都看得到）
+  BUILD_TYPE: debug
+
+jobs:
+  apk:
+    name: build & verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # JDK 17：AGP 8.5.2 要求，jvmTarget 也是 17
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # runner 自带 Android SDK。不用 setup-android action：它在无 TTY 环境里会卡在 license 交互上。
+      - name: Set up Android SDK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          set +o pipefail   # yes 提前退出会 SIGPIPE，配合 pipefail 会误判失败
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platform-tools" \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # 纯逻辑单测（.ustx 解析、缓存键、切段时序）不需要音源，先跑，几十秒出结果
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      # 词典 + .vvm + onnxruntime 共约 440 MB，缓存起来省掉重复下载
+      - name: Cache binary assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/src/main/assets/dict
+            app/src/main/assets/models
+            app/src/main/jniLibs
+          key: assets-vvm${{ env.VVM_VERSION }}-ort${{ env.ORT_VERSION }}-${{ hashFiles('tools/fetch-assets.sh') }}
+
+      - name: Fetch binary assets
+        run: |
+          set -euo pipefail
+          if [ -f app/src/main/assets/models/0.vvm ] && [ -f app/src/main/assets/dict/sys.dic ]; then
+            echo "assets already cached"
+          else
+            bash tools/fetch-assets.sh
+          fi
+          du -sh app/src/main/assets app/src/main/jniLibs
+
+      # 发布签名只用仓库 secret 注入的 keystore；没有就退回 debug 包（可安装，但签名随机）
+      - name: Prepare signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          VOICEVOX_STORE_PASSWORD: ${{ secrets.VOICEVOX_STORE_PASSWORD }}
+          VOICEVOX_KEY_ALIAS: ${{ secrets.VOICEVOX_KEY_ALIAS }}
+          VOICEVOX_KEY_PASSWORD: ${{ secrets.VOICEVOX_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "没有 ANDROID_KEYSTORE_BASE64，本次打 debug 包（仅用于测试，不能覆盖安装正式版）"
+            echo "BUILD_TYPE=debug" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+          {
+            echo "storeFile=$GITHUB_WORKSPACE/release.jks"
+            echo "storePassword=${VOICEVOX_STORE_PASSWORD:-}"
+            echo "keyAlias=${VOICEVOX_KEY_ALIAS:-voicevox}"
+            echo "keyPassword=${VOICEVOX_KEY_PASSWORD:-}"
+          } > keystore.properties
+          echo "BUILD_TYPE=release" >> "$GITHUB_ENV"
+
+      - name: Assemble APKs
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon ":app:assemble${BUILD_TYPE^}"
+
+      - name: Verify APK & legal files
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          BT="$SDK/build-tools/${ANDROID_BUILD_TOOLS}"
+          OUT="app/build/outputs/apk/$BUILD_TYPE"
+          VERSION=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          mkdir -p out
+          for src in "$OUT"/app-*-"$BUILD_TYPE".apk; do
+            [ -f "$src" ] || continue
+            abi=$(basename "$src" | sed -E "s/^app-(.+)-${BUILD_TYPE}\\.apk$/\\1/")
+            dst="out/VoicevoxAndroid-v${VERSION}-${abi}.apk"
+            cp "$src" "$dst"
+
+            # 包名/版本必须对得上 gradle 里的值，防止改名漏改
+            "$BT/aapt2" dump badging "$dst" | head -1
+            # 未压缩对齐（音源走 noCompress，必须对齐才能装）
+            "$BT/zipalign" -c -P 16 4 "$dst"
+            # 许可与资产自检：缺条款原文直接失败
+            bash tools/check-legal.sh "$dst"
+            if [ "$BUILD_TYPE" = "release" ]; then
+              "$BT/apksigner" verify --print-certs "$dst"
+            fi
+          done
+
+          ( cd out && sha256sum ./*.apk > SHA256SUMS.txt && cat SHA256SUMS.txt )
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: voicevox-android-${{ env.VERSION }}-${{ env.BUILD_TYPE }}
+          path: |
+            out/*.apk
+            out/SHA256SUMS.txt
+          retention-days: 30
+
+      # 打 tag（v0.18.1）自动建 Release。
+      # 注意：BUILD_TYPE 是运行时写进 $GITHUB_ENV 的，`if:` 表达式里的 env 上下文读不到它，
+      # 所以只在这里判断 tag，正式/调试的分支放到 shell 里做。
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="$(mktemp)"
+          if [ "$BUILD_TYPE" = "release" ]; then
+            cat > "$NOTES" <<EOF
+          自动构建产物，版本 ${VERSION}，正式签名，可直接覆盖安装。
+
+          **许可提醒**：本项目代码为 MIT；APK 内同时包含 VOICEVOX 音源（音声モデル利用規約）、
+          VOICEVOX ONNX Runtime（利用規約）与 Open JTalk 词典（修改 BSD），三者不受 MIT 覆盖。
+          条款原文随包放在 assets/licenses/，逐项说明见仓库 LICENSE-SCOPE.md。
+          公开使用合成音频时请署名 VOICEVOX:角色名。
+          EOF
+            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS.txt \
+              --title "VoicevoxAndroid ${GITHUB_REF_NAME}" --notes-file "$NOTES"
+          else
+            cat > "$NOTES" <<EOF
+          本次没有注入签名的 keystore，产物为 **debug 包**，仅用于测试，不要拿去覆盖安装正式版。
+
+          配置 secrets 后可出正式包：ANDROID_KEYSTORE_BASE64 / VOICEVOX_STORE_PASSWORD /
+          VOICEVOX_KEY_ALIAS / VOICEVOX_KEY_PASSWORD。
+          EOF
+            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS.txt \
+              --title "VoicevoxAndroid ${GITHUB_REF_NAME} (debug)" --prerelease --notes-file "$NOTES"
+          fi

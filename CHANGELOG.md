@@ -1,0 +1,177 @@
+# Changelog
+
+版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
+`versionCode` 简单 +1（当前 0.18.1 = 20），不套 `主*10000+次*100+修订` 那套。
+
+## [0.18.1] - 2026-12-06
+
+### 修复
+
+- **导出 WAV 时前奏空白与段间空拍被吃掉**：`SongScore.chunks()` 以前用「本段第一个音」当段起点，
+  音符平移到 0 后各段首尾相接写入，前奏和长空拍在数据层面就消失了。现在第 0 段从 tick 0 起、
+  之后每段从上一段终点起，空白交由 `toEngineScore()` 补成休止。
+- **边渲染边播的分段长度**：`renderSegments` 每段长度以前取「所有源里最长的」，歌唱轨短了整段就短，
+  后面的段整体提前；现在固定为窗口帧数 × 256。
+
+### 测试
+
+- 新增 `ChunkTimelineTest`（4 例）：首段起点、段间衔接、末段终点、窗口内空白。
+
+## [0.18.0] - 2026-12-06
+
+### 新增
+
+- **分段合成缓存**（`RenderCache`）：键为「速度 + tpq + 歌手 + 教师 + 该段音符 + 该段调音曲线」的
+  SHA-256，值存完整 WAV；目录 `filesDir/rendercache/`，上限 512 MB，LRU 淘汰；试听与导出共用；
+  菜单可清除缓存，状态栏显示命中段数。
+- **官方 VOICEVOX ENGINE HTTP API**（`EngineApi`）：`/version`、`/speakers`、`/speaker_info`、
+  `/engine_manifest`、`/supported_devices`、`/models`、`/setting`、`/audio_query`、`/accent_phrases`、
+  `/validate_kana`、`/synthesis`、`/multi_synthesis`、`/cancellable_synthesis`、`/connect_waves`、
+  `/sing_frame_audio_query`、`/frame_synthesis`、`/sing_frame_f0`、`/sing_frame_volume`、
+  `/initialize_speaker`、`/is_initialized_speaker`。与 UtauTTS 的 `/v1/*` 并存，官方端点不校验 token。
+- 钢琴卷纵向缩放：默认行高 34dp → 22dp，音域 24..108 → 0..127，连续滚动、双指捏合、
+  `zoomVertical()`、`fitNotesVertically()`，菜单三项入口。
+- 设置页补官方 API 说明；`MAX_BODY` 1 MB → 8 MB。
+
+### 变更
+
+- `LocalApiServer.dispatch()` 开始接收 query string（官方端点靠它拿 `text` / `speaker`）。
+
+## [0.17.1] - 2026-12-05
+
+### 修复
+
+- **`.ustx` 导入必失败**：`when (key) { "notes:" -> ... }` 里 `key` 已按冒号切过，`inNotes` 永不置真；
+  `voiceParts` 下所有 `-` 行都被当成新 part。改为按缩进区分 part / 音符，并补 `pitch.data` 读取。
+- 导入后补 `fillSingers()`，`playSong()` 增加「无歌手指派」兜底，避免整首静音。
+
+### 文档
+
+- 新增 `THIRD-PARTY-NOTICES.md`：voicevox_core、voicevox_onnxruntime、open_jtalk、音源条款归属。
+
+## [0.17.0] - 2026-12-05
+
+### 新增
+
+- **边渲染边播**：`SongProject.windows(maxFrames)` 按全轨静默点切窗，`SongRenderer.renderSegments()`
+  逐窗渲染 + 混音，第一窗写完即开播，首声延迟从「整首」降到「一窗」。
+- `renderToken` 自增实现停止/取消。
+
+## [0.16.0] - 2026-12-04
+
+### 新增
+
+- **多轨工程**：`SongProject` / `SongTrack`，每轨独立歌手、增益、声像、静音/独奏。
+- 音频轨：导入任意音频，经 `AudioImporter` 统一转成 24 kHz 单声道 PCM。
+- 混音导出为 24 kHz 立体声 WAV。
+
+## [0.15.0] - 2026-12-04
+
+### 新增
+
+- 长歌自动分段（按帧预算 4096 切段，切点落在音符边界）。
+- 调音铅笔：在钢琴卷上按 1/16 拍格子画半音偏移，跨段自动补插值点。
+
+## [0.14.0] - 2026-12-03
+
+### 新增
+
+- **唱歌**：钢琴卷帘编辑器、`createSingFrameAudioQuery` + `frameSynthesis` 链路。
+- 导入导出 `.ustx` 与 `.vvproj`；乐器/歌手选择。
+
+## [0.13.0] - 2026-12-02
+
+### 新增
+
+- 从 GitHub 官方 `voicevox_vvm` release 下载并安装声库（`GithubVoicebankActivity`）。
+
+## [0.12.0] - 2026-12-01
+
+### 新增
+
+- 逐音节（mora）编辑：音高、音长、辅音时长。
+- 批量编辑：整句统一调整。
+
+## [0.11.0] - 2026-11-30
+
+### 新增
+
+- 绿色主题（Material 3 动态配色基底）。
+- 整套系统朗读参数：语速、音高、抑扬、音量、前后停顿。
+
+## [0.10.0] - 2026-11-29
+
+### 变更
+
+- 单句合成与设置分离为两个页面。
+
+## [0.9.0] - 2026-11-28
+
+### 新增
+
+- `auto_follow`：朗读时自动跟随当前气泡滚动。
+
+## [0.8.0] - 2026-11-27
+
+### 新增
+
+- 全声库按需下载（27 个 `.vvm`、53 角色、138 style）。
+- 角色名按系统语言本地化。
+
+## [0.7.0] - 2026-11-26
+
+### 新增
+
+- 卡片式对话页收尾：长按菜单（上移/下移/删除）、从该句开始播放。
+
+## [0.6.0] - 2026-11-25
+
+### 新增
+
+- 卡片 + 头像 + ⋮ 的对话页骨架（对齐 UtauTTS 交互）。
+
+## [0.5.0] - 2026-11-24
+
+### 新增
+
+- **本 App 当服务端**：`LocalApiServer` 在 `127.0.0.1:8765` 暴露 `/v1/health|info|voicebanks|synthesize`，
+  供 UtauTTS 在「设置 → 外部声库引擎」登记。
+
+## [0.3.0] - 2026-11-22
+
+### 新增
+
+- 多语言界面：英文 / 简体中文 / 日文。
+
+## [0.2.0] - 2026-11-21
+
+### 新增
+
+- 注册为系统 TTS 引擎（`TtsService`），可被任意 App 调用。
+
+## [0.1.0] - 2026-11-20
+
+### 新增
+
+- 首个可运行版本：官方 AAR `voicevoxcore-android:0.17.1` + `voicevox_onnxruntime 1.17.3`，
+  内置 `0.vvm`，离线合成日语语音。
+
+[0.18.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.18.0...v0.18.1
+[0.18.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.1...v0.18.0
+[0.17.1]: https://github.com/styisme/VoicevoxAndroid/compare/v0.17.0...v0.17.1
+[0.17.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.3.0...v0.5.0
+[0.3.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/styisme/VoicevoxAndroid/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/styisme/VoicevoxAndroid/releases/tag/v0.1.0

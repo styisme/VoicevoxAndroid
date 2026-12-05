@@ -1,6 +1,16 @@
-# VOICEVOX for Android（移植版 / 0.17.1）
+# VOICEVOX for Android（移植版 / 0.18.1）
+
+[![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.18.1-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
+
+**文档索引**：[构建与云编译](#零仓库里有什么怎么跑起来) · [本地 API](docs/API.md) · [更新记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md) ·
+[许可范围](LICENSE-SCOPE.md) · [第三方组件](THIRD-PARTY-NOTICES.md)
+
+> 代码是 **MIT**，但包里还塞了 VOICEVOX 的音源、VOICEVOX 自建 onnxruntime 与 Open JTalk 词典，
+> 这三样**不是** MIT。哪种用途可以、怎么署名，只看 [LICENSE-SCOPE.md](LICENSE-SCOPE.md)。
 
 - 产物：`dist/VoicevoxAndroid-0.18.1-arm64-v8a-debug.apk`（232 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.18.1-x86_64-debug.apk`（模拟器用）
 - 0.2.0 新增：**系统级 TTS 引擎**（在「文字转语音」里选中 VOICEVOX 后，任意应用 `speak()` 都会用本地 VOICEVOX 朗读）
@@ -25,7 +35,31 @@ tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm�
 | `dist/*.apk` | 每份 231 MB | 自行构建，或从 Release / 网盘取 |
 | `local.properties` | — | 写本机 `sdk.dir` |
 
-第三方组件与许可见 `THIRD-PARTY-NOTICES.md`。
+第三方组件与许可见 `THIRD-PARTY-NOTICES.md`，许可边界见 `LICENSE-SCOPE.md`。
+
+### 云编译（GitHub Actions）
+
+推 `main` 或提 PR 会自动跑 `.github/workflows/android.yml`：装 JDK 17 + SDK 34 → 跑单元测试 →
+拉音源与词典（带缓存）→ 打包 arm64-v8a 与 x86_64 → `zipalign`/`aapt2` 校验 →
+`tools/check-legal.sh` 检查包内条款原文是否齐全 → 上传 artifact。
+
+签名走可选 secret，仓库里**不放** keystore：
+
+| Secret | 用途 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | release.jks 的 base64，缺失时自动退回 debug 包 |
+| `VOICEVOX_STORE_PASSWORD` | keystore 口令 |
+| `VOICEVOX_KEY_ALIAS` | 密钥别名（默认 `voicevox`） |
+| `VOICEVOX_KEY_PASSWORD` | 密钥口令 |
+
+打了 `v*` tag 会自动建 Release 并附 APK + `SHA256SUMS.txt`；没有 keystore 时发的是
+**prerelease 的 debug 包**，不会混进正式版。
+
+本地复现同一套校验：
+
+```bash
+bash tools/check-legal.sh dist/VoicevoxAndroid-0.18.1-arm64-v8a-debug.apk
+```
 
 `samples/ustx/` 是导入功能的回归样本（4 个，见 `UstxParseTest`），`tools/ust2ustx.py` 是 UST → USTX 转换脚本。
 
@@ -895,15 +929,30 @@ SongProject(title, tempo, tpq, tracks[], activeIndex)
 
 ## 十、许可与署名（务必保留）
 
-- `voicevox_core` 自 0.16 起为 **MIT**（0.15 及以前是 LGPL，别混用）。
-- `voicevox_onnxruntime` 遵循其 `TERMS.txt`，已随包放在 `assets/licenses/`。
-- 音源 `.vvm` 遵循各自的 **利用规约**：公开发布合成音频时必须署名，例如 `VOICEVOX:四国めたん`、`VOICEVOX:ずんだもん`；禁止用于诽谤、政治、宗教等用途。原文见 `assets/licenses/voicevox_vvm_TERMS.txt`。
+本项目**代码**是 MIT（见 [LICENSE](LICENSE)）。但一个 APK 里不止有代码，逐项边界见
+[LICENSE-SCOPE.md](LICENSE-SCOPE.md)，条款原文在 [`licenses/`](licenses/)：
+
+| 组件 | 条款 | 要点 |
+| --- | --- | --- |
+| 本项目源码 | MIT | 随便用，保留版权与许可声明 |
+| `voicevox_core`（AAR） | MIT（© 2021 Hiroshiba Kazuyuki） | 0.16 起是 MIT，0.15 及以前是 LGPL，别混用 |
+| `voicevox_onnxruntime` | VOICEVOX ONNX Runtime 利用規約 | **不是 MIT**；基于 MIT 的 ONNX Runtime，但自建版另附条款 |
+| Open JTalk 词典 | 修改 BSD（© 2009 奈良先端大） | 保留 `assets/dict/COPYING` |
+| 音源 `.vvm` | VOICEVOX 音声モデル利用規約 | 允许「組み込んで再配布」，但音频要署名 |
+
+音源的硬性要求：公开合成音频时必须写 `VOICEVOX:角色名`（如 `VOICEVOX:四国めたん`、
+`VOICEVOX:ずんだもん`、`VOICEVOX:波音リツ`）；禁止反编译并公开其方法、禁止损害作者或第三方、
+禁止违反公序良俗；部分角色还禁止政治/宗教用途，具体见条款原文
+（`assets/licenses/voicevox_vvm_TERMS.txt` 与 [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](licenses/VOICEVOX-VOICE-MODEL-TERMS.txt)）。
+
+CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、词典 `COPYING`、音源与 native 库是否都在包里，
+缺一个就拒绝上传——合法性靠脚本兜底，不靠记性。
 
 ## 十一、下一步可做
 
-- 播放页做「预取下一段」：段与段之间用 `setNextMediaPlayer` 预挂，消掉切文件的那几毫秒。
-- 用 `AudioFeature` + 流式 `render()` 做边合成边播，把长文本的首字延迟从「整段合成」降到几百毫秒。
-- 用户词典（`UserDict`）导入，配合 `TMPDIR` 已就绪。
-- 对话页的「从这句开始播放」已做，长按删除/移动气泡等手势尚未搬（⋮ 菜单里有上移/下移/删除）。
-- 唱歌的分段渲染目前是「全部渲染完再播」，边渲染边播（第一段出来就响）还没做；USTX 的 pitch 段尚未解析。
-- 外部编辑器方向：`ExternalEngine.analyze()` 已经实现但界面还没画——可以拿它返回的音节结构做一条「音节/音高预览」，这样在 App 里就能看出 UtauTTS 打算怎么念。真正的双向工程交换（`.vvproj` / `.ustx`）需要 UtauTTS 侧加一个 exported 的导入入口。
+- 唱歌分段之间用 `setNextMediaPlayer` 预挂，消掉切文件的那几毫秒（现在段间仍有一次 `prepare()`）。
+- 用户词典（`UserDict`）导入，`TMPDIR` 已就绪；官方 API 的 `/user_dict*` 目前返回 501。
+- 官方 API 的 `/speaker_info` 目前图标/立绘/试听留空（不打包官网素材），要显示就得自带素材并确认授权。
+- `.vvproj` / `.ustx` 导出时音频轨被丢弃且界面无提示，需要补一个「音频轨不随工程导出」的提醒。
+- 真机验证缺口：`MediaPlayer` 段间播放、双指缩放手势、`MediaCodec` 解码音频轨都只在桌面验证过逻辑，
+  还没在真机上跑过完整流程。

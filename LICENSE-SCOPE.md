@@ -1,0 +1,66 @@
+# 许可适用范围
+
+一个 APK 里塞了四种不同来源的东西：我们自己的代码、VOICEVOX CORE 的二进制、VOICEVOX 的音源、
+Open JTalk 的词典。它们**不是**同一个许可，这一页把边界划清楚，避免「本项目是 MIT」被误读成
+「随便拿音频去商用」。
+
+各条款原文见 [`licenses/`](./licenses/)，逐组件说明见 [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)。
+
+## 一、本仓库自己的代码
+
+MIT，见 [LICENSE](./LICENSE)。覆盖：
+
+- `app/src/main/java/com/styisme/voicevoxport/**`（Kotlin 源码）
+- `app/src/main/res/**`（布局、三语文案、主题）
+- `*.gradle.kts`、`gradle/`、`tools/`
+- `README.md`、`docs/`、本文件与其它文档
+
+可以自由使用、修改、再分发、商用，保留版权与许可声明即可。
+
+## 二、随 APK 分发的第三方二进制
+
+| 组件 | 版本 | 适用条款 | 是否 MIT | 条款原文 |
+| --- | --- | --- | --- | --- |
+| `voicevoxcore-android`（`app/libs/*.aar`） | 0.17.1 | MIT，© 2021 Hiroshiba Kazuyuki | 是 | [`licenses/VOICEVOX-CORE-MIT.txt`](./licenses/VOICEVOX-CORE-MIT.txt) |
+| `libvoicevox_onnxruntime.so` | 1.17.3 | VOICEVOX ONNX Runtime 利用規約 | **否**（基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款） | [`licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt`](./licenses/VOICEVOX-ONNXRUNTIME-TERMS.txt) |
+| Open JTalk 词典（`assets/dict/`） | 1.11.1 | 修改 BSD（3 条款），© 2009 奈良先端科学技術大学院大学 | 否 | [`licenses/OPEN-JTALK-DIC-COPYING.txt`](./licenses/OPEN-JTALK-DIC-COPYING.txt) |
+| 音源 `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各角色条款 | **否** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) |
+| Gson | 2.10.1 | Apache-2.0 | 否 | Maven Central 包内 |
+| AndroidX / Material Components | — | Apache-2.0 | 否 | Google Maven 包内 |
+
+> ONNX Runtime 这一项容易写错：上游 `microsoft/onnxruntime` 是 MIT，但 VOICEVOX 自建的
+> `voicevox_onnxruntime` 发布页附带的是自己的「利用規約」，两个都要遵守，所以本表按「非 MIT」标注。
+
+## 三、音源（`.vvm`）能做什么、不能做什么
+
+VOICEVOX 音声モデル利用規約的「許諾内容」明确允许：
+
+1. 商用、非商用均可使用；
+2. **組み込んで再配布**——写进应用里再分发是被允许的，所以本仓库的 CI 打包带音源的 APK 不违规；
+3. 生成的音频按各角色条款使用；
+4. 把音频使用权转授他人时，必须让对方也遵守第 3、4 条。
+
+禁止：反编译/逆向并公开其方法；损害作者或第三方；违反公序良俗。
+
+**署名是硬要求**：使用了某个角色的音源，公开音频时要写 `VOICEVOX:角色名`，
+例如 `VOICEVOX:四国めたん`、`VOICEVOX:ずんだもん`、`VOICEVOX:波音リツ`。
+各角色的附加限制（如部分角色禁止政治/宗教用途）见条款原文，本 App 的「关于」页与
+`assets/licenses/voicevox_vvm_TERMS.txt` 里都有全文。
+
+## 四、样本与转换产物
+
+`samples/ustx/*.ustx` 由用户提供的 `.ust` 经 `tools/ust2ustx.py` 转换而来，只含音符位置、
+音高与假名歌词，**不含音频**。UST 本身可能承载原曲的旋律著作权，公开分发前请自行确认；
+这部分不随本项目 MIT 授权。
+
+## 五、 Releases 与 CI 产物
+
+GitHub Actions 打出来的 APK 是「代码 + 音源 + 词典 + 运行时」的完整包：
+
+- 代码部分按 MIT；
+- 音源按 VOICEVOX 音声モデル利用規約（允许随 App 再分发，需保留条款与署名）；
+- 词典按修改 BSD（需保留 COPYING，已随包放在 `assets/dict/COPYING`）；
+- 包内同时带上 `assets/licenses/` 下三份条款原文，安装后可在「关于」页查看。
+
+如果你要把本项目改成商用产品，注意上面第 3 项：**音频**的商用条件按角色条款走，
+与本项目代码的 MIT 无关。条款之间若有冲突，以各权利者公布的原文为准。
