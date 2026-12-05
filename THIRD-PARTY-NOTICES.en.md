@@ -7,7 +7,8 @@ models, dictionary) are fetched by `tools/fetch-assets.sh` from upstream officia
 exceed GitHub's 100 MB limit, and it also keeps versions aligned with upstream.
 
 License boundaries (which part is MIT, which is not) are in [LICENSE-SCOPE.en.md](./LICENSE-SCOPE.en.md); full texts are in
-[`licenses/`](./licenses/).
+[`licenses/`](./licenses/). Each of the four originals comes with a Chinese/English reference translation; start from
+[licenses/README.md](./licenses/README.md). Translations are for reading only — the original governs.
 
 ## Components distributed inside the APK
 

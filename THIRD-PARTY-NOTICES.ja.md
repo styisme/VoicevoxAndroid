@@ -7,7 +7,8 @@
 超えるためで、上流のバージョンに追従しやすくする意味もあります。
 
 ライセンスの境界（どこが MIT でどこが違うか）は [LICENSE-SCOPE.ja.md](./LICENSE-SCOPE.ja.md)、規約原文は
-[`licenses/`](./licenses/) にあります。
+[`licenses/`](./licenses/) にあります。4 つの原文には中国語・英語の参考訳が付いており、
+[licenses/README.md](./licenses/README.md) から辿れます。訳は読むためのもので、効力は原文が優先します。
 
 ## APK とともに配布されるコンポーネント
 

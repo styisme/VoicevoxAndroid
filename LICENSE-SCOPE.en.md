@@ -8,6 +8,8 @@ never misread as "take the audio and use it commercially however you like".
 
 Full texts are in [`licenses/`](./licenses/); per-component details in
 [THIRD-PARTY-NOTICES.en.md](./THIRD-PARTY-NOTICES.en.md).
+If the Japanese terms are hard to read, every original has a Chinese/English reference translation — see the index at
+[licenses/README.md](./licenses/README.md). Translations are for understanding only; the original still governs.
 
 ## 1. This repository's own code
 

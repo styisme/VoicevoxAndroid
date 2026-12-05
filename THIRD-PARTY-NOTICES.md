@@ -7,6 +7,7 @@
 也便于跟随上游版本。
 
 许可边界（哪部分 MIT、哪部分不是）见 [LICENSE-SCOPE.md](./LICENSE-SCOPE.md)，条款原文见 [`licenses/`](./licenses/)。
+四份原文都配了中文/英文参考译本，从 [licenses/README.md](./licenses/README.md) 进入；译本是读懂用的，效力以原文为准。
 
 ## 随 APK 分发的组件
 

@@ -13,7 +13,8 @@
   `THIRD-PARTY-NOTICES.md`、两份 VOICEVOX 利用規約原文、Open JTalk `COPYING` 按原文渲染，
   并提供「复制署名」按钮（`VOICEVOX:角色名` 模板，可粘贴到视频简介）。
   法务文本由 `copyLegalDocs` 在构建时从仓库根目录复制进 `assets/legal/`，单一来源、不会漂移。
-- 第三方：无新增依赖。
+- **文档**：全部文档补齐 English / 日本語 两版并加语言切换行；`LICENSE` 增补中文/日文参考译本；
+  `licenses/` 下四份第三方条款各配参考译本（音声モデル 44 个角色全量）；新增 `tools/check-docs.sh` 三语自检。
 
 ### 变更
 

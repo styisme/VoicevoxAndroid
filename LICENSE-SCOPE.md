@@ -7,6 +7,8 @@ Open JTalk 的词典。它们**不是**同一个许可，这一页把边界划�
 「随便拿音频去商用」。
 
 各条款原文见 [`licenses/`](./licenses/)，逐组件说明见 [THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md)。
+读不懂日文条款没关系：每一份原文旁边都有中文/英文参考译本，索引在 [licenses/README.md](./licenses/README.md)，
+译本只帮助理解，效力仍以原文为准。
 
 ## 一、本仓库自己的代码
 

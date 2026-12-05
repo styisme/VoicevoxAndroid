@@ -8,6 +8,8 @@ Open JTalk の辞書。これらは**同一のライセンスではありませ�
 
 各規約の原文は [`licenses/`](./licenses/)、コンポーネントごとの説明は
 [THIRD-PARTY-NOTICES.ja.md](./THIRD-PARTY-NOTICES.ja.md) にあります。
+原文が読みにくい場合は、各原文の隣に中国語・英語の参考訳があります（索引：[licenses/README.md](./licenses/README.md)）。
+訳は理解の助けのためのもので、効力は原文が優先します。
 
 ## 1. 本リポジトリ自身のコード
 

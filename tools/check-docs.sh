@@ -83,6 +83,35 @@ for f in LICENSE.zh-CN.md LICENSE.ja.md; do
 done
 [ -f LICENSE.zh-CN.md ] && [ -f LICENSE.ja.md ] && pass "英文原文 + 中/日参考译本"
 
+
+# 第三方条款：每个原文都必须有两种「参考译本」，且译本开头声明以原文为准
+echo "[licenses]"
+before=$fail
+check_translation() {
+  # $1 原文文件名（权威）  $2... 译本
+  local original=$1; shift
+  [ -f "licenses/$original" ] || note "缺少原文 licenses/$original"
+  for t in "$@"; do
+    local f="licenses/$t"
+    if [ ! -f "$f" ]; then
+      note "缺少译本 $f"
+      continue
+    fi
+    if ! head -8 "$f" | grep -qE "参考译本|参考訳|reference translation"; then
+      note "$f 顶部需声明「非正式参考译本」"
+    fi
+    if ! head -8 "$f" | grep -qF "$original"; then
+      note "$f 顶部需指明权威原文 $original"
+    fi
+  done
+}
+check_translation VOICEVOX-VOICE-MODEL-TERMS.txt VOICEVOX-VOICE-MODEL-TERMS.zh-CN.md VOICEVOX-VOICE-MODEL-TERMS.en.md
+check_translation VOICEVOX-ONNXRUNTIME-TERMS.txt VOICEVOX-ONNXRUNTIME-TERMS.zh-CN.md VOICEVOX-ONNXRUNTIME-TERMS.en.md
+check_translation VOICEVOX-CORE-MIT.txt VOICEVOX-CORE-MIT.zh-CN.md VOICEVOX-CORE-MIT.ja.md
+check_translation OPEN-JTALK-DIC-COPYING.txt OPEN-JTALK-DIC-COPYING.zh-CN.md OPEN-JTALK-DIC-COPYING.ja.md
+[ -f licenses/README.md ] || note "缺少 licenses/README.md（译本索引）"
+[ "$fail" -eq "$before" ] && pass "条款原文 + 中/英/日参考译本齐备"
+
 echo
 if [ "$fail" -ne 0 ]; then
   echo "文档三语自检失败：$fail 项"

@@ -14,7 +14,9 @@ Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, 
   button (`VOICEVOX:character` template, ready to paste into a video description).
   The legal texts are copied from the repository root into `assets/legal/` at build time by `copyLegalDocs` — one source, no
   drift.
-- Third-party: no new dependencies.
+- **Docs**: every document now also ships English and Japanese versions with switcher lines; `LICENSE` gained Chinese and
+  Japanese reference translations; each of the four third-party term files in `licenses/` gained reference translations
+  (all 44 characters of the voice model terms); added `tools/check-docs.sh` for the trilingual check.
 
 ### Changed
 
