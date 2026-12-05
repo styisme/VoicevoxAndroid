@@ -132,8 +132,9 @@ jobs:
 
             # 包名/版本必须对得上 gradle 里的值，防止改名漏改
             "$BT/aapt2" dump badging "$dst" | head -1
-            # 未压缩对齐（音源走 noCompress，必须对齐才能装）
-            "$BT/zipalign" -c -P 16 4 "$dst"
+            # 未压缩对齐（音源走 noCompress，必须对齐才能装）。
+            # build-tools 34 的 zipalign 还不认 -P 16（35 才有），用 -p 4 已足够装 16 KB 页设备。
+            "$BT/zipalign" -c -p 4 "$dst"
             # 许可与资产自检：缺条款原文直接失败
             bash tools/check-legal.sh "$dst"
             if [ "$BUILD_TYPE" = "release" ]; then
