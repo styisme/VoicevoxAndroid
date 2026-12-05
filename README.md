@@ -1,0 +1,833 @@
+# VOICEVOX for Android（移植版 / 0.17.1）
+
+把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
+
+- 产物：`dist/VoicevoxAndroid-0.17.1-arm64-v8a-debug.apk`（231 MB，含歌唱模型）、`dist/VoicevoxAndroid-0.17.1-x86_64-debug.apk`（模拟器用）
+- 0.2.0 新增：**系统级 TTS 引擎**（在「文字转语音」里选中 VOICEVOX 后，任意应用 `speak()` 都会用本地 VOICEVOX 朗读）
+- 内置音源：`0.vvm`（朗读，4 个角色共 10 个 style：四国めたん / ずんだもん / 春日部つむぎ / 雨晴はう）+ `s0.vvm`（**唱歌**，约 30 个角色，0.14.0 起内置）
+- 最低系统：Android 8.0（API 26）
+- 依赖：`jp.hiroshiba.voicevoxcore:voicevoxcore-android:0.17.1`（官方 AAR，JNI 已内置 core）+ `voicevox_onnxruntime 1.17.3`
+
+## 零、仓库里有什么 / 怎么跑起来
+
+```bash
+git clone <this repo> && cd VoicevoxAndroid
+tools/fetch-assets.sh      # 拉 Open JTalk 词典、0.vvm（朗读）+ s0.vvm（唱歌）、onnxruntime
+./gradlew :app:assembleDebug
+```
+
+不在仓库里的东西（都被 `.gitignore` 挡了，因为单个文件超过 GitHub 100MB 上限）：
+
+| 路径 | 体积 | 怎么来 |
+| --- | --- | --- |
+| `app/src/main/assets/models/*.vvm` | 181 MB | `tools/fetch-assets.sh`，或 `VVM_FILES="0.vvm s0.vvm"` |
+| `app/src/main/assets/dict/` | 103 MB | 同上（open_jtalk 词典 v1.11.1） |
+| `dist/*.apk` | 每份 231 MB | 自行构建，或从 Release / 网盘取 |
+| `local.properties` | — | 写本机 `sdk.dir` |
+
+`samples/ustx/` 是导入功能的回归样本（4 个，见 `UstxParseTest`），`tools/ust2ustx.py` 是 UST → USTX 转换脚本。
+
+## 一、移植路线：为什么不用 Python，也不自己写 JNI
+
+官方从 0.16 起就把 Java/Kotlin 绑定和 Android 版 AAR 一起发了，`Dll.loadLibrary()` 里明确判了 `java.runtime.name == "Android Runtime"`，说明这条路是官方支持的：
+
+| 层 | 组件 | 说明 |
+| --- | --- | --- |
+| Java API | `jp.hiroshiba.voicevoxcore.blocking.*` | `Onnxruntime` / `OpenJtalk` / `Synthesizer` / `VoiceModelFile` |
+| JNI + core | `libvoicevox_core_java_api.so` | 随 AAR 打包，arm64-v8a / x86_64 |
+| 推理后端 | `libvoicevox_onnxruntime.so` | **必须用 VOICEVOX 自建版**，见下节 |
+| 数据 | `open_jtalk_dic_utf_8-1.11` + `*.vvm` | 放 assets，首启解压到私有目录 |
+
+所以本项目的工程量集中在「数据落盘 + 生命周期 + UI」，而不是重写 native 层。
+
+## 二、三个必须踩过去的坑
+
+**1）0.17 的 .vvm 是 vv-bin 量化格式，微软版 onnxruntime 不认**
+
+第一次跑通时用 `com.microsoft.onnxruntime:onnxruntime-android:1.23.2`，报：
+
+```
+This ONNX Runtime does not support "vv-bin" format
+(note: load/link `voicevox_onnxruntime` instead of `onnxruntime`)
+```
+
+换成 `VOICEVOX/onnxruntime-builder` 的 `voicevox_onnxruntime-android-arm64-1.17.3` 后一次通过。这条**没有官方 Android 文档明说**，最容易卡住。
+
+**2）ORT 版本窗口是硬的**
+
+`Onnxruntime.LIB_MIN_REQUIRED_MINOR_VERSION = 17`、`MAX_SUPPORTED_MINOR_VERSION = 29`。voicevox_onnxruntime 只构建到 1.17.3，所以落在窗口下沿但可用；再往上的官方自建版本需要自己编译。
+
+**3）Android 上两个路径约束**
+
+- `OpenJtalk.useUserDict()` 要求先 `Os.setenv("TMPDIR", cacheDir, true)`，否则用户词典直接炸。已在 `VoicevoxEngine.create()` 里设好。
+- `OpenJtalk(字典目录)` 与 `VoiceModelFile(path)` 只吃**真实文件路径**，assets 里的条目没有路径，必须先解压到 `filesDir`。100 MB 的 `sys.dic` 用 1 MB 缓冲拷贝，否则首启会拖到十几秒。
+
+## 三、工程结构
+
+```
+VoicevoxAndroid/
+├─ app/src/main/
+│  ├─ java/com/styisme/voicevoxport/
+│  │  ├─ MainActivity.kt       # Toolbar + 卡片式主界面：声音参数 / 文本与断句 / 本地 API / 日志
+│  │  ├─ TtsService.kt         # 系统 TTS 引擎（TextToSpeechService），任意应用可调
+│  │  ├─ VoicevoxRuntime.kt    # 进程级引擎单例：界面与 TTS 服务共用，避免双份模型 OOM
+│  │  ├─ VoicevoxEngine.kt     # ORT→OpenJtalk→Synthesizer→.vvm 的初始化与合成封装（合成串行）
+│  │  ├─ AssetInstaller.kt     # assets 解压到 filesDir，带版本标记避免重复拷贝
+│  │  ├─ WavPlayer.kt          # RIFF 解析 + AudioTrack(MODE_STATIC) 播放
+│  │  ├─ LogStore.kt           # 环形日志，TTS 静默失败的排查依据
+│  │  ├─ LocaleUtil.kt         # 应用内语言切换（per-app locale）
+│  │  ├─ LocalApiServer.kt     # 回环 HTTP 服务：把声库以 UtauTTS 外部声库引擎协议暴露出去
+│  │  ├─ EngineApiService.kt   # 该服务的前台服务（常驻通知 + 引擎预热）
+│  │  ├─ SentenceSplitter.kt   # 自动断句 / 自动分行（照搬 UtauTTS 的规则）
+│  │  └─ WavMux.kt             # 多段 WAV 拼接（逐句合成后合成一段）
+│  ├─ jniLibs/{arm64-v8a,x86_64}/libvoicevox_onnxruntime.so
+│  ├─ assets/dict/             # open_jtalk 词典
+│  ├─ assets/models/0.vvm      # 音源（可自行增删）
+│  ├─ assets/licenses/         # 音源与 ORT 的利用条款原文
+│  ├─ res/values/               # 默认语言 = 英文
+│  ├─ res/values-ja/ values-zh-rCN/   # 日文 / 简体中文
+│  ├─ res/xml/locales_config.xml      # 系统「应用语言」列表
+│  ├─ res/mipmap-anydpi-v26/ic_launcher.xml  # 自适应图标（底板+话筒声波+单色层）
+│  ├─ res/drawable/ic_launcher_foreground.xml / _monochrome.xml
+│  ├─ res/menu/main_menu.xml          # Toolbar 右侧的语言入口
+│  ├─ res/colors.xml                  # 与 UtauTTS 同一套 MD3 紫
+│  └─ res/xml/tts_engine.xml          # 系统 TTS 设置页的入口指向
+├─ app/libs/voicevoxcore-android-0.17.1.aar   # 官方没发 Maven Central，用 flatDir 引
+└─ tools/                     # SmokeTest.java（同一调用链冒烟）+ PitchProbe.java（量语速/音高映射）
+```
+
+## 四、构建
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/android-sdk     # 需 platforms;android-34 + build-tools;34.0.0
+
+./gradlew assembleDebug
+# 产物：app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+```
+
+安装（真机）：
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+adb logcat -s VoicevoxEngine VoicevoxCore     # 首次解压会打日志
+```
+
+模拟器用 `app-x86_64-debug.apk`。release 没配签名，直接用 debug 包或自行补 `signingConfig`。
+
+资产（词典 / `.vvm` / `voicevox_onnxruntime`）可用 `tools/fetch-assets.sh` 一键重拉，换版本改 `VVM_VERSION`、`ORT_VERSION` 环境变量即可。
+
+## 五、系统级 TTS 引擎（0.2.0）
+
+骨架照搬 UtauTTS 安卓移植版那套（`TtsService` 641 行的实现被证明能跑通），只把合成层换成 VOICEVOX。
+
+**注册**：`AndroidManifest.xml` 里的服务必须三件套齐全，少一个就会「装上了但列表里没有」：
+
+```xml
+<service android:name=".TtsService" android:exported="true"
+         android:label="@string/tts_engine_label"
+         android:permission="android.permission.BIND_TTS_SERVICE">
+  <intent-filter>
+    <action android:name="android.intent.action.TTS_SERVICE" />
+    <category android:name="android.intent.category.DEFAULT" />  <!-- 缺它不会出现在「首选引擎」 -->
+  </intent-filter>
+  <meta-data android:name="android.speech.tts" android:resource="@xml/tts_engine" />
+</service>
+```
+
+**参数真正生效**（这是 UtauTTS 版踩过的坑：不处理会「有显示、没声音、语速无效」）：
+
+| 系统参数 | VOICEVOX 字段 | 换算 | 实测 |
+| --- | --- | --- | --- |
+| `speechRate` 100/150/60 | `speedScale` | `rate / 100`（限 0.3–2.0） | 1.81s / 1.21s / 3.02s，比率正好 1.5× 与 0.6× |
+| `pitch` 100/150/50 | `pitchScale` | `log2(pitch/100)`（限 ±1.0） | ±0.5 → 约 1.37× / 0.71× 基频 |
+
+`pitchScale` 的语义不是文档写明的，是我在这里用桌面 JVM 实跑测出来的：取 ±0.5 合成纯元音、逐帧测基频，比值落在 2^±0.5 附近，所以按 `log2` 映射。负值往低调、正值往高调。
+
+**其它几个处理**：
+
+- 合成在独立 worker 线程，`onSynthesizeText` 立刻返回，不占 Binder 线程；
+- `onCreate` 就预热引擎（解压 160 MB 资产 + 载词典/模型），否则首次 `speak` 调用方多半等不到音频就放弃；
+- 长文本按句末标点切块（60 字/块，最多 64 块），边合成边 `audioAvailable` 送 PCM，首字出声不用等整段；
+- 每次请求带 generation 计数，`onStop` 后旧请求在块边界直接退出，不会把过期音频灌给新请求；
+- `voiceStyles` 里每个「角色/スタイル」都注册成一个系统 `Voice`（`voicevox-<styleId>`），系统设置里能直接挑音色；
+- 失败一律写 `LogStore`（环形缓冲 400 行）并同步打 logcat，不再静默。
+
+**一句实话**：VOICEVOX 的文本解析是 Open JTalk（日语规则）。`ja` 完整支持；`zh`/`en` 我也返回「可用」，否则大批只认 zh 的国产朗读应用会判定引擎不可用而直接跳过。代价是中文按日语音韵读，发音不地道——要真正读中文得接中文声库/前端，那是另一件事。
+
+**用法**：装好后进「设置 → 系统 → 文字转语音 → 首选引擎」，选 `VOICEVOX（オフライン）`，点「聆听示例」验证；之后任意应用（阅读器、浏览器、微信读书等）的朗读按钮都会走本地推理。
+
+## 六、多语言界面（0.3.0）
+
+照 UtauTTS 安卓移植版那套做的，用的是同样的机制，不自己造轮子：
+
+| 层次 | UtauTTS | 本工程 |
+|---|---|---|
+| 切换 API | `AppCompatDelegate.setApplicationLocales()` | 同（`LocaleUtil.kt`） |
+| 资源布局 | 默认英 / `values-ja` / `values-zh-rCN` | 同 |
+| 系统「应用语言」 | `res/xml/locales_config.xml` | 同，列 `en` / `zh-CN` / `ja` |
+| API<33 持久化 | `AppLocalesMetadataHolderService` + `autoStoreLocales=true` | 同 |
+| 入口 | 设置页的语言项 | 主界面右上「语言」按钮 → PopupMenu |
+
+要点：
+
+- 默认资源是**英文**，不是日文。理由和 UtauTTS 一样：系统语言不在三语之内时回退到英文，读得懂的人最多。
+- `LocaleUtil.apply("")` 表示跟随系统；`current()` 把 `toLanguageTags()` 的前缀归一到 `zh-CN` / `ja` / `en`，`zh-Hans-CN`、`zh-TW` 这类都会被收敛到 `zh-CN`。
+- 切换后 AppCompat 会重建 Activity。引擎是 `VoicevoxRuntime` 的进程级单例，**不会**因此重读 160MB 资产，只是换一套文案。
+- 技术日志（`LogStore` 里的 `asset` / `tts` / `ui` 行）统一改成英文，不跟着界面语言走。日志是给排查用的，混着三种语言反而难读；界面文案则全部进了 `strings.xml`，Kotlin 里不再有硬编码的用户可见字符串。
+- 系统 TTS 引擎名也做了本地化（`tts_engine_label`：`VOICEVOX (Offline)` / `VOICEVOX（オフライン）` / `VOICEVOX（离线引擎）`），因为这个名字是系统设置界面直接读资源取的。
+
+## 七、外部声库引擎：把声库提供给 UtauTTS（0.5.0）
+
+**方向纠正**：0.4.0 做的是「本 App 去调 UtauTTS 的本地 API」，方向反了。
+UtauTTS 的设计是——第三方软件在**本机端口上提供自己的声库**，UtauTTS 把它登记进「外部声库引擎」，
+之后在 UtauTTS 里选声库、编辑、断句，合成交给第三方。所以这里要做的，是**本 App 当服务端**。
+
+0.4.0 的客户端代码（`ExternalEngine.kt`）与其界面卡片已整体删除，不留两套相反方向互相打架。
+
+### 对端要求的最小接口（读 UtauTTS 的 `ExternalEngineClient` / `ExternalEngines.toLocalBank` 得出）
+
+| 端点 | 用途 |
+|---|---|
+| `GET /v1/health` | 「添加引擎」时探测；返回 200 且 `ok` 不为 false 即通过 |
+| `GET /v1/voicebanks` | 声库清单，每项 `id` / `name` / `language` / `phonemizers[]` / `sample_rate` / `description`（`icon_url`、`portrait_url` 可选） |
+| `POST /v1/synthesize` | 返回 WAV 字节（`Content-Type: audio/wav`），长度必须 > 44 |
+
+UtauTTS 发来的合成请求字段：`text` / `reading` / `voicebank_id` / `language` / `phonemizer` / `settings` /
+`mora_durations_ms` / `pitch_offset_cent` / `api_version` / `client`。
+
+### 本 App 的实现
+
+| 文件 | 作用 |
+|---|---|
+| `LocalApiServer.kt` | 回环 HTTP 服务（`ServerSocket` + 手写 HTTP/1.1，`Connection: close`），四个端点 + `GET /` 说明页 |
+| `EngineApiService.kt` | 前台服务，常驻通知；启动时顺带预热引擎，避免第一个请求等 160MB 资产 |
+| `ApiPrefs` | 端口（默认 8765）/ 令牌 / 开关 |
+| 主界面「本地 API」卡片 | 开关、端口、令牌、复制地址、打开 UtauTTS、实时状态（端口 · 声库数 · 请求数） |
+
+- 声库粒度 = VOICEVOX 的 style（`id` 就是 styleId 的十进制串），名字直接用 `角色 / 风格` 标签。
+- `settings.mora_duration_ms` → `speedScale = 150 / mora_duration_ms`（限 0.3–2.0）；
+  `settings.intonation_strength` → `intonationScale`，直传。
+- `mora_durations_ms` / `manual_pitch` **如实忽略**并在日志记一笔：Open JTalk 前端不接受外部音节时序。
+- `pitch_offset_cent` 目前不参与（UtauTTS 的 settings 里也不带音高），保持 1.0。
+
+### ⚠️ 装上去连不上的原因（不在本 App，在 UtauTTS）
+
+截图里的 `Cleartext HTTP traffic to 127.0.0.1 not permitted` 是 **UtauTTS 自己**抛的：
+它 `targetSdk = 35`，manifest 里既没有 `usesCleartextTraffic` 也没有 `networkSecurityConfig`，
+从 Android 9 起系统默认禁止明文 HTTP——**连 127.0.0.1 也禁**。它的 `ExternalEngineClient` 走的正是 `http://`，
+所以「外部声库引擎」这个功能在它当前发布版上必然失败（与提供方是谁无关）。
+
+对 UtauTTS 侧的修法（两处，加完即可，不改任何业务逻辑）：
+
+1. 新建 `android/app/src/main/res/xml/network_security_config.xml`：
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 只给回环放行明文；其余域名保持默认禁止 -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
+```
+
+2. `android/app/src/main/AndroidManifest.xml` 的 `<application>` 上加
+   `android:networkSecurityConfig="@xml/network_security_config"`。
+
+## 七之二、界面重做、图标、自动断句与自动分行（0.5.0）
+
+### 图标
+
+`res/mipmap-anydpi-v26/ic_launcher.xml`（自适应图标：底板 `#101A24` + 话筒与声波前景 + Android 13 单色层）。
+纯 vector，无位图，所以任何 dpi 都清晰，也不用为各密度准备多套 PNG。`roundIcon` 同款。
+
+### 界面
+
+按 UtauTTS 安卓移植版的骨架重排，不再是一个竖着堆控件的长页面：
+
+- `CoordinatorLayout` + `AppBarLayout` + `MaterialToolbar`（右侧放语言切换，对应它的 `main_menu`）
+- `NestedScrollView` + `Widget.Material3.CardView.Filled` 卡片
+- 输入控件统一 `Widget.Material3.TextInputLayout.OutlinedBox(.ExposedDropdownMenu)`，
+  角色选择从 `Spinner` 换成 `MaterialAutoCompleteTextView` 下拉
+- 按钮分三档：主操作 `Button`、次操作 `TonalButton`、弱操作 `TextButton`
+- 配色换成 UtauTTS 那套 MD3 紫（`#6750A4`），两个 App 摆一起是同一个观感
+
+### 自动断句
+
+`SentenceSplitter.kt` 从 UtauTTS 的 `SentenceSplitter.java` 原样移植（规则一字未改）：
+
+1. 换行一律断开；
+2. 句末标点 `。！？；…!?;` 后断开，英文句点只在「后面是空白/结尾」时算句末（`3.5`、`example.com` 不会被切开）；
+3. 单句超过 48 字，在最近的顿号/逗号/空格/冒号处再切一刀。
+
+打开「自动断句」后，合成变成**逐句合成 + 拼接**：每句单独送进引擎（Open JTalk 对超长句的语调判断本来就不稳），
+`WavMux.concat()` 把多段 WAV 的 `data` 块拼成一段（`fmt` 不一致直接报错而不是产出噪声），
+进度栏会显示「合成中 3 / 7：……」这类状态。
+
+### 自动分行
+
+`wrapAtSentenceEnds()`：只在每个句末标点后补 `\n`，不动任何原有字符。
+连续标点（「！？」「……」）只在末尾补一次，已经有换行的位置不重复补。
+这个按钮改的是输入框内容本身，方便你手工再调腔调。
+
+## 七之三、对话页面（0.6.0 起，0.7.0 按 UtauTTS 原版重做）
+
+启动页从「合成设置」换成对话页，设置页降为二级页面（右上角齿轮进入，带返回箭头）。
+
+**0.6.0 第一版做成了聊天气泡流，跟 UtauTTS 的观感差得远**：原版其实是「一条消息一张卡片」，卡片里自带本条声库下拉、可编辑正文、状态行、朗读按钮和 ⋮ 菜单。0.7.0 按原版 `res/layout/item_chat_card.xml` 重新贴了一遍：
+
+| 区域 | 实现 |
+| --- | --- |
+| 顶部 | 声库下拉，hint「本条消息使用的声库」；下面一行状态（「已恢复 N 条。」「已导入 N 句」这类） |
+| 卡片头 | 44dp 圆形头像 + `Dense.ExposedDropdownMenu` 声库下拉 + ⋮ 菜单 |
+| 卡片正文 | `TextInputEditText` 无边框、`BodyLarge`、最多 8 行、可选中；改字立刻标「已修改，点朗读生效」 |
+| 卡片脚 | 状态行（待朗读 / 1/3 合成中… / 1/3 朗读中… / 朗读）+「朗读」文字按钮 |
+| 卡片菜单 | 朗读、从这句开始播放、上移、下移、删除 |
+| 底部 | 多行输入框（最多 4 行）+「停止」+「发送」 |
+
+**唯一的替代**：UtauTTS 卡片左侧和背景是声库立绘，本工程没有随包的立绘资源，改成「角色首字 + 每个角色固定一种浅色圆片」，背景用一层极淡的纵向渐变（`bg_chat_gradient.xml`）。要真立绘就得另找画师或按各角色利用规约取图，那是资源问题不是代码问题。
+
+播放规则仍是原版那套：`Synthesis → MediaPlayer.onCompletion → 下一句`，一条卡片内部若还有多句就继续按句推进；`generation` 计数负责作废被打断的在途结果。
+
+**草稿持久化**：每次增删改都把 `{text, style}` 列表写进 `filesDir/chat_draft.json`（worker 线程写），下次进来自动恢复并在状态行显示「已恢复 N 条。」。清空对话会同时清草稿。
+
+## 七之四、`.vvproj` 导入 / 导出（0.7.0）
+
+`.vvproj` 是 VOICEVOX 编辑器的工程文件，UTF-8 JSON：`{appVersion, talk:{audioKeys,audioItems}, song:{...}}`，每条 `audioItem` 是 `{text, voice:{engineId,speakerId,styleId}, query:{accentPhrases,...}}`。本工程只处理 talk 轨道，不碰 song。
+
+- **导出**（⋮ → 导出 .vvproj，走 SAF `CreateDocument`，不申请存储权限）：每张卡片用 `VoicevoxEngine.createQuery()` 让引擎现解析一次，把真实 AudioQuery 序列化进 `query`——所以编辑器打开后 mora 时长、音高曲线都是引擎算出来的原始结果，不是我们这边瞎写。单句解析失败只跳过该句并记日志，其余照常导出。文件名 `voicevox-chat-<时间戳>.vvproj`。
+- **导入**（⋮ → 导入 .vvproj，`OpenDocument`，`*/*`）：兼容 `talk.*` 与老版本顶层 `audioKeys/audioItems` 两种结构；按 `voice.styleId` 尽量还原成同名风格（找不到就落到当前选中风格），逐条建卡片并写草稿。打不开的空句计为 skipped，状态行给「已导入 N 句（跳过 M 条空句）」。
+- 说明白的一点：导入时**只用文本 + styleId + 语速/音高/抑扬/音量四个系数**，逐 mora 时长与音高点位不复原——VOICEVOX CORE 的 Java 绑定没有「按给定 query 合成」以外的手动 mora 编辑接口，强行还原也没有意义。导出侧是完整的，因为 query 由引擎自己生成。
+
+## 七之五、全声库按需下载 + 名字本地化（0.8.0）
+
+### 为什么不是「全部打包」
+
+官方 `voicevox_vvm` 0.17.1 的 talk 包共 **27 个 `.vvm`、53 个角色、138 个 style、约 1.65 GB**
+（歌唱用的 `s0.vvm` 不含在内，本移植只做 talk）。1.65GB 打进 APK 既不现实，也没人愿意从 CDN 拖。
+
+所以：**目录内置 + 按包按需下载**。
+
+- `VoiceCatalog.kt` 是完整目录，**不是手抄的**：从每个 `.vvm` 的 zip 头里用 HTTP Range 只取前 128KB，
+  读出 `metas.json`（zip 内为 STORED 存储，明文可读）后生成的。换版本重新生成即可。
+- 随包只带 `0.vvm`（59MB，含 四国めたん / ずんだもん / 春日部紬 / 雨晴はう 共 10 style），
+  作为兜底：没有它首次启动引擎起不来，所以声库页里它标「内置」且不可删。
+- 其余 26 个包在「声库」页（`VoicebankActivity`）逐个下载到
+  `filesDir/voicevox/models/`，地址是
+  `https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.1/<key>.vvm`。
+- 下载先写 `.part`，长度校验通过才改名；下完 **立刻热加载** 进正在跑的引擎（`VoicevoxEngine.loadModel`），
+  回对话页 `onResume` 自动刷新下拉框，不用重启。
+
+### 名字本地化
+
+VOICEVOX 没有官方中/英文名字，这里用一套固定音译（`VoiceCatalog` 里的四张表：角色 × 中/英、风格 × 中/英）：
+
+- 界面语言 **日语** → 显示原文（`ずんだもん / ノーマル`）
+- **中文** → `俊达萌 / 普通`、`春日部紬 / 傲娇`
+- **英文** → `Zundamon / Normal`、`Kasukabe Tsumugi / Tsundere`
+- 表里没有的名字**回落到引擎返回的原文**，不会出现空串。
+
+语言来源是 `LocaleUtil.displayLanguage()`：手动选的语言优先，`AUTO` 时跟系统语言（中文→zh、日语→ja、其余→en）。
+
+### 卡片绑定方式改了
+
+以前卡片记的是「声库在列表里的下标」，一旦下载了新包、列表变长，下标就会指到别人。
+0.8.0 改成每个卡片、以及 `UiPrefs` 都存 **styleId**（如 `3` = ずんだもん/ノーマル），styleId 全目录唯一且固定，
+旧草稿里存的 `style` 字段本来也是 styleId，所以向后兼容。
+
+## 七之六、连续播放 / 导出全部音频（0.8.0）
+
+- **连续播放**（菜单「连续播放」）：把所有非空卡片压进 `queue` 后逐张朗读，跳过空卡片；
+  朗读中再点会从第一张重来（`generation` 递增作废在途结果）。
+- **导出全部音频**（菜单「导出全部音频」）：走 SAF `CreateDocument("application/zip")`，
+  每张卡片内部仍按 `SentenceSplitter` 逐句合成、`WavMux` 拼成一个 WAV，
+  用 `ZipOutputStream` 打成 `01_<前16字>.wav` 这样的 zip，一次交付整段对话的音频。
+  条目名会把 `\ / : * ? " < > |` 与空白替换成 `_`，避免解压时跨平台炸掉。
+
+## 七之七、朗读时自动追踪（0.9.0，移植自 UtauTTS 的 auto_follow）
+
+原版 UtauTTS 里这项叫「朗读时自动追踪」，行为就是「自动翻页」：读到哪张卡片，就把那张卡滚到眼前，
+并把正在读的那一句加一层淡黄底色；用户自己往上翻回看时，2.5 秒内不抢滚动，只在后台换高亮。
+
+移植点（对应 `ChatActivity.java` 的 `followCard` / `setActiveCard` / `highlightSentence` / `scrollCardIntoView`）：
+
+- **开关**：⋮ 菜单「朗读时自动追踪」（checkable），持久化在 `ui_prefs` 的 `auto_follow`，默认开。
+- **描边**：正在朗读的 `MaterialCardView` 设 `strokeWidth=2dp`、`strokeColor=#6750A4`，其余恢复 0；
+  只有描边，不动背景色，所以卡片看起来仍是 Filled 样式。
+- **句高亮**：`SentenceSplitter` 会 trim，所以不能按长度累加定位，改为按顺序 `indexOf` 往后续推
+  （`sentenceRange`）；找不到就放弃高亮，宁可不画。
+- **避让**：`chatScroll.setOnTouchListener` 只记 `ACTION_DOWN/MOVE` 的时间戳、返回 `false` 不消费事件，
+  2.5 秒内的滚动请求直接丢弃。
+- **滚动**：卡片已完整可见就什么都不做，否则 `smoothScrollTo(top - 12dp)`，不会把卡片顶到屏幕最上沿。
+- **时机**：`beginCard` 先滚一次（避免长对话里「滚到底」把正在读的卡顶出去）、`playFile` 每播一句追一次、
+  `finishCard`/`finishConversation`/`stopAll` 收掉描边与底色。
+
+## 七之八、单句合成与设置分离（0.10.0）
+
+原来一页 `MainActivity`（标题「合成设置」）同时装了「一句话 → WAV」和「本地 API / 端口 / 令牌 / 语言 / 日志」，
+两类东西的刷新时机完全不同：合成只关心引擎是否就绪，设置关心端口、连接数、语言。0.10.0 拆成两页：
+
+| 页面 | 类 | 内容 | 进入方式 |
+| --- | --- | --- | --- |
+| 单句合成 | `MainActivity` | 声库下拉 + 速度/音高/语调 + 文本框 + 断句开关/自动分行 + 合成并播放 / 导出 WAV + 进度/状态 | 对话页 ⋮ →「单句合成」 |
+| 设置 | `SettingsActivity`（新） | 本地 API（开关、端口、令牌、复制地址、打开 UtauTTS、自检、状态行） + 声库 / 界面语言 / 单句合成三个入口 + 日志 | 对话页齿轮、设置页里互相跳 |
+
+- 布局拆成 `activity_main.xml`（只剩合成相关）和新的 `activity_settings.xml`；`main_menu.xml` 删除
+  （合成页不再需要菜单，配置项都在设置页）。
+- 语言切换从合成页菜单搬到设置页（`btnLanguage`，显示「界面语言：中文」并弹 `PopupMenu`），
+  对话页菜单里的那一项保留，两处都改 `LocaleUtil`，效果一致。
+- API 的自检、连接数、每秒状态刷新原样搬到设置页，逻辑未改（`api_status_on` 仍是 4 个参数）。
+
+## 七之九、绿色主题 + 整套系统朗读（0.11.0）
+
+### 主题色
+
+MD3 调色板从紫换成绿，色相跟官方图标底色 `#A5D4AD` 同一族：主色 `#2E6B45`、
+容器 `#B0F1C6`、`onPrimaryContainer #06210F`、surface `#F7FBF4`。
+对话页里原本硬编码的两处紫色（朗读卡片描边、头像文字）改成读 `R.color.md_primary` /
+`md_on_primary_container`，之后换主题只改 `colors.xml`。
+
+### 系统朗读：把 UtauTTS 那套 TTS 设置整套搬过来
+
+原版 UtauTTS 的 TTS 能力分两块：`TtsService`（TextToSpeechService 实现）与
+`SynthSettings` + 设置页里的四张卡片。0.11.0 两块都补齐：
+
+- `TtsPrefs`：字段、默认值（mora 120 / pause 180 / lead 0 / intonation 4.0）、范围、
+  SharedPreferences 键名全部照 `SynthSettings`，两边默认听感一致。
+- `VoicevoxEngine.synthesizeForTts()`：把每一项真的落到 `AudioQuery`（不是摆设）：
+
+| 设置 | VOICEVOX 落点 |
+| --- | --- |
+| mora 音节长度 | 等比缩放每个 `mora.vowelLength`（`consonantLength` 同比） |
+| pause 句间停顿 | 每个 `accentPhrase.pauseMora.vowelLength`，末句写 `postPhonemeLength` |
+| lead 前置静音 | `prePhonemeLength` |
+| intonation 语调 | `intonationScale = intonation / 4`（4.00 = 中性） |
+| boundary 边界声调 | 关闭时清 `isInterrogative`，句尾不上扬 |
+| stretch 拉伸适配 | 开：本层改 mora 时长 + `speedScale=1`；关：交给 `speedScale` |
+| pauseContext 停顿上下文 | 开：疑问句 1.3×、首句 0.9×；关：统一基准 |
+| timingWarp 时域弯曲 | 开：按原节奏等比缩放；关：所有 mora 等长（机械但可控） |
+| microProsody 微观韵律 | 按序号哈希给每个 mora 加 ±3% 音高抖动，同句结果稳定 |
+
+`TtsService` 也改成走这条路径：音色优先级「系统 Voice > 设置页选的声库 > 引擎第一个 style」，
+语速乘到 mora 与停顿上（对应 UtauTTS 的 `scaledSettings`），音高仍走 `pitchScale`。
+
+### 界面
+
+新增 `TtsSettingsActivity`（设置页 →「系统朗读」），卡片顺序与原版一致：
+系统朗读（声库下拉 + 打开系统 TTS 设置 + **试听**）→ 时长（三个滑块）→ 语调（滑块 + 两个开关）
+→ 波形（三个开关）→ 恢复默认。试听会按当前参数现合成一句并直接播放，改完立刻能听差别。
+
+### 桌面验证（真跑过，不是推测）
+
+`.work/dl/ttsmap/TtsMapTest.java` 在 JVM 上用同一套改写逻辑跑 0.vvm：
+
+```
+[base]   bytes=241196 phrases=7
+[mapped] bytes=276524 mora120=5.76s base=5.024s
+[slow]   23.381s        # mora 600ms
+[flat]   6.571s         # timingWarp 关闭、等长
+```
+
+结论：这些字段确实可写、改写后 synthesis 不报校验错误、时长真的跟着变（同一句话 5.0s → 23.4s）。
+
+## 七之十、逐音节编辑 + 批量编辑（0.12.0，移植 UtauTTS 的编辑器）
+
+### 入口
+
+对话卡片上**长按声库头像**即进编辑器（对应 UtauTTS `ChatActivity` 的 `avatar.setOnLongClickListener → openEditor`）；⋮ 菜单里另有「逐音节编辑…」「批量编辑…」两项，长按与菜单走同一个页面。
+
+### 为什么不搬钢琴卷帘
+
+UtauTTS 的编辑器是自绘钢琴卷帘，改的是它 Go 引擎里逐音节的 cents 数组与毫秒时长。VOICEVOX 的编辑单元同样是 mora，但数据源是 `AudioQuery`，能直接写的字段是：
+
+| 字段 | 含义 | 本工程的改法 |
+| --- | --- | --- |
+| `Mora.pitch` | **对数音高**（ln Hz；实测 300 Hz ≈ 5.70，0 = 无声化） | 升 n 个半音 = `pitch + n·ln2/12` |
+| `Mora.vowelLength` | 元音段长度（秒） | 乘时长倍率 |
+| `Mora.consonantLength` | 辅音段长度（秒，可为 null） | 同比乘 |
+
+所以界面做成「音节条 + 选中音节两个滑块（音高音分 / 时长倍率）+ 整句两个滑块（移调半音 / 时间轴）」，语义与钢琴卷帘一一对应，但不引入自绘曲线那一套。
+
+### 一个必须记住的坑：对数域要加法，不是乘法
+
+第一版把「升 n 个半音」写成 `pitch * 2^(n/12)`（想着「乘比例就是升音」），桌面一跑就露馅：354 Hz 的音节抬 6 个半音算出 **4039 Hz**。因为 `pitch` 存的不是 Hz 而是 ln(Hz)，乘比例等于把对数也乘一遍，跑成指数级。正确写法是加 `n·ln2/12`，同一音节改成加法后是 501.9 Hz（= 354 × 1.414），符合预期。
+
+同时：`pitch == 0.0` 的音节是**无声化**音节，一律跳过，不能被抬成浊音。改完 clamp 到 `[2.0, 9.0]`（约 7 Hz ~ 8 kHz），防止连推两次滑块把值堆到非法区间。
+
+### 编辑过的卡片必须整句合成
+
+逐音节下标是按**整句**的 `AudioQuery` 编的，若这条卡片仍走自动断句，下标会与分句后的 query 错位。因此 `VoiceEdit.isEdited` 为真时，`beginCard` 的 `sentences` 直接退化成 `[card.text]`（UtauTTS 那边也是同一条规矩）。导出音频、导出 `.vvproj` 同样按整句、按编辑后的曲线走。
+
+### 批量编辑（UtauTTS 没有的功能）
+
+勾选若干卡片后：短按「应用」= 在各自现有值上**叠加**（0 半音 / ×1.00 即无变化），长按「应用」= **覆盖**成滑块值；可选统一替换声库；另有「清空编辑」把选中卡片恢复成引擎自动韵律。逐音节偏移只跟着原卡片走，「应用到全部卡片」也只广播整句级的两个值。
+
+### 草稿与兼容
+
+`chat_draft.json` 每条多存 `pitch` / `scale` / `mora_pitch` / `mora_length`，老草稿缺这些键时按 `0 / 1.0 / 空表` 回落，不会因为字段缺失读不出来。
+
+### 桌面验证
+
+`.work/dl/ttsmap/EditTest.java`（与 `applyEdit` 同构）在 JVM 上跑 0.vvm：
+
+```
+[base]   5.024s
+[edited] 5.067s      # 第 2 音节 +6 半音、×1.6 时长；该音节 354 → 501.9 Hz、0.100 → 0.114s
+[whole]  7.115s      # 整句 +5 半音、×1.5
+```
+
+## 七之十一、从 GitHub 官方仓库装声库（0.13.0）
+
+### 为什么还要一层「仓库」
+
+`VoiceCatalog` 是**编译期**写死的 0.17.1 目录（27 个包），好处是离线能列全、体积/角色名都对；坏处是官方一发改版、或表里没有的包（未来新角色）就装不上。所以新增 `VoicebankSource` 在运行时读 `github.com/VOICEVOX/voicevox_vvm`。
+
+### 三条取数路径，按顺序降级
+
+| 路径 | 地址 | 给什么 | 限制 |
+| --- | --- | --- | --- |
+| GitHub REST API | `api.github.com/repos/VOICEVOX/voicevox_vvm/releases`、`/releases/tags/<tag>` | tag、`size`（精确字节）、`digest`（`sha256:`） | 未登录同一出口 IP 60 次/小时，实测会被限流 |
+| releases.atom | `github.com/.../releases.atom` | 只给 tag 与时间 | 无鉴权、不限流 |
+| expanded_assets 页面 | `github.com/.../releases/expanded_assets/<tag>` | 该 tag 的资源行：文件名、`sha256:`、展示用大小（**按 1024 进制**） | 要按 HTML 解析，结构变则退缓存 |
+
+三者都失败时用 `filesDir/github/` 下的缓存（`releases.json`、`assets-<tag>.json`），离线也能看到上次的清单。
+
+### 下载：续传 + sha256 + 热加载
+
+- `.part` 文件存在就从它的长度发 `Range:`；服务器返回 206 就接着写，返回 200 就清空重下（`VoicebankStore.downloadAsset`）。
+- 官方资产带 `sha256:` 时，下载完先算摘要比对，不一致直接删文件并报错。
+- 大小兜底：不足声明长度 1KB 以上算失败；进度百分比优先用服务器 `Content-Length`，因为页面上的「56.6 MB」是四舍五入的展示值。
+- 校验通过才 `.part → 正式名`，然后 `load()` 热加载进当前引擎，不用重启。
+
+实测（本机 curl）：`Range: 0-1048575` 返回 `206 / bytes 0-1048575/59308488`；整包下载后 `sha256` 与页面上的 `sha256:ecd35374…` 完全一致，说明官方清单里的摘要可用。
+
+### 界面
+
+声库页右上角新增「从 GitHub 安装…」，进 `GithubVoicebankActivity`：顶部下拉选版本（默认最新，可点「刷新」强制联网），下面一行一个 `.vvm`（已知包显示角色名，未知包显示文件名；歌唱用的 `s*.vvm` 标注「唱歌用」（0.14.0 起 `s0.vvm` 已内置）），按钮是「下载 / 重新安装」。装完回到声库页，不在目录表里的包会出现在「其他已安装」一段里，可删。
+
+## 七之十二、唱歌（0.14.0，参照 OpenUtau 的钢琴卷帘）
+
+说在前面：**官方开源的 VOICEVOX 本来没有唱歌**。VOICEVOX 编辑器只有朗读（`createAudioQuery` / `synthesis`），VOCALOID 式的歌唱是 `voicevox_core` 在 0.16 之后才补的接口，UI 一直没跟上；真正的钢琴卷帘是 OpenUtau（同样基于 voicevox_core）和 VOICEVOX 自家的 `voicevox_song`（未开源）。所以这一版的 UI 学 OpenUtau 手机端，引擎走 voicevox_core 的 singing 接口。
+
+### 引擎侧的两个关键词：教师与歌手
+
+歌唱链路是两步，两步用的 style **不是同一个**：
+
+```
+Score（音符 + 假名歌词） --createSingFrameAudioQuery(teacherStyle)--> FrameAudioQuery
+FrameAudioQuery          --frameSynthesis(singerStyle)-------------> WAV
+```
+
+- 「教师」负责把乐谱写出来（`sing` 或 `singing_teacher` 类型）。官方 `s0.vvm` 里只有**波音リツ ノーマル（6000）**是 `sing`。
+- 「歌手」负责出声（`frame_decode` 类型）。`s0.vvm` 里 3002 四国めたん〜3074 琴詠ニア 等几十个都能唱。
+- 试过拿 `3002` 当教师：`StyleNotFoundException`，报错文案里明确写着只接受 `[singing_teacher, sing]`。
+- `0.vvm` 的 style 全是 `streaming_talk`，一个都唱不了——所以唱歌必须装 `s0.vvm`，这就是它内置进 APK、APK 从 97 MB 涨到 231 MB 的原因。
+
+### 帧率（实测，不是查文档）
+
+`4200` 帧的输出是 `44.800` 秒，`f0` 数组长度也正好等于帧数：
+
+```
+1 帧 = 256 采样 @24kHz = 10.6667 ms，93.75 帧/秒
+```
+
+换算出 `SECONDS_PER_FRAME = 256.0 / 24000.0`，`SongScore.framesOf(tick)` 就按它取整。
+
+### 一个必须守住的约束：首尾必须是休止
+
+`Score.validate()` 会拒绝三种乐谱：不以休止开头、不以休止结尾、音符之间有缝。所以 `SongScore.toEngineScore()` 要做三件事：
+
+1. 第一个音之前至少补 `max(间隙, 0.05s)` 的静默；
+2. 相邻音符的空隙一律补成休止（不足一帧按一帧算，否则引擎认为不连续）；
+3. 末尾再补 `0.05s` 休止；
+4. 顺手把 USTX 的 `+`（延长记号）并进前一个同音高音符。
+
+桌面复刻同一套算法验证（`.work/dl/ttsmap/SongDemo.java`）：6 个音 `ドレミファソら`、120 BPM、4/4，生成 8 个引擎音符（休止 5 帧 + 6×47 帧 + 尾休止 5 帧 = 292 帧），`createSingFrameAudioQuery(6000)` 通过、`frameSynthesis(3002)` 输出 149548 B / 24 kHz / 单声道 / **3.115 秒**，与 292 帧 × 10.667 ms 完全吻合。
+
+### 界面（学 OpenUtau 手机端）
+
+`SongActivity`：顶部工具栏 + 歌手下拉 + BPM 输入 + 一行操作提示，中间是 `PianoRollView` 钢琴卷帘，底部走带条（演唱 / 停止 / 状态 / 缩放）。
+
+卷帘的几个数字：键盘宽 46 dp、音域 MIDI 24–108、键高 34 dp、一拍默认 96 px（可缩放 0.25×–4×）。
+
+手势照 OpenUtau 的习惯：
+
+| 操作 | 结果 |
+| --- | --- |
+| 点空白 | 在最近的 1/16 拍位置加一个音符，歌词沿用上一个音符（默认「ら」） |
+| 拖音符主体 | 移动位置（横向吸附 1/16 拍，纵向吸附半音） |
+| 拖音符右边缘 | 改时长（最短 1/16 拍） |
+| 长按音符 | 弹窗改歌词 / 音高 / 删除 |
+
+拖动用的是「按下时记住原值 + 总位移」，不是每帧累加，避免手指抖动把音符甩出去。
+
+歌词只接受**假名**（`Kana.isSingable`）：`SongNote.lyric` 存平假名，送给引擎前 `Kana.toKana()` 转片假名——`voicevox_core` 的歌唱模型要的是片假名，写汉字或英文都会报解析失败。
+
+### 导入导出（`.ustx` / `.vvproj` 双向）
+
+两个格式都按官方 schema 手写读写，没引 YAML 库（USTX 只用得到很窄的一段 YAML）。
+
+`.ustx`（OpenUtau）：
+
+```
+tempos[{position,bpm}] / timeSignatures[{barPosition,beatPerBar,beatUnit}]
+tracks[]{singer, phonemizer, TrackName, ...}
+voiceParts[]{position, duration, trackNo, notes[]{position, duration, tone, lyric}}
+resolution: 480
+```
+
+`UstxFile.parse` 只认 `resolution: 480`（别的分辨率按比例换算，缺省也当 480），歌词里 `+` 保留给 `toEngineScore()` 合并；解析不了的行计入 `skipped` 并提示。`UstxFile.build` 输出能被 OpenUtau 直接打开的最小工程（singer 留空，OpenUtau 会走 `USinger.CreateMissing()` 自己找音源）。
+
+`.vvproj`（VOICEVOX 编辑器）：
+
+```
+appVersion / talk{audioKeys,audioItems} / song{tpqn, tempos, timeSignatures, tracks{id:track}, trackOrder}
+track = name, singer{engineId,styleId}, singingTeacher{styleId}, notes[]{id,position,duration,noteNumber,lyric},
+        pitchEditData[], volumeEditData[], phonemeTimingEditData{}, solo, mute, gain, pan
+```
+
+注意音符字段是 **`noteNumber`**（不是 `tone`），`lyric` 可空。`pitchEditData` / `volumeEditData` 写空数组，编辑器会补默认曲线；导入时读 `singer.styleId`，如果本机有这个 style 就自动切换歌手。
+
+导出 WAV 单独一个入口（同一套 `frameSynthesis`，直接写 SAF 输出流）。
+
+### 入口
+
+- 设置页「唱歌…」
+- 对话页溢出菜单「唱歌…」
+
+### 内置模型怎么进包
+
+`s0.vvm`（124 MB）放进 `assets/models/`，`AssetInstaller` 的 `BUNDLE_VERSION` 从 `0.17.1-1` 升到 `0.17.1-2`——老用户升级后才会重新解包拿到歌唱模型。因为 `.vvm` 在 `build.gradle.kts` 里做了 `noCompress += "vvm"`，可以用 `assets.openFd().length` 比对大小，长度一致就跳过，避免每次启动都重复拷 124 MB。
+
+### 已知限制
+
+- 注意力是 O(n²)：36000 帧时 ORT 要一次性分配约 11 GB 直接失败。约 1 分钟以内的歌没问题，再长要分段（现在没有自动分段）。
+- 没有做 `pitchEditData` 曲线编辑（OpenUtau 的调音铅笔），只能改音符的音高与时长。
+- 播放是「整首合成完再播」，长歌首字延迟明显。
+
+## 七之十三、长歌自动分段 + 调音铅笔（0.15.0）
+
+### 为什么要分段：O(n²) 的注意力
+
+`frameSynthesis` 的注意力随帧数平方增长。0.14.0 记过的坑：36000 帧时 ORT 直接要求分配约 11 GB。按这个数反推，每帧的平方系数约 8.5 字节：
+
+| 每段帧数 | 时长（≈） | 注意力缓冲 |
+| --- | --- | --- |
+| 2048 | 21.8 s | ≈ 35 MB |
+| 4096 | 43.7 s | ≈ 142 MB |
+| 8192 | 87.5 s | ≈ 570 MB |
+| 12000 | 128 s | ≈ 1.2 GB |
+
+所以 `SongRenderer.DEFAULT_MAX_FRAMES = 4096`：43.7 秒一段，缓冲约 142 MB，手机放得下；切段次数也不至于多到接缝明显。
+
+### 切在哪：只切音符边界
+
+`SongScore.chunks(maxFrames)` 按累计帧数分组，**切点只落在音符起点**，不会把一个音节劈两半。每段：
+
+1. 音符位置平移到 0；
+2. 调音曲线按段平移，并在段首、段尾各补一个「切点处的插值点」，跨段曲线才连得上；
+3. 首尾静默从整首的 0.05 s 缩到 **0.011 s（约一帧）**——引擎硬性要求首尾是休止，但段间只要一帧就够，听感像换气而不是断句。
+
+### 拼接：自己写 44 字节 WAV 头
+
+`frameSynthesis` 每段返回一个完整 WAV。拼接时按 chunk 找 `data` 段（不是假设头就是 44 字节），把 PCM 依次写进同一个文件；因为总长度要等所有段写完才知道，所以先写头、结束时用 `RandomAccessFile.seek` 回填 `RIFF` 与 `data` 两处小端长度。
+
+### 调音铅笔
+
+0.14.0 的 `synthesizeSong` 把查询和合成一次做完，中间结果拿不到，所以那时改不了音高。0.15.0 把引擎接口拆成两半：
+
+```
+createSingFrameQuery(score, teacher) -> FrameAudioQuery（f0 是可写 float[]，单位 Hz）
+frameSynthesize(query, singer)       -> WAV
+```
+
+- 界面：走带条上的「调音」开关，开启后手指变铅笔；在音符上横向拖动，纵向决定「相对这个音符的音高升降多少半音」，范围 ±12，按 1/16 拍 + 0.1 半音取整。
+- 应用：`f0[i] *= 2^(semitone/12)`（对数域要**乘**比例，跟 0.12.0 音节编辑的坑同源）；`f0[i] <= 0`（休止 / 无声化）直接跳过。
+- 帧与 tick 的对应：第 i 帧 = `(i - 首部休止帧数) * 256/24000` 秒，而引擎帧数就是音符帧数之和（实测 292 帧 = 292×256 采样），所以这个映射是准的。
+- 清除：菜单「清除调音」。
+
+### 导出兼容
+
+- `.vvproj` 的 `pitchEditData` 官方是 `z.array(z.number())`，**逐帧绝对 Hz**，无数据填哨兵（这里用 `-1`）。导出时把「相对半音」换算成 `440 * 2^((n-69)/12) * 2^(off/12)`；导入时反算成半音并按 1/16 拍合并（否则一首 5 分钟的歌会生成十几万个点）。
+- `.ustx` 的调音点是 `pitch.data: [{x: 毫秒(相对音符起点), y: 0.1 半音}]` + `snapFirst`，导出时每个音符首尾各补一个插值点。导入侧暂不读 USTX 的 pitch 段（写出去 OpenUtau 能认，读进来会忽略调音）。
+
+### 桌面验证（这次真跑了 50 秒的曲子）
+
+`.work/dl/ttsmap/SongLong.java`，100 个音 × 0.5 s = 50 s，按 4096 帧切段：
+
+```
+chunks=2  frames=4091/613
+chunk 0 f0=4091  pcm=2094592
+chunk 1 f0=613   pcm=313856  tunedFrames=613   （整段升 3 半音）
+totalFrames=4704  pcmBytes=2408448  seconds=50.176  renderMs=16761
+```
+
+- 总帧数与「段帧数之和」一致（4091+613=4704），说明分段没有丢音也没有多帧；
+- 50.176 s ≈ 50 s + 两段首尾静默（4×约 11ms + 音符间补缝），对得上；
+- 渲染 16.8 s / 50 s ≈ **3 倍实时**，5 分钟的歌约 100 秒出结果；
+- 调音的 613 帧全部按 `2^(3/12)` 改了 f0，没有触碰休止帧。
+
+## 七之十四、多轨工程 + 音频轨（0.16.0，对标 OpenUtau）
+
+### 数据结构
+
+```
+SongProject(title, tempo, tpq, tracks[], activeIndex)
+  └ SongTrack(name, score{SongScore}, singerStyleId,
+              mute, solo, gainDb, pan,
+              audioPath?, audioSeconds, peaks)
+```
+
+- 歌唱轨：`audioPath == null`，内容是 `SongScore`（音符 + 调音曲线），由引擎出声；
+- 音频轨：`audioPath` 指向导入时解码好的「24 kHz 单声道 WAV」缓存，`peaks` 是 512 点波形，
+  渲染时只是一路混音源，不再过引擎。
+
+`SongProject.syncTempo()` 把速度/分辨率同步进每条轨的 `SongScore`（引擎查询要用），
+否则改一次 BPM 之后没被激活过的轨还在用旧速度。
+
+### 音频轨怎么进来
+
+`AudioImporter`：`MediaExtractor` 找第一条 audio 轨 → `MediaCodec` 解码 → 逐帧把多声道平均成单声道
+→ **流式线性插值**重采样到 24 kHz → 写 WAV（先占 44 字节头，结束回填长度）。
+流式而不是「先全部读进 FloatArray」：10 分钟的立体声 48 kHz 是 1.15 亿个采样，float 数组要 460 MB。
+
+导入完顺手算 512 桶峰值（每桶取绝对值最大），卷帘上用「音频块 + 波形」画出来。
+
+### 混音（对标 OpenUtau 的每轨音量/声道）
+
+`SongRenderer.renderProject()`：
+
+1. 先按 `audibleTracks()` 筛：静音去掉；只要有一条 solo，就只剩 solo 轨；
+2. 每条歌唱轨照旧按 4096 帧分段渲染成 24k 单声道临时文件，音频轨直接用缓存；
+3. 逐块（4096 采样）读每条轨，`v = s * 10^(gainDb/20)`，再按 `pan ∈ [-100,100]` 算左右增益：
+   左增益 = `pan<=0 ? 1 : 1-pan`，右增益 = `pan>=0 ? 1 : 1+pan`（中心两侧都 1.0，往一边拉另一边才衰减）；
+4. 叠加、裁剪、写**立体声** WAV（24 kHz / 16bit / 2 声道）。
+
+时间轴长度取所有轨的最大长度，短的轨自然留白。
+
+### 界面
+
+- 顶部多出一条轨道条：`1 Track1 M S` 这样的按钮，点=切轨，长按=该轨设置；
+- 轨道设置：名字、音量 dB（-60..12）、声道 -100..100、静音、独奏、歌手（歌唱轨）、删除；
+- 「＋轨」新增歌唱轨，「＋音频」走 SAF 导入音频；
+- 切到音频轨时卷帘改成音频块（波形 + 文件名），调音铅笔自动禁用。
+
+### 格式对应
+
+| 格式 | 多轨 | 音频轨 | 混音参数 |
+| --- | --- | --- | --- |
+| `.vvproj` | `song.tracks{}` + `trackOrder[]`，每轨一套 notes/pitchEditData | 不写（VOICEVOX 编辑器没有音频轨） | `gain` / `pan` / `mute` / `solo` |
+| `.ustx` | `tracks[]` + 每个歌唱轨一个 `voiceParts[]`（`trackNo` 对应） | 不写（`waveParts` 要求音频文件在工程旁边，SAF 给不了） | `Volume` / `Pan` / `Mute` / `Solo` |
+
+### 验证情况（如实说明）
+
+- 编译通过，`versionCode 16 / 0.16.0`，`SongActivity` 与新控件都在包内；
+- 混音公式与 0.15.0 的分段渲染都只做了静态推导 + 之前的桌面引擎测试；
+- **音频解码（MediaCodec）与整条混音链路没有真机实测**——本环境没有 Android 设备，
+  MediaCodec 在 JVM 上跑不了。首次导入音频若失败，`LogStore` 里会有 `song` 标签的异常。
+
+## 七之十五、边渲染边播（0.17.0）
+
+之前点「播放」是整首 `renderProject()` 渲染完才开声：50 秒的歌要等 16 秒，5 分钟的歌要等一分半。0.17.0 改成按**时间窗**边渲染边播。
+
+**切窗规则**：只用「全轨静默点」当窗口边界——把所有歌唱轨的音符区间取并集，空隙的两端就是安全点。这样永远不会把某个音节劈成两半（否则同一个音节会被唱两遍）。每窗按帧预算 `4096` 尽量装长，`SongProject.windows(maxFrames)` 负责这件事。
+
+**一窗的渲染**：对每条歌唱轨 `Score.windowSlice(start, end)` 取落在窗内的音符（平移到 0、调音曲线随窗切片），逐轨渲染成 24k 单声道临时文件；音频轨直接按时间换算成采样偏移读原文件的一段；然后按 `gain/pan` 混成 24k 立体声的 `seg-N.wav`。每写完一窗就回调 `SongRenderer.Segment(index, total, startTick, endTick, file, samples)`。
+
+**播放队列**：Activity 收到第 0 窗就起 `MediaPlayer` 播，后面的窗陆续入队；当前窗播完时下一窗已就绪就无缝接上，没就绪就显示「正在合成下一段…」等它。播放头按 `startTick + 已播毫秒/每 tick 毫秒` 推。点「停止」会自增 `renderToken`，渲染线程在下一窗开始时看到 token 变了就收工，同时释放播放器。
+
+**代价**：整首仍然是「一窗一窗顺序合成」，总耗时不变（还是约 3 倍实时），但首声从「等全曲」降到「等一窗」（≤43.7 秒的歌只有一窗，短歌基本瞬间开声）。段与段之间有一次文件切换，实测前无法确认是否有几毫秒空隙；如果听出来有缝，后续可以改成 `setNextMediaPlayer` 预挂下一段。
+
+## 七之十六、`.ustx` 导入修好（0.17.1）
+
+0.14.0 写好的 `.ustx` 解析一直是坏的，只是没被真正用过：`when (key) { "notes:" -> inNotes = true }` 里 `key` 已经按第一个冒号切过，永远等于 `notes`，`inNotes` 从来不会变真；而 `voiceParts` 下任何 `-` 开头（包括每条音符）都被当成「新 part」。结果读到的是「一堆空 part」→ 抛 `no note found in .ustx`。0.17.1 重写了这一段：
+
+- `notes:` 单独判断；
+- part 行（缩进 2）与音符行（缩进 6 起）用缩进区分，`noteIndent` 记住第一条音符的缩进；
+- 顺带把音符里的 `pitch.data` 读进来（`{x: 毫秒, y: 0.1 半音}` → `PitchPoint(绝对 tick, 半音)`），以前只写不读；
+- 导入 `.ustx` 后补一次 `fillSingers()`：`.ustx` 不含歌手，不补的话所有轨 `singerStyleId = 0`，渲染找不到歌手、整首静音；`playSong()` 里也加了同样的兜底。
+
+回归测试 `app/src/test/java/.../UstxParseTest.kt`：4 个真实样本（`ミク` 472 音 / `雨衣` 359 音 / `AI` 50 音 / 三轨合并 881 音）+ 一次 `build → parse` 往返，全部通过（`./gradlew :app:testDebugUnitTest`）。
+
+## 八、验证情况（如实说明）
+
+已做：
+
+1. **调用链在 JVM 上真跑通**——`tools/SmokeTest.java` 用与 App 完全相同的顺序（ORT→OpenJtalk→Synthesizer→loadVoiceModel→createAudioQuery→改 speed/pitch/intonation→synthesis）在 x86_64 Linux 上合成出 3.68 s / 24 kHz 单声道 WAV，RMS 1930、峰值 14071，不是静音；耗时 2.7 s（含模型加载）。
+2. **语速/音高映射实测**：`speedScale` 1.0/1.5/0.6 → 1.81s/1.21s/3.02s；`pitchScale` ±0.5 → 约 1.37×/0.71× 基频。
+3. **APK 构建通过**，`aapt2 badging` 校验 minSdk 26 / targetSdk 34 / 包名 `com.styisme.voicevoxport`，四个 `.so` 分 ABI 各就各位。
+4. **多语言配置真进了包**：`aapt2 dump xmltree --file res/xml/locales_config.xml` 列出 `en`/`zh-CN`/`ja`；`<application>` 上有 `android:localeConfig`；`AppLocalesMetadataHolderService` 在 manifest 里且 `enabled=false`、`autoStoreLocales` meta-data 就位；`badging` 能读到 `application-label-ja` / `-zh-CN` 分支。
+5. **（0.4.0 历史）外部 API 协议按 UtauTTS 的真实服务端跑通了**：把它的 `LocalApiServer.java` 原样搬到桌面 JVM（只替换 `AppLog` 桩）+ 一个回显 Backend，起在 8765：
+   - 带 `X-UtauTTS-Token` 的 `GET /v1/health` → `{"ok":true,...}`；不带令牌 → 401
+   - `GET /v1/info` 解析出 `plans` / `voicebanks` / `defaults.mora_duration_ms`
+   - `POST /v1/synthesize` 用本客户端实际构造的 JSON（`text`/`language`/`phonemizer`/`voicebank_id`/`mora_duration_ms`/`pitch_offset_cent`/`intonation_strength`）→ 200 `audio/wav`，并带回 `X-UtauTTS-Duration-Ms`、`-Units`、`-Reading`、`-Elapsed-Ms` 四个统计头。服务端回显的请求体与客户端发出的一字不差。
+6. **0.5.0 的图标与前台服务进了包**：`badging` 的 `application-icon-*` 全部指向 `mipmap-anydpi-v26/ic_launcher.xml`；`dump xmltree` 确认 `EngineApiService` 在 manifest 里且 `foregroundServiceType=dataSync`；`INTERNET` / `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` / `POST_NOTIFICATIONS` 四项权限都在；`dexdump` 里能看到 `LocalApiServer` / `EngineApiService` / `SentenceSplitter` / `WavMux` / `ApiPrefs`。
+7. **TTS 服务真进了包**：`aapt2 dump xmltree` 确认 `.TtsService` 带 `BIND_TTS_SERVICE` + `TTS_SERVICE` action + `DEFAULT` category + `tts_engine` meta-data；`dexdump` 确认 `TtsService` / `VoicevoxRuntime` / `LogStore` 类都在 dex 里。
+
+
+### 0.6.0 修掉的一个真问题：「已登记 1 个引擎，共 0 个声库」
+
+截图里 UtauTTS 的「外部声库引擎」显示 `Voicevox · 127.0.0.1:8765 · 0 个声库`，不是连不上（连不上会直接显示 `连不上引擎：...`），而是**连上了、拿到了一个空列表**。
+
+原因：`/v1/voicebanks` 原来只用 `VoicevoxRuntime.peek()` 取引擎。`peek()` 只是读单例，不触发加载；而 `EngineApiService` 的预热是在独立线程里做的（要落盘 160MB 模型 + 建 ONNX 会话，十几秒起步）。这段时间里 `peek()` 一定是 `null`，代码就老老实实返回 `{"voicebanks":[],"count":0}`——对端看到的就是 0 个声库。
+
+修法（`LocalApiServer.kt`）：
+
+- 新增 `readyEngine(app)`：`peek()` 为空时**当场** `VoicevoxRuntime.get(app)`。`get()` 自带锁，若预热线程正在加载会等它加载完拿同一个实例，不会重复加载模型；加载失败则记日志并返回空，让对端至少拿到 503 而不是假成功。
+- `/v1/voicebanks`、`/v1/info`、`/v1/synthesize` 三处全部改走 `readyEngine`。
+- 每个请求在日志里落一行 `GET /v1/voicebanks -> 200 1234B`，App 内的日志区就能直接看出「对端到底请求了没、拿到了什么状态码」。
+
+装 0.6.0 后到 UtauTTS 里点一次「刷新声库」即可（旧版本登记的那条记录会重新拉列表）。
+
+8. **0.7.0 的卡片对话页与 vvproj 进了包**：`aapt2 dump badging` 的 `launchable-activity` 仍是 `ChatActivity`，versionName 0.7.0；`dexdump` 能看到 `ChatActivity` / `VvProj` / `UiPrefs` 三个新类；三语 `strings.xml` 里 `card_*` / `vvproj_*` 全部有对应条目（缺一条编译期就会报 `MissingTranslation` 之外的资源错误，实际构建已过）。
+9. **`.vvproj` 结构按官方文档核对**：`appVersion` / `talk.audioKeys` / `talk.audioItems` / `voice.styleId` / `query.accentPhrases[].moras[].{text,consonant,consonantLength,vowel,vowelLength,pitch}` / `pauseMora` / `isInterrogative` 均与 VOICEVOX 编辑器落盘格式一致（参考 kawax.biz 的 .vvproj 格式整理与 VOICEVOX 源码里的 AudioQuery 定义）。**没有拿真实 VOICEVOX 桌面版打开过导出文件**——这一步只能你那边验。
+
+未做：**没有真机/模拟器实跑**（当前环境无 Android 设备、无 KVM）。所以「JNI 在 ART 上 dlopen 到 nativeLibraryDir 里的 so」这一步是推理得出而非实测。0.5.0 的回环 HTTP 服务**只在代码层面按对端解析规则核对过字段，没有起进程实测**（Kotlin 服务依赖 Android Context，桌面 JVM 里跑不起来），App 与真机 UtauTTS 的联调也没做过。真要联调，先解决 UtauTTS 侧的明文 HTTP 限制（见第七章），否则它连不上任何 `http://127.0.0.1` 引擎。多语言的**语言切换本身也没在设备上点过**——per-app locale 是纯 AppCompat 行为，风险低，但 `PopupMenu` 重建 Activity 后下拉框状态会重置这一点只能在真机上看。如果启动卡在「加载引擎…」，先看日志里 `dlopen by path:` 那行路径是否正确——App 里已经写了绝对路径优先、soname 兜底的两级策略。
+
+### 0.8.0 的判定手段（「0 个声库」这一轮）
+
+服务端已经不会返回空列表（三个端点全走 `readyEngine()`），所以剩余可能都在对端。为此加了两样东西：
+
+- **连接计数**：`LocalApiServer.connectionCount`，每 `accept` 一个 socket +1，日志 `conn #n from <ip>`；
+  设置页状态行第 4 个参数显示累计连接数。
+- **自检按钮**：「跑一次自检」直接拿 HTTP 客户端打自己的 `/v1/health` 与 `/v1/voicebanks`，
+  显示 HTTP 码 / 声库数 / 耗时，把「服务端坏了」和「对端没连」彻底分开。
+  （因此重新挂上了 `network_security_config`：只放行 `127.0.0.1` / `localhost` 明文，别处仍禁。）
+
+判定表：在对端点一次「刷新声库」
+
+| 连接数 | 含义 | 下一步 |
+| --- | --- | --- |
+| +1，列表仍空 | 对端来问了，但没解析出来 | 查字段（`id` 是否为纯数字串）、查两边日志 |
+| 不变 | 对端没发请求（多为缓存了早先的空结果） | 按对端文档修：不要缓存空列表 |
+
+对端问题已单写成 `../UtauTTS-外部声库引擎-0声库问题.md`。
+
+## 九、想加别的音源
+
+`.vvm` 是自包含的（一个文件可能含多个角色），从 [voicevox_vvm releases](https://github.com/VOICEVOX/voicevox_vvm/releases) 下 `N.vvm`：
+
+- 塞进 `app/src/main/assets/models/` 重新打包；或
+- 直接 `adb push 3.vvm /sdcard/Android/data/com.styisme.voicevoxport/files/voicevox/models/` 后重启 App。
+
+代码里会把 `models/` 下所有 `.vvm` 全量加载并在下拉框里展开所有 style，不用改一行逻辑。
+
+0.8.0 起更省事：直接进 App 的「声库」页（侧边 ⋮ 菜单 → 管理声库）点下载，
+全 27 个包（53 角色 / 138 style）列在那里，下完即用。
+
+## 十、许可与署名（务必保留）
+
+- `voicevox_core` 自 0.16 起为 **MIT**（0.15 及以前是 LGPL，别混用）。
+- `voicevox_onnxruntime` 遵循其 `TERMS.txt`，已随包放在 `assets/licenses/`。
+- 音源 `.vvm` 遵循各自的 **利用规约**：公开发布合成音频时必须署名，例如 `VOICEVOX:四国めたん`、`VOICEVOX:ずんだもん`；禁止用于诽谤、政治、宗教等用途。原文见 `assets/licenses/voicevox_vvm_TERMS.txt`。
+
+## 十一、下一步可做
+
+- 播放页做「预取下一段」：段与段之间用 `setNextMediaPlayer` 预挂，消掉切文件的那几毫秒。
+- 用 `AudioFeature` + 流式 `render()` 做边合成边播，把长文本的首字延迟从「整段合成」降到几百毫秒。
+- 用户词典（`UserDict`）导入，配合 `TMPDIR` 已就绪。
+- 对话页的「从这句开始播放」已做，长按删除/移动气泡等手势尚未搬（⋮ 菜单里有上移/下移/删除）。
+- 唱歌的分段渲染目前是「全部渲染完再播」，边渲染边播（第一段出来就响）还没做；USTX 的 pitch 段尚未解析。
+- 外部编辑器方向：`ExternalEngine.analyze()` 已经实现但界面还没画——可以拿它返回的音节结构做一条「音节/音高预览」，这样在 App 里就能看出 UtauTTS 打算怎么念。真正的双向工程交换（`.vvproj` / `.ustx`）需要 UtauTTS 侧加一个 exported 的导入入口。

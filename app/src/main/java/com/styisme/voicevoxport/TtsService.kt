@@ -1,0 +1,395 @@
+package com.styisme.voicevoxport
+
+import android.media.AudioFormat
+import android.os.Build
+import android.speech.tts.SynthesisCallback
+import android.speech.tts.SynthesisRequest
+import android.speech.tts.TextToSpeech
+import android.speech.tts.TextToSpeechService
+import android.speech.tts.Voice
+import java.io.File
+import java.io.RandomAccessFile
+import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * 安卓系统 TTS 引擎入口（`android.intent.action.TTS_SERVICE`）。
+ *
+ * 装上本应用后，系统「文字转语音」里会出现 VOICEVOX，选中它之后**任何应用**调
+ * `TextToSpeech.speak()` 都会走到这里：文本 → VOICEVOX CORE → WAV → PCM → SynthesisCallback。
+ *
+ * 这套骨架直接沿用 UtauTTS 安卓移植版验证过的做法，VOICEVOX 的差异只在合成参数上：
+ * 1. 合成必须离开 Binder 回调线程，否则 onSynthesizeText 阻塞会让调用方超时判「没声音」；
+ * 2. onCreate 就预热引擎（解压资产 + 加载词典/模型要几秒到十几秒），首次 speak 才不用等；
+ * 3. 系统的语速/音高必须真的生效：语速换算成 speedScale，音高换算成 pitchScale；
+ * 4. 长文本按句子切块，边合成边送 PCM，把「首字出声」的延迟从整段降到一句；
+ * 5. 任何失败都写进 LogStore，不再出现「显示已选中但完全没声音」的静默失败。
+ */
+class TtsService : TextToSpeechService() {
+
+    private companion object {
+        /** 单块最大字数；超过就按句号边界攒批，减少第一块出声的等待。 */
+        const val CHUNK_CHARS = 60
+        /** 一次请求最多切几块，防止超长文本把服务拖死。 */
+        const val MAX_CHUNKS = 64
+        /** VOICEVOX CORE 固定输出 16bit 单声道，采样率默认 24kHz。 */
+        const val SAMPLE_RATE = 24000
+    }
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val stopRequested = AtomicBoolean(false)
+    @Volatile private var generation = 0
+
+    /** 声库（角色/スタイル）列表，引擎就绪后填充；系统枚举 Voice 时用。 */
+    @Volatile private var voiceStyles: List<VoicevoxEngine.VoiceStyle> = emptyList()
+    @Volatile private var warmed = false
+    @Volatile private var lastLanguage = "jpn"
+    @Volatile private var loadedVoiceName: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        // 系统一绑定引擎就预热：解压 160MB 资产 + 载入词典/模型。
+        // 不做这一步，用户点「聆听示例」时调用方往往等不到音频就放弃了。
+        worker.execute {
+            val started = System.currentTimeMillis()
+            try {
+                val engine = VoicevoxRuntime.get(this)
+                voiceStyles = engine.styles
+                warmed = true
+                LogStore.add("tts", "engine warm ${System.currentTimeMillis() - started}ms, ${voiceStyles.size} styles")
+            } catch (error: Throwable) {
+                LogStore.error("tts warm", error)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 语言 / 声库（系统 TTS 设置里的「首选引擎」列表读这些）
+    // ------------------------------------------------------------------
+
+    override fun onGetLanguage(): Array<String> = arrayOf(lastLanguage, "", "")
+
+    /**
+     * 把每个 角色/スタイル 暴露成一个系统 Voice，用户在系统设置里就能直接选音色。
+     * 引擎还没预热好时先给一个占位条目，等预热完成后系统下次枚举会拿到完整列表。
+     */
+    override fun onGetVoices(): MutableList<Voice> {
+        val list = mutableListOf<Voice>()
+        val styles = voiceStyles
+        if (styles.isEmpty()) {
+            list.add(newVoice("voicevox-ja", Locale.JAPANESE))
+            return list
+        }
+        styles.forEach { style ->
+            list.add(newVoice("voicevox-${style.styleId}", Locale.JAPANESE, style.label))
+        }
+        return list
+    }
+
+    private fun newVoice(name: String, locale: Locale, label: String? = null): Voice =
+        Voice(
+            name,
+            locale,
+            400,                        // quality
+            400,                        // latency：本地推理，按高延迟如实上报
+            false,                      // requiresNetwork
+            setOf(TextToSpeech.Engine.KEY_FEATURE_EMBEDDED_SYNTHESIS, label ?: name),
+        )
+
+    /**
+     * VOICEVOX 的文本解析是 Open JTalk（日语规则）。ja 完整支持；
+     * zh/en 也返回「可用」，否则大量只认 zh 的国产朗读类应用会直接判定引擎不可用而静默跳过。
+     * 代价是中文/英文按日语音韵读，发音不地道 —— 这一点在 README 里如实标注了。
+     */
+    override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
+        val code = lang?.lowercase(Locale.ROOT).orEmpty()
+        return when {
+            code == "jpn" || code == "ja" -> TextToSpeech.LANG_COUNTRY_AVAILABLE
+            code == "zho" || code == "zh" || code == "cmn" -> TextToSpeech.LANG_AVAILABLE
+            code == "eng" || code == "en" -> TextToSpeech.LANG_AVAILABLE
+            else -> TextToSpeech.LANG_NOT_SUPPORTED
+        }
+    }
+
+    override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int {
+        val result = onIsLanguageAvailable(lang, country, variant)
+        if (result != TextToSpeech.LANG_NOT_SUPPORTED && !lang.isNullOrEmpty()) lastLanguage = lang
+        return result
+    }
+
+    override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String? {
+        val styles = voiceStyles
+        if (styles.isEmpty()) return "voicevox-ja"
+        // 默认取第一个 style（四国めたん ノーマル）
+        return "voicevox-${styles.first().styleId}"
+    }
+
+    override fun onIsValidVoiceName(voiceName: String?): Int =
+        if (resolveStyleId(voiceName) != null) TextToSpeech.SUCCESS else TextToSpeech.ERROR
+
+    override fun onLoadVoice(voiceName: String?): Int {
+        val styleId = resolveStyleId(voiceName)
+        if (styleId == null) {
+            LogStore.add("tts", "onLoadVoice 未知音色: $voiceName")
+            return TextToSpeech.ERROR
+        }
+        loadedVoiceName = voiceName
+        LogStore.add("tts", "onLoadVoice $voiceName → styleId=$styleId")
+        return TextToSpeech.SUCCESS
+    }
+
+    private fun resolveStyleId(voiceName: String?): Int? {
+        val name = voiceName ?: return null
+        if (name == "voicevox-ja") return voiceStyles.firstOrNull()?.styleId
+        val id = name.removePrefix("voicevox-").toIntOrNull() ?: return null
+        return id.takeIf { candidate -> voiceStyles.any { it.styleId == candidate } }
+    }
+
+    override fun onStop() {
+        stopRequested.set(true)
+        generation++
+    }
+
+    // ------------------------------------------------------------------
+    // 合成
+    // ------------------------------------------------------------------
+
+    override fun onSynthesizeText(request: SynthesisRequest?, callback: SynthesisCallback?) {
+        val text = request?.text?.toString().orEmpty()
+        if (callback == null) return
+        if (text.isBlank()) {
+            callback.error(TextToSpeech.ERROR_SYNTHESIS)
+            return
+        }
+        stopRequested.set(false)
+        val myGeneration = ++generation
+        val rate = clamp(request?.speechRate ?: 100, 10, 400, 100)
+        val pitch = clamp(request?.pitch ?: 100, 25, 400, 100)
+
+        // Binder 线程立刻返回，真正的合成在 worker 上排队
+        worker.execute {
+            try {
+                synthesize(text, rate, pitch, myGeneration, callback)
+            } catch (error: Throwable) {
+                LogStore.error("tts synth", error)
+                safeError(callback)
+            }
+        }
+    }
+
+    private fun synthesize(
+        text: String,
+        rate: Int,
+        pitch: Int,
+        myGeneration: Int,
+        callback: SynthesisCallback,
+    ) {
+        val startedAt = System.currentTimeMillis()
+        val engine = VoicevoxRuntime.get(this)
+        // 音色优先级：系统里选的 Voice > 本应用设置页选的声库 > 引擎第一个 style
+        val configured = TtsPrefs.of(this).styleId()
+        val available = engine.styles
+        val styleId = resolveStyleId(loadedVoiceName)
+            ?: configured.takeIf { id -> id != -1 && available.any { it.styleId == id } }
+            ?: available.firstOrNull()?.styleId
+        if (styleId == null) {
+            LogStore.add("tts", "no voice available (.vvm not loaded)")
+            safeError(callback)
+            return
+        }
+
+        val chunks = splitForEngine(text, CHUNK_CHARS, MAX_CHUNKS)
+        // 0.11.0：合成参数全部来自 TtsPrefs（照 UtauTTS 的 SynthSettings 移植），
+        // 语速作用到 mora 与停顿时长，音高作用到 pitchScale，都与 UtauTTS 保持一致
+        val conf = TtsPrefs.of(this).conf()
+        val speedMul = (rate / 100.0).coerceIn(0.3, 2.0)
+        val pitchScale = pitchToScale(pitch)
+
+        var started = false
+        var framesSoFar = 0L
+        var charOffset = 0
+
+        for (chunk in chunks) {
+            if (cancelled(myGeneration)) return
+
+            val wav = engine.synthesizeForTts(
+                text = chunk,
+                styleId = styleId,
+                conf = conf,
+                speedMul = speedMul,
+                pitchScale = pitchScale,
+            )
+            val info = readWav(wav) ?: run {
+                LogStore.add("tts", "bad wav header chunk=${chunk.take(10)}")
+                return@synthesize
+            }
+
+            if (!started) {
+                if (callback.start(info.sampleRate, AudioFormat.ENCODING_PCM_16BIT, info.channels)
+                    != TextToSpeech.SUCCESS
+                ) {
+                    LogStore.add("tts", "callback.start rejected")
+                    return
+                }
+                started = true
+            }
+
+            rangeStart(callback, charOffset, charOffset + chunk.length, framesSoFar, text.length)
+            streamPcm(wav, info, callback, myGeneration)
+            framesSoFar += info.dataLength / (info.channels * 2)
+            charOffset += chunk.length
+
+            if (cancelled(myGeneration)) return
+        }
+
+        if (!started) {
+            LogStore.add("tts", "no chunk produced audio")
+            safeError(callback)
+            return
+        }
+        callback.done()
+        LogStore.add(
+            "tts",
+            "ok chunks=${chunks.size} chars=${text.length} " +
+                "${System.currentTimeMillis() - startedAt}ms rate=$rate pitch=$pitch styleId=$styleId " +
+                "mora=${conf.mora} pause=${conf.pause} lead=${conf.lead} intonation=${conf.intonation}",
+        )
+    }
+
+    private fun cancelled(myGeneration: Int) =
+        stopRequested.get() || myGeneration != generation
+
+    /** 100 = 原调。VOICEVOX 的 pitchScale 是「2 的指数」：实测 ±0.5 → 约 1.37x / 0.71x 音高。 */
+    private fun pitchToScale(pitch: Int): Double {
+        if (pitch == 100) return 0.0
+        val scale = kotlin.math.log2(pitch / 100.0)
+        return scale.coerceIn(-1.0, 1.0)
+    }
+
+    private fun clamp(value: Int, min: Int, max: Int, fallback: Int): Int =
+        if (value <= 0) fallback else value.coerceIn(min, max)
+
+    /** 按句末标点攒批，单批不超过 maxChars；超长单句硬切，最多 maxChunks 批。 */
+    private fun splitForEngine(text: String, maxChars: Int, maxChunks: Int): List<String> {
+        val out = mutableListOf<String>()
+        val builder = StringBuilder()
+        text.split(Regex("(?<=[。！？!?；;\\n，,])")).forEach { sentence ->
+            if (sentence.isEmpty()) return@forEach
+            if (sentence.length > maxChars) {
+                if (builder.isNotEmpty()) {
+                    out.add(builder.toString()); builder.setLength(0)
+                }
+                var offset = 0
+                while (offset < sentence.length) {
+                    val end = minOf(offset + maxChars, sentence.length)
+                    out.add(sentence.substring(offset, end))
+                    offset = end
+                }
+                return@forEach
+            }
+            if (builder.isNotEmpty() && builder.length + sentence.length > maxChars) {
+                out.add(builder.toString()); builder.setLength(0)
+            }
+            builder.append(sentence)
+        }
+        if (builder.isNotEmpty()) out.add(builder.toString())
+        return if (out.size > maxChunks) out.subList(0, maxChunks).toList() else out
+    }
+
+    // ------------------------------------------------------------------
+    // WAV(内存) → PCM 回调
+    // ------------------------------------------------------------------
+
+    private class WavInfo(
+        val sampleRate: Int,
+        val channels: Int,
+        val dataOffset: Int,
+        val dataLength: Int,
+    )
+
+    /** 只解析 VOICEVOX 会产出的 RIFF/PCM16 格式，顺带兼容 fmt 块里的扩展字段。 */
+    private fun readWav(bytes: ByteArray): WavInfo? {
+        if (bytes.size < 44) return null
+        if (String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF") return null
+        if (String(bytes, 8, 4, Charsets.US_ASCII) != "WAVE") return null
+        var offset = 12
+        var sampleRate = 0
+        var channels = 0
+        var bits = 0
+        while (offset + 8 <= bytes.size) {
+            val id = String(bytes, offset, 4, Charsets.US_ASCII)
+            val size = intLE(bytes, offset + 4)
+            val body = offset + 8
+            when (id) {
+                "fmt " -> {
+                    channels = shortLE(bytes, body + 2)
+                    sampleRate = intLE(bytes, body + 4)
+                    bits = shortLE(bytes, body + 14)
+                }
+                "data" -> {
+                    val len = if (size <= 0 || body + size > bytes.size) bytes.size - body else size
+                    if (sampleRate <= 0 || channels <= 0 || bits != 16) return null
+                    return WavInfo(sampleRate, channels, body, len)
+                }
+            }
+            if (size <= 0) break
+            offset = body + size + (size and 1)
+        }
+        return null
+    }
+
+    private fun streamPcm(
+        bytes: ByteArray,
+        info: WavInfo,
+        callback: SynthesisCallback,
+        myGeneration: Int,
+    ) {
+        val frameSize = info.channels * 2
+        val step = maxOf(frameSize, 4096 / frameSize * frameSize)
+        var cursor = info.dataOffset
+        val end = info.dataOffset + info.dataLength
+        while (cursor < end) {
+            if (cancelled(myGeneration)) return
+            val want = minOf(step, end - cursor)
+            val aligned = want - (want % frameSize)
+            if (aligned <= 0) break
+            if (callback.audioAvailable(bytes, cursor, aligned) != TextToSpeech.SUCCESS) {
+                LogStore.add("tts", "audioAvailable rejected")
+                return
+            }
+            cursor += aligned
+        }
+    }
+
+    private fun rangeStart(
+        callback: SynthesisCallback,
+        from: Int,
+        to: Int,
+        frames: Long,
+        total: Int,
+    ) {
+        if (Build.VERSION.SDK_INT < 26) return
+        runCatching {
+            callback.rangeStart(maxOf(0, from), minOf(to, total), frames.toInt())
+        }
+    }
+
+    private fun safeError(callback: SynthesisCallback) {
+        runCatching { callback.error(TextToSpeech.ERROR_SYNTHESIS) }
+    }
+
+    private fun intLE(b: ByteArray, i: Int): Int =
+        (b[i].toInt() and 0xFF) or ((b[i + 1].toInt() and 0xFF) shl 8) or
+            ((b[i + 2].toInt() and 0xFF) shl 16) or ((b[i + 3].toInt() and 0xFF) shl 24)
+
+    private fun shortLE(b: ByteArray, i: Int): Int =
+        (b[i].toInt() and 0xFF) or ((b[i + 1].toInt() and 0xFF) shl 8)
+
+    override fun onDestroy() {
+        stopRequested.set(true)
+        generation++
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+}

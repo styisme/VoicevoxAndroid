@@ -1,0 +1,19 @@
+# 构建产物
+build/
+app/build/
+.gradle/
+dist/
+captures/
+*.apk
+*.aab
+*.iml
+.idea/
+local.properties
+
+# 内置音源与词典：体积大（181MB / 103MB）且可重新下载，用 tools/fetch-assets.sh 拉取
+app/src/main/assets/models/
+app/src/main/assets/dict/
+
+# 桌面验证产物
+/work/
+*.class

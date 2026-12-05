@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  只放行回环地址的明文 HTTP。
+  用途：本地 API 服务本身监听 127.0.0.1，App 内的「自检」按钮需要以 HTTP 客户端身份
+  连一次自己的端口；targetSdk 34 默认禁止一切明文流量（含 127.0.0.1），
+  不放行这条自检就永远失败。除 127.0.0.1 / localhost 之外仍然全站禁止明文。
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MD3 调色板（绿色基线） -->
+<resources>
+    <!-- 0.11.0：主题从 MD3 紫换成绿色，色相与官方图标底色 #A5D4AD 同一族，
+         这样图标、主色、容器色摆在一起是一条连贯的绿。 -->
+    <color name="md_primary">#2E6B45</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#B0F1C6</color>
+    <color name="md_on_primary_container">#06210F</color>
+    <color name="md_secondary">#4F6353</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#D2E8D5</color>
+    <color name="md_on_secondary_container">#0C1F13</color>
+    <color name="md_tertiary">#3A6470</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_surface">#F7FBF4</color>
+    <color name="md_on_surface">#191D18</color>
+    <color name="md_surface_variant">#DBE5DA</color>
+    <color name="md_on_surface_variant">#40493F</color>
+    <color name="md_outline">#707A6E</color>
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <!-- 图标底板：深蓝黑，和 UtauTTS 的 icon_background 一致 -->
+    <!-- 应用图标：直接用 VOICEVOX 官方图标（public/icon.png）的底色 -->
+    <color name="icon_vv_green">#A5D4AD</color>
+
+    <!-- 早期自绘图标的配色，保留给通知里的小图标 -->
+    <color name="icon_background">#101A24</color>
+    <color name="icon_accent">#4FD1C5</color>
+</resources>

@@ -1,0 +1,887 @@
+package com.styisme.voicevoxport
+
+import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
+import com.styisme.voicevoxport.databinding.ActivitySongBinding
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * 唱歌页（0.14.0 起，0.16.0 扩成多轨）。
+ *
+ * 功能对标 OpenUtau 手机端：每轨一个钢琴卷帘、可加音频轨、每轨独立音量/声道/静音/独奏，
+ * 支持 `.ustx` / `.vvproj` 双向与导出立体声 WAV。
+ *
+ * 声库用随包内置的 `s0.vvm`：解析乐谱要一个 `sing` 样式（波音リツ 6000），出声用各角色自己的
+ * `frame_decode` 样式。
+ */
+class SongActivity : AppCompatActivity(), PianoRollView.Listener {
+
+    private lateinit var binding: ActivitySongBinding
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "song-worker") }
+    private val ui = Handler(Looper.getMainLooper())
+
+    private var engine: VoicevoxEngine? = null
+    private var singers: List<VoicevoxEngine.VoiceStyle> = emptyList()
+
+    /** 整个工程；`score` 只是当前轨的别名。 */
+    private var project = SongProject()
+    private val score: SongScore get() = project.active?.score ?: emptyScore
+
+    private var player: MediaPlayer? = null
+    private var playheadTicker: Runnable? = null
+    private var lastLyric: String = "ら"
+
+    // 边渲染边播：渲染线程按时间窗产出文件，UI 线程按序播放
+    private val readySegments = mutableMapOf<Int, SongRenderer.Segment>()
+    private var totalSegments = 0
+    private var playingIndex = -1
+    /** 每次播放/停止都自增；渲染线程用它的旧值判断是否已被取消。 */
+    private var renderToken = 0
+
+    private lateinit var roll: PianoRollView
+    private lateinit var singerInput: MaterialAutoCompleteTextView
+    private lateinit var tempoInput: TextInputEditText
+    private lateinit var status: android.widget.TextView
+    private lateinit var progress: LinearProgressIndicator
+    private lateinit var btnPlay: MaterialButton
+    private lateinit var btnStop: MaterialButton
+    private lateinit var btnPitch: MaterialButton
+    private lateinit var trackBar: LinearLayout
+
+    /** 当前轨是音频轨时卷帘要的占位谱（只有速度/分辨率有用）。 */
+    private val emptyScore = SongScore()
+
+    private val audioDir: File by lazy { File(cacheDir, "song").apply { mkdirs() } }
+    private val audioCacheDir: File by lazy { File(filesDir, "songaudio").apply { mkdirs() } }
+
+    // ------------------------------------------------------------------
+    // SAF
+    // ------------------------------------------------------------------
+
+    private val openUstx = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { readText(it) { raw -> importUstx(raw) } }
+    }
+
+    private val openVvproj = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { readText(it) { raw -> importVvproj(raw) } }
+    }
+
+    private val openAudio = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { importAudio(it) }
+    }
+
+    private val saveUstx = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        uri?.let { writeText(it, UstxFile.build(project), "ustx") }
+    }
+
+    private val saveVvproj = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { writeText(it, VvProjSong.buildProject(project), "vvproj") }
+    }
+
+    private val saveWav = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
+        uri?.let { exportWav(it) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySongBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        roll = binding.roll
+        singerInput = binding.singerInput
+        tempoInput = binding.tempoInput
+        status = binding.songStatus
+        progress = binding.progress
+        btnPlay = binding.btnPlay
+        btnStop = binding.btnStop
+        btnPitch = binding.btnPitch
+        trackBar = binding.trackBar
+
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        roll.listener = this
+
+        // 默认工程：一条歌唱轨 + 一段示例旋律
+        project = SongProject(title = "DO-RE-MI", tempo = 120.0, tpq = 480)
+        project.addTrack(SongTrack(name = "Track 1", score = demoScore()))
+        refreshAll()
+
+        btnPlay.setOnClickListener { playSong() }
+        btnStop.setOnClickListener { stopPlayback() }
+        btnPitch.setOnClickListener {
+            roll.pitchMode = !roll.pitchMode
+            btnPitch.text = getString(if (roll.pitchMode) R.string.song_pitch_on else R.string.song_pitch)
+            if (roll.pitchMode) status.setText(R.string.song_pitch_hint) else updateStatus()
+        }
+        binding.btnZoomIn.setOnClickListener { roll.zoom(1.25f) }
+        binding.btnZoomOut.setOnClickListener { roll.zoom(0.8f) }
+        binding.btnAddTrack.setOnClickListener { addSongTrack() }
+        binding.btnAddAudio.setOnClickListener { openAudio.launch(arrayOf("audio/*")) }
+
+        tempoInput.setOnFocusChangeListener { _, focused ->
+            if (!focused) applyTempo()
+        }
+
+        worker.execute {
+            try {
+                val loaded = VoicevoxRuntime.get(applicationContext)
+                ensureSingingModel(loaded)
+                val list = loaded.localizedSingingStyles(LocaleUtil.displayLanguage())
+                ui.post {
+                    engine = loaded
+                    singers = list
+                    if (list.isEmpty()) {
+                        status.setText(R.string.song_no_singer)
+                        btnPlay.isEnabled = false
+                    } else {
+                        fillSingers(list)
+                        refreshTrackBar()
+                    }
+                }
+            } catch (error: Throwable) {
+                LogStore.error("song", error)
+                ui.post { status.text = getString(R.string.song_engine_failed, error.message ?: "?") }
+            }
+        }
+    }
+
+    /** 说话模型没有唱歌样式；模型目录里有 s0.vvm 就热加载进来。 */
+    private fun ensureSingingModel(engine: VoicevoxEngine) {
+        if (engine.singingStyles.isNotEmpty()) return
+        val file = File(VoicebankStore.modelsDir(this), SING_MODEL)
+        if (!file.isFile) {
+            LogStore.add("song", "singing model missing: ${file.absolutePath}")
+            return
+        }
+        val started = System.currentTimeMillis()
+        val count = engine.loadModel(file)
+        LogStore.add("song", "loaded $SING_MODEL in ${System.currentTimeMillis() - started}ms ($count characters)")
+    }
+
+    private fun fillSingers(list: List<VoicevoxEngine.VoiceStyle>) {
+        singerInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, list.map { it.label }))
+        singerInput.setOnItemClickListener { _, _, position, _ ->
+            singers.getOrNull(position)?.let { style ->
+                project.active?.singerStyleId = style.styleId
+            }
+        }
+        // 每条新歌唱轨默认挑一个「frame_decode」的角色唱，而不是教师本身
+        val preferred = list.firstOrNull { it.styleId != engine?.singingTeacherStyleId() } ?: list.first()
+        project.tracks.filter { !it.isAudio && it.singerStyleId <= 0 }.forEach { it.singerStyleId = preferred.styleId }
+        singerStyleIdOfActive()?.let { id ->
+            singers.firstOrNull { it.styleId == id }?.let { singerInput.setText(it.label, false) }
+        }
+    }
+
+    private fun singerStyleIdOfActive(): Int? =
+        project.active?.takeIf { !it.isAudio }?.singerStyleId?.takeIf { it > 0 }
+
+    // ------------------------------------------------------------------
+    // 轨道条
+    // ------------------------------------------------------------------
+
+    private fun refreshAll() {
+        project.syncTempo()
+        tempoInput.setText(fmtTempo(project.tempo))
+        refreshTrackBar()
+        refreshRoll()
+    }
+
+    /** 轨道按钮：`1 name M S`；点=切换当前轨，长按=打开这条轨的设置。 */
+    private fun refreshTrackBar() {
+        trackBar.removeAllViews()
+        project.tracks.forEachIndexed { index, track ->
+            val label = buildString {
+                append(index + 1).append(' ')
+                append(if (track.isAudio) "♪ " else "")
+                append(track.name.ifEmpty { "Track" })
+                if (track.mute) append(" M")
+                if (track.solo) append(" S")
+            }
+            val button = MaterialButton(
+                this,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle,
+            ).apply {
+                text = label
+                textSize = 12f
+                minWidth = 0
+                setPadding(dp(10), 0, dp(10), 0)
+                isAllCaps = false
+                setOnClickListener {
+                    project.activeIndex = index
+                    refreshTrackBar()
+                    refreshRoll()
+                }
+                setOnLongClickListener {
+                    project.activeIndex = index
+                    refreshTrackBar()
+                    refreshRoll()
+                    showTrackSettings(index)
+                    true
+                }
+            }
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(4) }
+            trackBar.addView(button, params)
+        }
+    }
+
+    /** 切换当前轨：歌唱轨给卷帘音符，音频轨给卷帘波形块。 */
+    private fun refreshRoll() {
+        val track = project.active
+        if (track == null) {
+            roll.score = emptyScore
+            roll.audioClipTicks = 0
+            return
+        }
+        if (track.isAudio) {
+            val placeholder = SongScore(tempo = project.tempo, tpq = project.tpq)
+            roll.score = placeholder
+            roll.selectedIndex = -1
+            roll.audioClipTicks = SongTrack.secondsToTicks(track.audioSeconds, project.tempo, project.tpq)
+            roll.audioPeaks = track.peaks
+            roll.audioLabel = track.name
+            btnPitch.isEnabled = false
+            singerInput.setText(getString(R.string.song_audio_track), false)
+            singerInput.isEnabled = false
+        } else {
+            roll.score = track.score
+            roll.audioClipTicks = 0
+            roll.audioPeaks = FloatArray(0)
+            roll.selectedIndex = -1
+            btnPitch.isEnabled = true
+            singerInput.isEnabled = true
+            singers.firstOrNull { it.styleId == track.singerStyleId }?.let {
+                singerInput.setText(it.label, false)
+            }
+        }
+        roll.scrollToTick(0)
+        roll.invalidate()
+        updateStatus()
+    }
+
+    private fun addSongTrack() {
+        val name = getString(R.string.song_track_default, project.tracks.size + 1)
+        val singer = singers.firstOrNull { it.styleId != engine?.singingTeacherStyleId() }
+            ?: singers.firstOrNull()
+        project.addTrack(
+            SongTrack(
+                name = name,
+                score = SongScore(tempo = project.tempo, tpq = project.tpq),
+                singerStyleId = singer?.styleId ?: 0,
+            )
+        )
+        refreshTrackBar()
+        refreshRoll()
+    }
+
+    /** 音频轨：解码成 24k 单声道缓存，同时算好波形峰值。 */
+    private fun importAudio(uri: Uri) {
+        progress.visibility = View.VISIBLE
+        progress.isIndeterminate = true
+        status.setText(R.string.song_audio_importing)
+        val displayName = uri.lastPathSegment?.substringAfterLast('/') ?: "Audio"
+        worker.execute {
+            val result = runCatching {
+                val file = File(audioCacheDir, "audio-${System.currentTimeMillis()}.wav")
+                val decoded = AudioImporter.decode(this, uri, file)
+                file to decoded
+            }
+            ui.post {
+                progress.visibility = View.GONE
+                result.onSuccess { (file, decoded) ->
+                    project.addTrack(
+                        SongTrack(
+                            name = displayName.substringBeforeLast('.'),
+                            audioPath = file.absolutePath,
+                            audioSeconds = decoded.seconds,
+                            peaks = decoded.peaks,
+                        )
+                    )
+                    refreshTrackBar()
+                    refreshRoll()
+                    status.text = getString(R.string.song_audio_imported, decoded.seconds)
+                }.onFailure { error ->
+                    LogStore.error("song", error)
+                    status.text = getString(R.string.song_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    /** 轨道设置：名字、音量（dB）、声道（-100..100）、静音、独奏、歌手、删除。 */
+    private fun showTrackSettings(index: Int) {
+        val track = project.tracks.getOrNull(index) ?: return
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val name = EditText(this).apply { setText(track.name); hint = getString(R.string.song_track_name) }
+        val gain = EditText(this).apply {
+            setText(String.format(Locale.US, "%.1f", track.gainDb))
+            hint = getString(R.string.song_track_gain)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+        }
+        val pan = EditText(this).apply {
+            setText(track.pan.toInt().toString())
+            hint = getString(R.string.song_track_pan)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
+        }
+        val mute = CheckBox(this).apply { text = getString(R.string.song_track_mute); isChecked = track.mute }
+        val solo = CheckBox(this).apply { text = getString(R.string.song_track_solo); isChecked = track.solo }
+        val singerButton = MaterialButton(this).apply {
+            text = getString(
+                R.string.song_track_singer,
+                singers.firstOrNull { it.styleId == track.singerStyleId }?.label ?: "—",
+            )
+            isEnabled = !track.isAudio
+            setOnClickListener {
+                val labels = singers.map { it.label }
+                AlertDialog.Builder(this@SongActivity)
+                    .setTitle(R.string.song_singer)
+                    .setItems(labels.toTypedArray()) { _, which ->
+                        singers.getOrNull(which)?.let {
+                            track.singerStyleId = it.styleId
+                            text = getString(R.string.song_track_singer, it.label)
+                        }
+                    }
+                    .show()
+            }
+        }
+        container.addView(name)
+        container.addView(gain)
+        container.addView(pan)
+        container.addView(mute)
+        container.addView(solo)
+        container.addView(singerButton)
+
+        AlertDialog.Builder(this)
+            .setTitle(track.name)
+            .setView(container)
+            .setPositiveButton(R.string.song_save) { _, _ ->
+                track.name = name.text.toString().trim().ifEmpty { track.name }
+                gain.text.toString().toDoubleOrNull()?.let { track.gainDb = it.coerceIn(-60.0, 12.0) }
+                pan.text.toString().toDoubleOrNull()?.let { track.pan = it.coerceIn(-100.0, 100.0) }
+                track.mute = mute.isChecked
+                track.solo = solo.isChecked
+                refreshTrackBar()
+                refreshRoll()
+            }
+            .setNeutralButton(R.string.song_track_delete) { _, _ ->
+                project.removeTrack(index)
+                refreshTrackBar()
+                refreshRoll()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ------------------------------------------------------------------
+    // 卷帘回调
+    // ------------------------------------------------------------------
+
+    override fun onEmptyTap(tick: Int, tone: Int) {
+        if (project.active?.isAudio == true) return
+        val quarter = score.tpq
+        val position = (tick / (quarter / 4)) * (quarter / 4)
+        score.notes.add(SongNote(position, quarter / 2, tone, lastLyric))
+        roll.score = score
+        roll.selectedIndex = score.notes.size - 1
+        updateStatus()
+    }
+
+    override fun onNoteLongPress(index: Int) {
+        val note = score.notes.getOrNull(index) ?: return
+        editNote(index, note)
+    }
+
+    override fun onNoteSelected(index: Int) {
+        val note = score.notes.getOrNull(index) ?: return
+        if (note.lyric.isNotEmpty()) lastLyric = note.lyric
+        updateStatus()
+    }
+
+    /** 调音铅笔：同一格覆盖，最多 20000 个点。 */
+    override fun onPitchEdited(tick: Int, semitone: Double) {
+        if (project.active?.isAudio == true) return
+        val step = (score.tpq / 16).coerceAtLeast(1)
+        val bucket = (tick / step) * step
+        score.pitchEdit.removeAll { it.position == bucket }
+        score.pitchEdit.add(PitchPoint(bucket, semitone))
+        if (score.pitchEdit.size > 20000) {
+            score.pitchEdit.sortBy { it.position }
+            score.pitchEdit.removeAt(0)
+        }
+        score.pitchEdit.sortBy { it.position }
+        roll.invalidate()
+    }
+
+    override fun onScoreChanged() {
+        if (project.active?.isAudio == true) return
+        score.notes.sortBy { it.position }
+        roll.invalidate()
+        updateStatus()
+    }
+
+    private fun editNote(index: Int, note: SongNote) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val lyric = EditText(this).apply {
+            setText(note.lyric)
+            hint = getString(R.string.song_lyric_hint)
+        }
+        val tone = EditText(this).apply {
+            setText(note.tone.toString())
+            hint = getString(R.string.song_tone)
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        container.addView(lyric)
+        container.addView(tone)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.song_note_edit, note.tone))
+            .setView(container)
+            .setPositiveButton(R.string.song_save) { _, _ ->
+                val text = lyric.text.toString().trim()
+                if (!Kana.isSingable(text)) {
+                    Toast.makeText(this, R.string.song_lyric_bad, Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val newTone = tone.text.toString().toIntOrNull()?.coerceIn(24, 108) ?: note.tone
+                score.notes[index] = note.copy(lyric = text, tone = newTone)
+                if (text.isNotEmpty()) lastLyric = text
+                roll.invalidate()
+                updateStatus()
+            }
+            .setNeutralButton(R.string.song_delete) { _, _ ->
+                score.notes.removeAt(index)
+                roll.selectedIndex = -1
+                roll.invalidate()
+                updateStatus()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ------------------------------------------------------------------
+    // 播放 / 导出
+    // ------------------------------------------------------------------
+
+    private fun playSong() {
+        if (engine == null) return
+        val hasSongTrack = project.tracks.any { !it.isAudio && it.score.notes.isNotEmpty() }
+        if (!hasSongTrack) {
+            Toast.makeText(this, R.string.song_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        applyTempo()
+        val teacher = engine?.singingTeacherStyleId()
+        if (teacher == null) {
+            Toast.makeText(this, R.string.song_no_teacher, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (singers.isNotEmpty()) {
+            val preferred = singers.firstOrNull { it.styleId != teacher } ?: singers.first()
+            project.tracks.filter { !it.isAudio && it.singerStyleId <= 0 }
+                .forEach { it.singerStyleId = preferred.styleId }
+        }
+        stopPlayback()
+        val token = ++renderToken
+        progress.visibility = View.VISIBLE
+        progress.isIndeterminate = true
+        btnPlay.isEnabled = false
+        btnPitch.isEnabled = false
+        status.setText(R.string.song_synthesizing)
+        val snapshot = project
+        val outDir = File(audioDir, "segments-${System.currentTimeMillis()}").apply { mkdirs() }
+
+        worker.execute {
+            val result = runCatching {
+                SongRenderer.renderSegments(
+                    engine = engine!!,
+                    project = snapshot,
+                    teacherStyleId = teacher,
+                    windowFrames = SongRenderer.DEFAULT_MAX_FRAMES,
+                    outDir = outDir,
+                    isCancelled = { token != renderToken },
+                    onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                    onSegment = { segment -> ui.post { if (token == renderToken) onSegmentReady(segment) } },
+                )
+            }
+            ui.post {
+                if (token != renderToken) return@post
+                btnPlay.isEnabled = true
+                btnPitch.isEnabled = project.active?.isAudio != true
+                result.onSuccess { samples ->
+                    LogStore.add("song", "segments rendered: $samples samples")
+                }.onFailure { error ->
+                    LogStore.error("song", error)
+                    status.text = getString(R.string.song_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    /** 一窗渲染完：登记；播放器空闲且正好轮到它就开播，否则等。 */
+    private fun onSegmentReady(segment: SongRenderer.Segment) {
+        readySegments[segment.index] = segment
+        totalSegments = segment.total
+        if (player == null && segment.index == playingIndex + 1) {
+            playSegment(segment)
+        } else {
+            status.text = getString(R.string.song_segment_ready, readySegments.size, totalSegments)
+        }
+    }
+
+    private fun playSegment(segment: SongRenderer.Segment) {
+        progress.isIndeterminate = false
+        progress.max = segment.total
+        progress.progress = segment.index + 1
+        runCatching {
+            val mp = MediaPlayer()
+            mp.setDataSource(segment.file.absolutePath)
+            mp.prepare()
+            mp.start()
+            player = mp
+            playingIndex = segment.index
+            status.text = getString(R.string.song_playing_segment, segment.index + 1, segment.total)
+            startPlayheadTicker(segment.startTick)
+            mp.setOnCompletionListener {
+                mp.release()
+                player = null
+                roll.playheadTick = segment.endTick
+                val next = segment.index + 1
+                val ready = readySegments[next]
+                if (ready != null) {
+                    playSegment(ready)
+                } else if (next >= totalSegments) {
+                    finishPlayback()
+                } else {
+                    status.setText(R.string.song_waiting_segment)
+                }
+            }
+        }.onFailure { error ->
+            LogStore.error("song", error)
+            status.text = getString(R.string.song_failed, error.message ?: "?")
+            finishPlayback()
+        }
+    }
+
+    private fun startPlayheadTicker(baseTick: Int) {
+        playheadTicker?.let { ui.removeCallbacks(it) }
+        val tickMs = (60.0 / project.tempo / project.tpq) * 1000.0
+        val started = System.currentTimeMillis()
+        val ticker = object : Runnable {
+            override fun run() {
+                val elapsed = System.currentTimeMillis() - started
+                roll.playheadTick = baseTick + (elapsed / tickMs).toInt()
+                ui.postDelayed(this, 40)
+            }
+        }
+        playheadTicker = ticker
+        ui.post(ticker)
+    }
+
+    private fun exportWav(uri: Uri) {
+        val teacher = engine?.singingTeacherStyleId() ?: return
+        progress.visibility = View.VISIBLE
+        status.setText(R.string.song_synthesizing)
+        val snapshot = project
+        worker.execute {
+            val result = runCatching {
+                val cache = File(audioDir, "export-${System.currentTimeMillis()}.wav")
+                val samples = SongRenderer.renderProject(
+                    engine = engine!!,
+                    project = snapshot,
+                    teacherStyleId = teacher,
+                    outFile = cache,
+                    onProgress = { p -> reportProgress(p.done, p.total) },
+                    onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                )
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    cache.inputStream().use { it.copyTo(out) }
+                } ?: throw IllegalStateException("cannot open $uri")
+                cache.length().also { cache.delete() }.also { LogStore.add("song", "exported $samples samples") }
+            }
+            ui.post {
+                endProgress()
+                result.onSuccess { bytes ->
+                    status.text = getString(R.string.song_wav_exported, bytes / 1024)
+                }.onFailure { error ->
+                    LogStore.error("song", error)
+                    status.text = getString(R.string.song_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    private fun reportProgress(done: Int, total: Int) {
+        ui.post {
+            progress.isIndeterminate = false
+            progress.max = total
+            progress.progress = done
+            status.text = getString(R.string.song_chunk, done, total)
+        }
+    }
+
+    private fun endProgress() {
+        progress.visibility = View.GONE
+        progress.isIndeterminate = true
+    }
+
+    private fun finishPlayback() {
+        playheadTicker?.let { ui.removeCallbacks(it) }
+        playheadTicker = null
+        player?.runCatching { stop(); release() }
+        player = null
+        playingIndex = -1
+        roll.playheadTick = -1
+        progress.visibility = View.GONE
+        progress.isIndeterminate = true
+        btnPlay.isEnabled = true
+        btnPitch.isEnabled = project.active?.isAudio != true
+    }
+
+    private fun stopPlayback() {
+        renderToken++
+        readySegments.clear()
+        totalSegments = 0
+        playingIndex = -1
+        playheadTicker?.let { ui.removeCallbacks(it) }
+        playheadTicker = null
+        player?.runCatching { stop(); release() }
+        player = null
+        roll.playheadTick = -1
+        progress.visibility = View.GONE
+        progress.isIndeterminate = true
+        btnPlay.isEnabled = true
+    }
+
+    // ------------------------------------------------------------------
+    // 导入 / 导出
+    // ------------------------------------------------------------------
+
+    private fun readText(uri: Uri, consume: (String) -> Unit) {
+        progress.visibility = View.VISIBLE
+        status.setText(R.string.song_reading)
+        worker.execute {
+            val result = runCatching {
+                contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: throw IllegalStateException("cannot open $uri")
+            }
+            ui.post {
+                progress.visibility = View.GONE
+                result.onSuccess(consume).onFailure { error ->
+                    status.text = getString(R.string.song_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    private fun importUstx(raw: String) {
+        val result = runCatching { UstxFile.parse(raw) }
+        result.onSuccess {
+            replaceProject(it.project)
+            // .ustx 里没有歌手信息：导入后补一个默认演唱者，否则渲染时找不到歌手、整首静音
+            if (singers.isNotEmpty()) fillSingers(singers)
+            status.text = getString(R.string.song_imported_ustx, project.tracks.size, it.skipped)
+        }.onFailure { error ->
+            LogStore.error("song", error)
+            status.text = getString(R.string.song_failed, error.message ?: "?")
+        }
+    }
+
+    private fun importVvproj(raw: String) {
+        val result = runCatching { VvProjSong.parse(raw) }
+        result.onSuccess {
+            replaceProject(it.project)
+            if (singers.isNotEmpty()) fillSingers(singers)
+            status.text = getString(R.string.song_imported_vvproj, project.tracks.size)
+        }.onFailure { error ->
+            LogStore.error("song", error)
+            status.text = getString(R.string.vvproj_import_failed, error.message ?: "?")
+        }
+    }
+
+    private fun replaceProject(next: SongProject) {
+        stopPlayback()
+        project = next
+        if (project.tracks.isEmpty()) {
+            project.addTrack(SongTrack(name = "Track 1", score = SongScore(tempo = project.tempo, tpq = project.tpq)))
+        }
+        project.activeIndex = project.activeIndex.coerceIn(0, project.tracks.size - 1)
+        refreshAll()
+    }
+
+    private fun writeText(uri: Uri, content: String, kind: String) {
+        progress.visibility = View.VISIBLE
+        worker.execute {
+            val result = runCatching {
+                contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                    ?: throw IllegalStateException("cannot open $uri")
+            }
+            ui.post {
+                progress.visibility = View.GONE
+                result.onSuccess {
+                    status.text = getString(R.string.song_exported, project.tracks.size, kind)
+                }.onFailure { error ->
+                    LogStore.error("song", error)
+                    status.text = getString(R.string.song_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 菜单
+    // ------------------------------------------------------------------
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, M_IMPORT_USTX, 0, R.string.song_import_ustx)
+        menu.add(0, M_IMPORT_VVPROJ, 1, R.string.song_import_vvproj)
+        menu.add(0, M_EXPORT_USTX, 2, R.string.song_export_ustx)
+        menu.add(0, M_EXPORT_VVPROJ, 3, R.string.song_export_vvproj)
+        menu.add(0, M_EXPORT_WAV, 4, R.string.song_export_wav)
+        menu.add(0, M_ADD_AUDIO, 5, R.string.song_add_audio)
+        menu.add(0, M_DEMO, 6, R.string.song_demo)
+        menu.add(0, M_CLEAR_PITCH, 7, R.string.song_pitch_clear)
+        menu.add(0, M_CLEAR, 8, R.string.song_clear)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        M_IMPORT_USTX -> { openUstx.launch(arrayOf("*/*")); true }
+        M_IMPORT_VVPROJ -> { openVvproj.launch(arrayOf("application/json", "*/*")); true }
+        M_EXPORT_USTX -> { saveUstx.launch("song-" + stamp() + ".ustx"); true }
+        M_EXPORT_VVPROJ -> { saveVvproj.launch("song-" + stamp() + ".vvproj"); true }
+        M_EXPORT_WAV -> { saveWav.launch("song-" + stamp() + ".wav"); true }
+        M_ADD_AUDIO -> { openAudio.launch(arrayOf("audio/*")); true }
+        M_DEMO -> {
+            replaceProject(SongProject.single(demoScore()))
+            status.setText(R.string.song_demo_loaded)
+            true
+        }
+        M_CLEAR_PITCH -> {
+            project.tracks.forEach { it.score.pitchEdit.clear() }
+            roll.invalidate()
+            status.setText(R.string.song_pitch_cleared)
+            true
+        }
+        M_CLEAR -> {
+            replaceProject(SongProject(title = "Song", tempo = project.tempo, tpq = project.tpq).apply {
+                addTrack(SongTrack(name = "Track 1", score = SongScore(tempo = this.tempo, tpq = this.tpq)))
+            })
+            if (roll.pitchMode) {
+                roll.pitchMode = false
+                btnPitch.text = getString(R.string.song_pitch)
+            }
+            true
+        }
+        else -> super.onOptionsItemSelected(item)
+    }
+
+    // ------------------------------------------------------------------
+    // 杂项
+    // ------------------------------------------------------------------
+
+    private fun applyTempo() {
+        val value = tempoInput.text?.toString()?.toDoubleOrNull() ?: return
+        if (value in 20.0..400.0) {
+            project.tempo = value
+            project.syncTempo()
+        }
+    }
+
+    private fun updateStatus() {
+        val track = project.active
+        if (track == null) {
+            status.text = getString(R.string.song_state, 0, "0:00.0")
+            return
+        }
+        if (track.isAudio) {
+            status.text = getString(R.string.song_audio_state, track.audioSeconds)
+        } else {
+            status.text = getString(
+                R.string.song_state,
+                score.notes.size,
+                fmtTick(score.endTick, track),
+            )
+        }
+    }
+
+    private fun fmtTick(tick: Int, track: SongTrack): String {
+        val total = track.score.secondsOf(tick)
+        return String.format(Locale.US, "%d:%04.1f", (total / 60).toInt(), total % 60)
+    }
+
+    private fun demoScore(): SongScore {
+        val quarter = 480
+        val score = SongScore(tempo = project.tempo, tpq = quarter, title = "DO-RE-MI")
+        val tones = listOf(60 to "ど", 62 to "れ", 64 to "み", 65 to "ふぁ", 67 to "そ", 69 to "ら")
+        tones.forEachIndexed { index, (tone, lyric) ->
+            score.notes.add(SongNote(index * quarter, quarter, tone, lyric))
+        }
+        return score
+    }
+
+    private fun fmtTempo(value: Double): String =
+        if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.2f", value)
+
+    private fun stamp(): String = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    override fun onDestroy() {
+        stopPlayback()
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    companion object {
+        /** 内置的歌唱模型文件名（assets/models 里那份，也是官方 s0.vvm）。 */
+        private const val SING_MODEL = "s0.vvm"
+
+        private const val M_IMPORT_USTX = 9301
+        private const val M_IMPORT_VVPROJ = 9302
+        private const val M_EXPORT_USTX = 9303
+        private const val M_EXPORT_VVPROJ = 9304
+        private const val M_EXPORT_WAV = 9305
+        private const val M_DEMO = 9306
+        private const val M_CLEAR = 9307
+        private const val M_CLEAR_PITCH = 9308
+        private const val M_ADD_AUDIO = 9309
+
+        fun intent(context: android.content.Context) = Intent(context, SongActivity::class.java)
+    }
+}

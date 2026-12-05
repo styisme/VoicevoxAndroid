@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话页菜单：齿轮常驻，其余收进溢出菜单（与 UtauTTS 一致） -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_clear_chat"
+        android:title="@string/action_clear_chat"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_play_all"
+        android:title="@string/action_play_all"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export_audio"
+        android:title="@string/action_export_audio"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_import_vvproj"
+        android:title="@string/action_import_vvproj"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_export_vvproj"
+        android:title="@string/action_export_vvproj"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_language"
+        android:title="@string/language"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_synth"
+        android:title="@string/action_synth"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_song"
+        android:title="@string/song_entry"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:title="@string/action_settings"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/action_auto_follow"
+        android:checkable="true"
+        android:title="@string/auto_follow"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_voicebanks"
+        android:title="@string/action_voicebanks"
+        app:showAsAction="never" />
+</menu>

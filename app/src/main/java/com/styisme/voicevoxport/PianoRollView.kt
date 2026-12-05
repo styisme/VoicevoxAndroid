@@ -1,0 +1,496 @@
+package com.styisme.voicevoxport
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import androidx.core.content.ContextCompat
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * 钢琴卷帘（0.14.0，参照 OpenUtau 手机端的布局：左侧键盘、横向时间轴、音符块上直接写歌词）。
+ *
+ * 交互（单指，触屏优先）：
+ * - 空白处按下拖动 = 平移画布；抬起时没怎么动 = 在该格新建音符；
+ * - 音符上按下拖动 = 移动（横向改起点、纵向改音高）；按在音符右边缘拖动 = 改时长；
+ * - 音符上长按 = 交给 Activity 弹编辑/删除对话框。
+ *
+ * 不做多指缩放：手机上捏合会和滚动打架，缩放放在顶部的「放大/缩小」按钮里。
+ */
+class PianoRollView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : View(context, attrs) {
+
+    interface Listener {
+        fun onEmptyTap(tick: Int, tone: Int)
+        fun onNoteLongPress(index: Int)
+        fun onNoteSelected(index: Int)
+        fun onScoreChanged()
+
+        /** 调音铅笔：在 [tick] 处把音高偏移改成 [semitone]（相对该处音符的音高）。 */
+        fun onPitchEdited(tick: Int, semitone: Double)
+    }
+
+    var listener: Listener? = null
+
+    /** 乐谱数据由 Activity 持有，这里只引用。 */
+    var score: SongScore = SongScore()
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var selectedIndex: Int = -1
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /**
+     * 调音模式：开启后手指变成铅笔，横向拖动在音符上画音高曲线。
+     * 纵向的像素高度决定「相对音符音高升/降多少半音」，范围 ±12。
+     */
+    var pitchMode: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** 音频轨的波形块：长度（tick）、峰值（0..1）、标签；空/0 表示当前不是音频轨。 */
+    var audioClipTicks: Int = 0
+        set(value) { field = value; invalidate() }
+    var audioPeaks: FloatArray = FloatArray(0)
+        set(value) { field = value; invalidate() }
+    var audioLabel: String = ""
+        set(value) { field = value; invalidate() }
+
+    /** 播放头位置（tick），< 0 表示不显示。 */
+    var playheadTick: Int = -1
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    // 视图参数
+    private var beatWidth = 96f      // 一拍（= tpq tick）的像素宽
+    private val keyHeight = dp(34f)  // 一个音（半音）的行高
+    private var offsetX = 0f         // 已滚动的 tick（像素换算后的）
+    private var offsetTone = 84      // 视口最上方那一行的音号
+    private val lowTone = 24
+    private val highTone = 108
+    private val keyboardWidth = dp(46f)
+
+    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        textSize = dp(12f)
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val gridPaint = Paint().apply { strokeWidth = 1f }
+    private val barPaint = Paint().apply { strokeWidth = dp(1.5f) }
+    private val playheadPaint = Paint().apply { strokeWidth = dp(2f) }
+    private val pitchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = dp(2f)
+        style = Paint.Style.STROKE
+    }
+    private val pitchDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    private val primary by lazy { ContextCompat.getColor(context, R.color.md_primary) }
+    private val primaryContainer by lazy { ContextCompat.getColor(context, R.color.md_primary_container) }
+    private val onPrimaryContainer by lazy { ContextCompat.getColor(context, R.color.md_on_primary_container) }
+    private val surfaceVariant by lazy { ContextCompat.getColor(context, R.color.md_surface_variant) }
+    private val outline by lazy { ContextCompat.getColor(context, R.color.md_outline) }
+    private val surface by lazy { ContextCompat.getColor(context, R.color.md_surface) }
+
+    init {
+        setBackgroundColor(surface)
+    }
+
+    // ------------------------------------------------------------------
+    // 绘制
+    // ------------------------------------------------------------------
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        drawRows(canvas)
+        drawGrid(canvas)
+        drawAudioClip(canvas)
+        drawNotes(canvas)
+        drawPitchCurve(canvas)
+        drawKeyboard(canvas)
+        drawPlayhead(canvas)
+    }
+
+    private fun drawRows(canvas: Canvas) {
+        val rows = (height / keyHeight).toInt() + 1
+        for (row in 0..rows) {
+            val tone = offsetTone - row
+            if (tone < lowTone || tone > highTone) continue
+            val top = row * keyHeight
+            // C 行（tone % 12 == 0）底色略深，方便数行
+            val black = isBlackKey(tone)
+            notePaint.color = when {
+                black -> adjustAlpha(surfaceVariant, 0.55f)
+                tone % 12 == 0 -> adjustAlpha(surfaceVariant, 0.35f)
+                else -> surface
+            }
+            canvas.drawRect(keyboardWidth, top, width.toFloat(), top + keyHeight, notePaint)
+        }
+    }
+
+    private fun drawGrid(canvas: Canvas) {
+        val pxPerTick = beatWidth / score.tpq
+        val startTick = (offsetX / pxPerTick).toInt()
+        val endTick = ((offsetX + width) / pxPerTick).toInt() + 1
+        val quarter = score.tpq
+        var tick = (startTick / quarter) * quarter
+        while (tick <= endTick) {
+            val x = keyboardWidth + tick * pxPerTick - offsetX
+            val isBar = (tick / quarter) % 4 == 0
+            gridPaint.color = if (isBar) outline else adjustAlpha(outline, 0.45f)
+            canvas.drawLine(x, 0f, x, height.toFloat(), if (isBar) barPaint else gridPaint)
+            tick += quarter
+        }
+    }
+
+    private fun drawNotes(canvas: Canvas) {
+        val pxPerTick = beatWidth / score.tpq
+        score.notes.forEachIndexed { index, note ->
+            val x = keyboardWidth + note.position * pxPerTick - offsetX
+            val w = note.duration * pxPerTick
+            if (x + w < keyboardWidth || x > width) return@forEachIndexed
+            val top = (offsetTone - note.tone) * keyHeight
+            if (top < -keyHeight || top > height) return@forEachIndexed
+            val rect = RectF(x + 1f, top + 2f, x + w - 1f, top + keyHeight - 2f)
+            val selected = index == selectedIndex
+            notePaint.color = if (selected) primary else primaryContainer
+            canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+            if (selected) {
+                notePaint.color = primary
+                canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+            }
+            // 歌词：假名很短，一格内放得下；太窄就省略
+            if (w > dp(14f)) {
+                textPaint.color = if (selected) Color.WHITE else onPrimaryContainer
+                textPaint.textSize = min(dp(13f), keyHeight - dp(10f))
+                val label = note.lyric.ifEmpty { "ー" }
+                val textWidth = textPaint.measureText(label)
+                canvas.drawText(label, rect.centerX() - textWidth / 2, rect.centerY() + textPaint.textSize / 3, textPaint)
+            }
+        }
+    }
+
+    /** 音频轨画成一个「音频块」：底色 + 512 点峰值波形 + 名字。 */
+    private fun drawAudioClip(canvas: Canvas) {
+        if (audioClipTicks <= 0) return
+        val pxPerTick = beatWidth / score.tpq
+        val left = keyboardWidth + 0f * pxPerTick - offsetX
+        val right = keyboardWidth + audioClipTicks * pxPerTick - offsetX
+        if (right < keyboardWidth || left > width) return
+        val top = dp(8f)
+        val bottom = top + dp(64f)
+        notePaint.color = adjustAlpha(primaryContainer, 0.9f)
+        canvas.drawRoundRect(RectF(maxOf(left, keyboardWidth), top, minOf(right, width.toFloat()), bottom), dp(6f), dp(6f), notePaint)
+
+        val peaks = audioPeaks
+        if (peaks.isNotEmpty()) {
+            pitchPaint.color = primary
+            val clipFrom = maxOf(left, keyboardWidth)
+            val clipTo = minOf(right, width.toFloat())
+            val centerY = (top + bottom) / 2
+            val half = (bottom - top) / 2 - dp(4f)
+            var x = clipFrom
+            while (x <= clipTo) {
+                val ratio = ((x - left) / (right - left)).coerceIn(0f, 1f)
+                val peak = peaks[(ratio * (peaks.size - 1)).toInt()]
+                canvas.drawLine(x, centerY - peak * half, x, centerY + peak * half, pitchPaint)
+                x += dp(2f)
+            }
+        }
+        textPaint.color = onPrimaryContainer
+        textPaint.textSize = dp(12f)
+        canvas.drawText(audioLabel, maxOf(left, keyboardWidth) + dp(6f), top + dp(16f), textPaint)
+    }
+
+    /**
+     * 画调音曲线。按 6px 采样折线：曲线本身是线性插值的，采样到 6px 已经看不出折角，
+     * 而按帧采样（10.7ms）反而会在长歌上画出几万个点。
+     */
+    private fun drawPitchCurve(canvas: Canvas) {
+        val score = this.score
+        if (score.pitchEdit.isEmpty()) return
+        val pxPerTick = beatWidth / score.tpq
+        pitchPaint.color = primary
+        pitchDotPaint.color = primary
+        score.notes.forEach { note ->
+            val left = keyboardWidth + note.position * pxPerTick - offsetX
+            val right = keyboardWidth + (note.position + note.duration) * pxPerTick - offsetX
+            if (right < keyboardWidth || left > width) return@forEach
+            var previousX = 0f
+            var previousY = 0f
+            var first = true
+            val from = maxOf(left, keyboardWidth)
+            val to = minOf(right, width.toFloat())
+            var x = from
+            while (x <= to) {
+                val tick = ((x - keyboardWidth + offsetX) / pxPerTick).roundToInt()
+                val semitone = score.semitoneAt(tick)
+                val y = (offsetTone.toFloat() - (note.tone + semitone).toFloat()) * keyHeight
+                if (!first) canvas.drawLine(previousX, previousY, x, y, pitchPaint)
+                previousX = x
+                previousY = y
+                first = false
+                x += dp(6f)
+            }
+        }
+        score.pitchEdit.forEach { point ->
+            val x = keyboardWidth + point.position * pxPerTick - offsetX
+            if (x < keyboardWidth || x > width) return@forEach
+            val note = score.noteAt(point.position)
+            val tone = ((note?.tone ?: 60) + point.semitone).toFloat()
+            val y = (offsetTone.toFloat() - tone) * keyHeight
+            canvas.drawCircle(x, y, dp(3f), pitchDotPaint)
+        }
+    }
+
+    private fun drawKeyboard(canvas: Canvas) {
+        val rows = (height / keyHeight).toInt() + 1
+        for (row in 0..rows) {
+            val tone = offsetTone - row
+            if (tone < lowTone || tone > highTone) continue
+            val top = row * keyHeight
+            val black = isBlackKey(tone)
+            notePaint.color = if (black) 0xFF202020.toInt() else Color.WHITE
+            canvas.drawRect(0f, top, keyboardWidth - dp(2f), top + keyHeight, notePaint)
+            // C4 / C5 之类的行标注一下八度，便于对音
+            if (tone % 12 == 0) {
+                textPaint.color = Color.DKGRAY
+                textPaint.textSize = dp(9f)
+                canvas.drawText("C${tone / 12 - 1}", dp(3f), top + keyHeight / 2 + dp(3f), textPaint)
+            }
+        }
+    }
+
+    private fun drawPlayhead(canvas: Canvas) {
+        if (playheadTick < 0) return
+        val pxPerTick = beatWidth / score.tpq
+        val x = keyboardWidth + playheadTick * pxPerTick - offsetX
+        if (x < keyboardWidth || x > width) return
+        playheadPaint.color = primary
+        canvas.drawLine(x, 0f, x, height.toFloat(), playheadPaint)
+    }
+
+    // ------------------------------------------------------------------
+    // 触摸
+    // ------------------------------------------------------------------
+
+    private var mode = Mode.NONE
+    private var downX = 0f
+    private var downY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var dragIndex = -1
+    private var dragOriginPosition = 0
+    private var dragOriginDuration = 0
+    private var dragOriginTone = 0
+    private var dragging = false
+    private val longPressRunnable = Runnable {
+        if (dragIndex >= 0 && !dragging) {
+            listener?.onNoteLongPress(dragIndex)
+            mode = Mode.NONE
+        }
+    }
+
+    private enum class Mode { NONE, SCROLL, MOVE, RESIZE, PITCH }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                lastX = event.x
+                lastY = event.y
+                dragging = false
+                if (pitchMode) {
+                    mode = Mode.PITCH
+                    paintPitch(event.x, event.y)
+                    return true
+                }
+                val index = hitNote(event.x, event.y)
+                dragIndex = index
+                mode = when {
+                    index < 0 -> Mode.SCROLL
+                    isNearRightEdge(index, event.x) -> Mode.RESIZE
+                    else -> Mode.MOVE
+                }
+                if (index >= 0) {
+                    selectedIndex = index
+                    listener?.onNoteSelected(index)
+                    score.notes.getOrNull(index)?.let {
+                        dragOriginPosition = it.position
+                        dragOriginDuration = it.duration
+                        dragOriginTone = it.tone
+                    }
+                    postDelayed(longPressRunnable, 500)
+                }
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastX
+                val dy = event.y - lastY
+                if (Math.abs(event.x - downX) > dp(6f) || Math.abs(event.y - downY) > dp(6f)) {
+                    dragging = true
+                    removeCallbacks(longPressRunnable)
+                }
+                when (mode) {
+                    Mode.SCROLL -> {
+                        offsetX -= dx
+                        offsetTone = (offsetTone + (dy / keyHeight).roundToInt())
+                        clampScroll()
+                        invalidate()
+                    }
+                    Mode.MOVE -> dragIndex.takeIf { it >= 0 }?.let { moveNote(it, dx, dy) }
+                    Mode.RESIZE -> dragIndex.takeIf { it >= 0 }?.let { resizeNote(it, dx) }
+                    Mode.PITCH -> paintPitch(event.x, event.y)
+                    Mode.NONE -> Unit
+                }
+                lastX = event.x
+                lastY = event.y
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                if (mode == Mode.SCROLL && !dragging) {
+                    val tick = xToTick(event.x)
+                    val tone = yToTone(event.y)
+                    if (tick >= 0 && tone in lowTone..highTone) listener?.onEmptyTap(tick, tone)
+                }
+                if (dragging && mode != Mode.SCROLL) listener?.onScoreChanged()
+                if (mode == Mode.PITCH) listener?.onScoreChanged()
+                mode = Mode.NONE
+                dragIndex = -1
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                mode = Mode.NONE
+                dragIndex = -1
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    /** 铅笔：把一个 1/16 拍的格子设成某个半音偏移（同一格重复画就覆盖）。 */
+    private fun paintPitch(x: Float, y: Float) {
+        val score = this.score
+        val step = (score.tpq / 16).coerceAtLeast(1)
+        val tick = (xToTick(x) / step) * step
+        val note = score.noteAt(tick) ?: return
+        val toneF = offsetTone - y / keyHeight
+        val semitone = ((toneF - note.tone) * 10).roundToInt() / 10.0
+        if (semitone < -12.0 || semitone > 12.0) return
+        listener?.onPitchEdited(tick, semitone.coerceIn(-12.0, 12.0))
+        invalidate()
+    }
+
+    private fun moveNote(index: Int, dx: Float, dy: Float) {
+        val note = score.notes.getOrNull(index) ?: return
+        val pxPerTick = beatWidth / score.tpq
+        val tickDelta = (dx / pxPerTick).roundToInt()
+        val toneDelta = (-dy / keyHeight).roundToInt()
+        if (tickDelta != 0) {
+            dragOriginPosition += tickDelta
+            note.position = dragOriginPosition.coerceAtLeast(0)
+            if (dragOriginPosition != note.position) dragOriginPosition = note.position
+        }
+        if (toneDelta != 0) {
+            dragOriginTone += toneDelta
+            note.tone = dragOriginTone.coerceIn(lowTone, highTone)
+            if (dragOriginTone != note.tone) dragOriginTone = note.tone
+        }
+        invalidate()
+    }
+
+    private fun resizeNote(index: Int, dx: Float) {
+        val note = score.notes.getOrNull(index) ?: return
+        val pxPerTick = beatWidth / score.tpq
+        val delta = (dx / pxPerTick).roundToInt()
+        if (delta != 0) {
+            dragOriginDuration += delta
+            note.duration = dragOriginDuration.coerceAtLeast(score.tpq / 8)
+            if (dragOriginDuration != note.duration) dragOriginDuration = note.duration
+        }
+        invalidate()
+    }
+
+    // ------------------------------------------------------------------
+    // 命中测试与坐标
+    // ------------------------------------------------------------------
+
+    private fun hitNote(x: Float, y: Float): Int {
+        val pxPerTick = beatWidth / score.tpq
+        for (index in score.notes.indices.reversed()) {
+            val note = score.notes[index]
+            val left = keyboardWidth + note.position * pxPerTick - offsetX
+            val right = left + note.duration * pxPerTick
+            val top = (offsetTone - note.tone) * keyHeight
+            if (x in left..right && y >= top && y <= top + keyHeight) return index
+        }
+        return -1
+    }
+
+    private fun isNearRightEdge(index: Int, x: Float): Boolean {
+        val note = score.notes.getOrNull(index) ?: return false
+        val pxPerTick = beatWidth / score.tpq
+        val right = keyboardWidth + (note.position + note.duration) * pxPerTick - offsetX
+        return right - x < dp(16f)
+    }
+
+    private fun xToTick(x: Float): Int {
+        val pxPerTick = beatWidth / score.tpq
+        val tick = ((x - keyboardWidth + offsetX) / pxPerTick).roundToInt()
+        return tick.coerceAtLeast(0)
+    }
+
+    private fun yToTone(y: Float): Int = (offsetTone - (y / keyHeight).toInt()).coerceIn(lowTone, highTone)
+
+    fun tickOfPlayhead(): Int = playheadTick
+
+    private fun clampScroll() {
+        offsetX = offsetX.coerceAtLeast(0f)
+        offsetTone = offsetTone.coerceIn(lowTone + 2, highTone - 2)
+    }
+
+    /** 把视口移到某个 tick 附近（播放跟进、导入后定位用）。 */
+    fun scrollToTick(tick: Int) {
+        val pxPerTick = beatWidth / score.tpq
+        offsetX = (tick * pxPerTick - (width - keyboardWidth) / 3f).coerceAtLeast(0f)
+        invalidate()
+    }
+
+    fun zoom(factor: Float) {
+        beatWidth = (beatWidth * factor).coerceIn(dp(32f), dp(320f))
+        invalidate()
+    }
+
+    private fun isBlackKey(tone: Int): Boolean = when (tone % 12) {
+        1, 3, 6, 8, 10 -> true
+        else -> false
+    }
+
+    private fun adjustAlpha(color: Int, alpha: Float): Int =
+        Color.argb((Color.alpha(color) * alpha).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+
+    private fun dp(value: Float): Float = value * resources.displayMetrics.density
+}

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 系统「文字转语音」里点 VOICEVOX 的「设置」，会跳到这里 -->
+<tts-engine xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.styisme.voicevoxport.MainActivity" />

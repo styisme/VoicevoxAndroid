@@ -1,0 +1,331 @@
+package com.styisme.voicevoxport
+
+import jp.hiroshiba.voicevoxcore.FrameAudioQuery
+import jp.hiroshiba.voicevoxcore.Score
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/**
+ * 渲染器（0.14.0 起；0.16.0 多轨混音；0.17.0 边渲染边播）。
+ *
+ * 三种用法：
+ * 1. [render]：单条歌唱轨 → 24k 单声道 WAV（按帧预算切段，避免 O(n²) 注意力爆内存）；
+ * 2. [renderProject]：整首渲染，多轨按 gain/pan 混成**立体声**（导出用）；
+ * 3. [renderSegments]：按「全轨静默点」切时间窗，一窗一窗渲染并回调，播放器第一窗就能开声。
+ *
+ * 帧预算的依据：`frameSynthesis` 的注意力是 O(n²)，36000 帧时 ORT 要 11 GB 直接失败；
+ * 4096 帧（≈43.7s）约 140 MB。
+ */
+object SongRenderer {
+
+    const val DEFAULT_MAX_FRAMES = 4096
+
+    data class Progress(val done: Int, val total: Int, val frames: Int)
+
+    /** 一窗渲染完成的通知：文件已写好，可以直接拿去播。 */
+    data class Segment(
+        val index: Int,
+        val total: Int,
+        val startTick: Int,
+        val endTick: Int,
+        val file: File,
+        val samples: Int,
+    )
+
+    // ------------------------------------------------------------------
+    // 单轨
+    // ------------------------------------------------------------------
+
+    fun render(
+        engine: VoicevoxEngine,
+        score: SongScore,
+        singerStyleId: Int,
+        teacherStyleId: Int,
+        outFile: File,
+        maxFrames: Int = DEFAULT_MAX_FRAMES,
+        onProgress: (Progress) -> Unit = {},
+        onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+    ): Int {
+        val chunks = score.chunks(maxFrames)
+        require(chunks.isNotEmpty()) { "no note to sing" }
+        outFile.parentFile?.mkdirs()
+
+        var dataBytes = 0
+        RandomAccessFile(outFile, "rw").use { raf ->
+            raf.setLength(0)
+            raf.write(header(0, false))
+            chunks.forEachIndexed { index, chunk ->
+                val engineScore: Score = chunk.score.toEngineScore()
+                val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
+                onPitch?.invoke(query, chunk)
+                val wav = engine.frameSynthesize(query, singerStyleId)
+                val range = dataRange(wav) ?: throw IllegalStateException("no data chunk in wav")
+                raf.write(wav, range.first, range.last - range.first + 1)
+                dataBytes += range.last - range.first + 1
+                onProgress(Progress(index + 1, chunks.size, dataBytes / 2))
+            }
+            raf.seek(4)
+            raf.write(intLe(36 + dataBytes))
+            raf.seek(40)
+            raf.write(intLe(dataBytes))
+        }
+        return dataBytes / 2
+    }
+
+    // ------------------------------------------------------------------
+    // 多轨：整首渲染（导出）
+    // ------------------------------------------------------------------
+
+    fun renderProject(
+        engine: VoicevoxEngine,
+        project: SongProject,
+        teacherStyleId: Int,
+        outFile: File,
+        maxFrames: Int = DEFAULT_MAX_FRAMES,
+        onProgress: (Progress) -> Unit = {},
+        onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+    ): Int {
+        val audible = project.audibleTracks()
+        require(audible.isNotEmpty()) { "all tracks are muted" }
+        require(audible.any { !it.isAudio }) { "no singing track to sing" }
+
+        val tempDir = File(outFile.parentFile, "tracks").apply { mkdirs() }
+        val sources = mutableListOf<Source>()
+        audible.forEachIndexed { index, track ->
+            val file: File
+            val samples: Int
+            if (track.isAudio) {
+                file = File(track.audioPath!!)
+                require(file.isFile) { "audio file missing: ${track.audioPath}" }
+                samples = ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
+            } else {
+                file = File(tempDir, "track-${track.id}.wav")
+                val singer = track.singerStyleId.takeIf { it > 0 }
+                    ?: audible.firstOrNull { it.singerStyleId > 0 }?.singerStyleId
+                    ?: throw IllegalStateException("no singer selected")
+                samples = render(engine, track.score, singer, teacherStyleId, file, maxFrames, onPitch = onPitch)
+            }
+            sources.add(Source(file, 0, samples, track.gainLinear(), track.pan / 100.0))
+            onProgress(Progress(index + 1, audible.size + 1, sources.sumOf { it.samples }))
+        }
+
+        val length = sources.maxOfOrNull { it.samples } ?: 0
+        mix(sources, length, outFile)
+        sources.forEach { it.close() }
+        onProgress(Progress(audible.size + 1, audible.size + 1, length))
+        return length
+    }
+
+    // ------------------------------------------------------------------
+    // 多轨：按时间窗边渲染边播
+    // ------------------------------------------------------------------
+
+    /**
+     * 按 [SongProject.windows] 切窗口，一窗一窗渲染 + 混音，每写完一窗就回调 [onSegment]。
+     * 回调在工作线程里（Activity 自己 post 到 UI 线程）。
+     *
+     * @param isCancelled 每窗开始前检查一次，用户点「停止」就中断。
+     * @return 总采样数（每声道）
+     */
+    fun renderSegments(
+        engine: VoicevoxEngine,
+        project: SongProject,
+        teacherStyleId: Int,
+        windowFrames: Int,
+        outDir: File,
+        isCancelled: () -> Boolean = { false },
+        onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
+        onSegment: (Segment) -> Unit,
+    ): Int {
+        val audible = project.audibleTracks()
+        require(audible.any { !it.isAudio }) { "no singing track to sing" }
+        val windows = project.windows(windowFrames)
+        require(windows.isNotEmpty()) { "empty song" }
+        outDir.mkdirs()
+
+        var totalSamples = 0
+        windows.forEachIndexed { index, window ->
+            if (isCancelled()) return totalSamples
+            val sources = mutableListOf<Source>()
+
+            audible.forEach { track ->
+                if (track.isAudio) {
+                    val file = File(track.audioPath!!)
+                    if (!file.isFile) return@forEach
+                    val fileSamples = ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
+                    val offset = Math.round(secondsOf(window.start, project) * 24000.0).toInt()
+                    if (offset >= fileSamples) return@forEach
+                    val count = minOf(fileSamples - offset, project.framesBetween(window.start, window.end) * 256)
+                    if (count <= 0) return@forEach
+                    sources.add(Source(file, offset, count, track.gainLinear(), track.pan / 100.0))
+                } else {
+                    val slice = track.score.windowSlice(window.start, window.end)
+                    if (slice.notes.isEmpty()) return@forEach
+                    val singer = track.singerStyleId.takeIf { it > 0 }
+                        ?: audible.firstOrNull { it.singerStyleId > 0 }?.singerStyleId
+                        ?: return@forEach
+                    val file = File(outDir, "seg-${index}-${track.id}.wav")
+                    val samples = render(engine, slice, singer, teacherStyleId, file, windowFrames, onPitch = onPitch)
+                    sources.add(Source(file, 0, samples, track.gainLinear(), track.pan / 100.0))
+                }
+            }
+
+            // 整窗没有发声时也写一个最短文件，避免 MediaPlayer 拿到 0 长度而报错
+            val length = (sources.maxOfOrNull { it.samples } ?: 0).coerceAtLeast(1)
+            val out = File(outDir, "seg-$index.wav")
+            mix(sources, length, out)
+            sources.forEach { it.close() }
+            totalSamples += length
+            onSegment(Segment(index, windows.size, window.start, window.end, out, length))
+        }
+        return totalSamples
+    }
+
+    private fun secondsOf(tick: Int, project: SongProject): Double =
+        tick * (60.0 / project.tempo / project.tpq)
+
+    // ------------------------------------------------------------------
+    // 混音
+    // ------------------------------------------------------------------
+
+    private class Source(
+        val file: File,
+        val offset: Int,
+        val samples: Int,
+        val gain: Double,
+        pan: Double,
+    ) {
+        val raf = RandomAccessFile(file, "r")
+        val leftGain: Double = if (pan <= 0.0) 1.0 else 1.0 - pan
+        val rightGain: Double = if (pan >= 0.0) 1.0 else 1.0 + pan
+
+        fun close() = runCatching { raf.close() }
+    }
+
+    /** 读每条源（从 [Source.offset] 起），按 gain/pan 叠加成 24k 立体声。 */
+    private fun mix(sources: List<Source>, length: Int, outFile: File) {
+        outFile.parentFile?.mkdirs()
+        val block = 4096
+        val left = FloatArray(block)
+        val right = FloatArray(block)
+        val buffer = ByteArray(block * 2)
+
+        RandomAccessFile(outFile, "rw").use { raf ->
+            raf.setLength(0)
+            raf.write(header(length * 4, true))
+
+            var position = 0
+            while (position < length) {
+                val count = minOf(block, length - position)
+                left.fill(0f, 0, count)
+                right.fill(0f, 0, count)
+                sources.forEach { source ->
+                    if (position >= source.samples) return@forEach
+                    val available = minOf(count, source.samples - position)
+                    source.raf.seek(44L + (source.offset + position) * 2L)
+                    val read = source.raf.read(buffer, 0, available * 2)
+                    if (read <= 0) return@forEach
+                    var i = 0
+                    var sampleIndex = 0
+                    while (i + 1 < read && sampleIndex < available) {
+                        val value = (((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)) / 32768.0f) * source.gain
+                        left[sampleIndex] += (value * source.leftGain).toFloat()
+                        right[sampleIndex] += (value * source.rightGain).toFloat()
+                        i += 2
+                        sampleIndex++
+                    }
+                }
+                for (i in 0 until count) {
+                    writeSample(raf, left[i])
+                    writeSample(raf, right[i])
+                }
+                position += count
+            }
+            raf.seek(4)
+            raf.write(intLe(36 + length * 4))
+            raf.seek(40)
+            raf.write(intLe(length * 4))
+        }
+    }
+
+    private fun writeSample(raf: RandomAccessFile, value: Float) {
+        val sample = (value.coerceIn(-1f, 1f) * 32767f).toInt()
+        raf.write(sample and 0xFF)
+        raf.write((sample shr 8) and 0xFF)
+    }
+
+    /** 把调音曲线应用到某一帧：f0 是 Hz，升 n 个半音就乘 `2^(n/12)`。 */
+    fun applyPitch(query: FrameAudioQuery, engineScore: Score, chunk: SongChunk) {
+        if (chunk.score.pitchEdit.isEmpty()) return
+        val headFrames = engineScore.notes.takeWhile { it.key == null }.sumOf { it.frameLength }
+        val secondsPerTick = chunk.score.secondsOf(1)
+        val f0 = query.f0
+        for (i in f0.indices) {
+            if (f0[i] <= 0f) continue
+            val framesAfterHead = i - headFrames
+            if (framesAfterHead < 0) continue
+            val seconds = framesAfterHead * SongScore.SECONDS_PER_FRAME
+            val tick = (seconds / secondsPerTick).roundToInt()
+            val semitone = chunk.score.semitoneAt(tick)
+            if (semitone == 0.0) continue
+            f0[i] = (f0[i] * 2.0.pow(semitone / 12.0)).toFloat()
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // WAV 头 / data 段
+    // ------------------------------------------------------------------
+
+    private fun dataRange(wav: ByteArray): IntRange? {
+        var pos = 12
+        while (pos + 8 <= wav.size) {
+            val id = String(wav, pos, 4, Charsets.US_ASCII)
+            val size = readIntLe(wav, pos + 4)
+            if (id == "data") {
+                val start = pos + 8
+                val end = (start + size).coerceAtMost(wav.size)
+                return start until end
+            }
+            pos += 8 + size + (size and 1)
+        }
+        return null
+    }
+
+    private fun header(dataBytes: Int, stereo: Boolean): ByteArray {
+        val channels = if (stereo) 2 else 1
+        val out = ByteArray(44)
+        putAscii(out, 0, "RIFF"); putInt(out, 4, 36 + dataBytes)
+        putAscii(out, 8, "WAVE"); putAscii(out, 12, "fmt "); putInt(out, 16, 16)
+        putShort(out, 20, 1); putShort(out, 22, channels)
+        putInt(out, 24, 24000); putInt(out, 28, 24000 * 2 * channels)
+        putShort(out, 32, 2 * channels); putShort(out, 34, 16)
+        putAscii(out, 36, "data"); putInt(out, 40, dataBytes)
+        return out
+    }
+
+    private fun putAscii(target: ByteArray, offset: Int, text: String) {
+        text.toByteArray(Charsets.US_ASCII).copyInto(target, offset)
+    }
+
+    private fun putInt(target: ByteArray, offset: Int, value: Int) {
+        target[offset] = (value and 0xFF).toByte()
+        target[offset + 1] = ((value shr 8) and 0xFF).toByte()
+        target[offset + 2] = ((value shr 16) and 0xFF).toByte()
+        target[offset + 3] = ((value shr 24) and 0xFF).toByte()
+    }
+
+    private fun putShort(target: ByteArray, offset: Int, value: Int) {
+        target[offset] = (value and 0xFF).toByte()
+        target[offset + 1] = ((value shr 8) and 0xFF).toByte()
+    }
+
+    private fun intLe(value: Int): ByteArray = ByteArray(4).also { putInt(it, 0, value) }
+
+    private fun readIntLe(source: ByteArray, offset: Int): Int =
+        (source[offset].toInt() and 0xFF) or
+            ((source[offset + 1].toInt() and 0xFF) shl 8) or
+            ((source[offset + 2].toInt() and 0xFF) shl 16) or
+            ((source[offset + 3].toInt() and 0xFF) shl 24)
+}
