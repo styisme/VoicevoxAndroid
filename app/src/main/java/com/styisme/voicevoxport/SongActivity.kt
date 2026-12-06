@@ -71,7 +71,42 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     private lateinit var btnPlay: MaterialButton
     private lateinit var btnStop: MaterialButton
     private lateinit var btnPitch: MaterialButton
+    private lateinit var btnVolume: MaterialButton
+    private lateinit var btnLoop: MaterialButton
+    private lateinit var btnSnap: MaterialButton
+    private lateinit var btnUndo: MaterialButton
+    private lateinit var btnRedo: MaterialButton
+    private lateinit var btnToolSelect: MaterialButton
+    private lateinit var btnToolBox: MaterialButton
+    private lateinit var btnToolPen: MaterialButton
+    private lateinit var btnToolErase: MaterialButton
     private lateinit var trackBar: LinearLayout
+
+    // ------------------------------------------------------------------
+    // 撤销 / 重做（0.26.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 一次撤销步对应「一整个手势」：按下音符时拍快照，抬手（onScoreChanged）才真正入栈。
+     * 这样拖动、画曲线都只算一步，不会出现「撤销一次只退一个像素」。
+     */
+    private data class TrackSnapshot(
+        val notes: List<SongNote>,
+        val pitch: List<PitchPoint>,
+        val volume: List<VolumePoint>,
+    )
+
+    private val undoStack = ArrayDeque<List<TrackSnapshot>>()
+    private val redoStack = ArrayDeque<List<TrackSnapshot>>()
+    private var pendingSnapshot: List<TrackSnapshot>? = null
+
+    /** 剪贴板：相对第一个音符起点的副本，粘贴时整体平移到目标位置。 */
+    private var clipboard: List<SongNote> = emptyList()
+
+    /** 循环区间（tick，左闭右开）；-1 表示没有。 */
+    private var loopStart = -1
+    private var loopEnd = -1
+    private var loopEnabled = false
 
     /** 当前轨是音频轨时卷帘要的占位谱（只有速度/分辨率有用）。 */
     private val emptyScore = SongScore()
@@ -156,6 +191,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         btnPlay = binding.btnPlay
         btnStop = binding.btnStop
         btnPitch = binding.btnPitch
+        btnVolume = binding.btnVolume
+        btnLoop = binding.btnLoop
+        btnSnap = binding.btnSnap
+        btnUndo = binding.btnUndo
+        btnRedo = binding.btnRedo
+        btnToolSelect = binding.btnToolSelect
+        btnToolBox = binding.btnToolBox
+        btnToolPen = binding.btnToolPen
+        btnToolErase = binding.btnToolErase
         trackBar = binding.trackBar
 
         setSupportActionBar(binding.toolbar)
@@ -185,11 +229,40 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
         btnPlay.setOnClickListener { playSong() }
         btnStop.setOnClickListener { stopPlayback() }
-        btnPitch.setOnClickListener {
-            roll.pitchMode = !roll.pitchMode
-            btnPitch.text = getString(if (roll.pitchMode) R.string.song_pitch_on else R.string.song_pitch)
-            if (roll.pitchMode) status.setText(R.string.song_pitch_hint) else updateStatus()
+        roll.snapDiv = UiPrefs.rollSnap(this)
+        btnToolSelect.setOnClickListener { setTool(PianoRollView.Tool.SELECT) }
+        btnToolBox.setOnClickListener { setTool(PianoRollView.Tool.BOX) }
+        btnToolPen.setOnClickListener { setTool(PianoRollView.Tool.PEN) }
+        btnToolErase.setOnClickListener { setTool(PianoRollView.Tool.ERASE) }
+        btnPitch.setOnClickListener { setTool(PianoRollView.Tool.PITCH) }
+        btnVolume.setOnClickListener { setTool(PianoRollView.Tool.VOLUME) }
+        btnSnap.setOnClickListener { cycleSnap() }
+        btnUndo.setOnClickListener { undo() }
+        btnRedo.setOnClickListener { redo() }
+        btnLoop.setOnClickListener {
+            loopEnabled = !loopEnabled
+            btnLoop.isChecked = loopEnabled
+            if (loopEnabled) {
+                val range = selectionRange() ?: wholeRange()
+                if (range == null) {
+                    loopEnabled = false
+                    btnLoop.isChecked = false
+                    Toast.makeText(this, R.string.song_empty, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                loopStart = range.first
+                loopEnd = range.second
+                status.text = getString(
+                    R.string.song_loop_hint,
+                    timeLabel(loopStart),
+                    timeLabel(loopEnd),
+                )
+            } else {
+                status.setText(R.string.song_loop_off)
+            }
         }
+        syncToolButtons()
+        syncSnapLabel()
         binding.btnZoomIn.setOnClickListener { roll.zoom(1.25f) }
         binding.btnZoomOut.setOnClickListener { roll.zoom(0.8f) }
         binding.btnAddTrack.setOnClickListener { addSongTrack() }
@@ -310,6 +383,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     /** 切换当前轨：歌唱轨给卷帘音符，音频轨给卷帘波形块。 */
     private fun refreshRoll() {
         val track = project.active
+        roll.selectNotes(emptyList())
+        roll.renderWaves = emptyList()
         if (track == null) {
             roll.score = emptyScore
             roll.audioClipTicks = 0
@@ -318,19 +393,23 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         if (track.isAudio) {
             val placeholder = SongScore(tempo = project.tempo, tpq = project.tpq)
             roll.score = placeholder
-            roll.selectedIndex = -1
             roll.audioClipTicks = SongTrack.secondsToTicks(track.audioSeconds, project.tempo, project.tpq)
             roll.audioPeaks = track.peaks
             roll.audioLabel = track.name
             btnPitch.isEnabled = false
+            btnVolume.isEnabled = false
+            if (roll.tool != PianoRollView.Tool.SELECT) {
+                roll.tool = PianoRollView.Tool.SELECT
+                syncToolButtons()
+            }
             singerInput.setText(getString(R.string.song_audio_track), false)
             singerInput.isEnabled = false
         } else {
             roll.score = track.score
             roll.audioClipTicks = 0
             roll.audioPeaks = FloatArray(0)
-            roll.selectedIndex = -1
             btnPitch.isEnabled = true
+            btnVolume.isEnabled = true
             singerInput.isEnabled = true
             singers.firstOrNull { it.styleId == track.singerStyleId }?.let {
                 singerInput.setText(it.label, false)
@@ -462,17 +541,348 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     // ------------------------------------------------------------------
+    // 工具 / 吸附 / 撤销
+    // ------------------------------------------------------------------
+
+    private fun setTool(tool: PianoRollView.Tool) {
+        if (project.active?.isAudio == true) {
+            Toast.makeText(this, R.string.song_audio_track, Toast.LENGTH_SHORT).show()
+            return
+        }
+        roll.tool = tool
+        syncToolButtons()
+        when (tool) {
+            PianoRollView.Tool.PITCH -> status.setText(R.string.song_pitch_hint)
+            PianoRollView.Tool.VOLUME -> status.setText(R.string.song_volume_hint)
+            PianoRollView.Tool.SELECT -> status.setText(R.string.song_tool_hint)
+            else -> updateStatus()
+        }
+    }
+
+    private fun syncToolButtons() {
+        val tool = roll.tool
+        btnToolSelect.isChecked = tool == PianoRollView.Tool.SELECT
+        btnToolBox.isChecked = tool == PianoRollView.Tool.BOX
+        btnToolPen.isChecked = tool == PianoRollView.Tool.PEN
+        btnToolErase.isChecked = tool == PianoRollView.Tool.ERASE
+        btnPitch.isChecked = tool == PianoRollView.Tool.PITCH
+        btnVolume.isChecked = tool == PianoRollView.Tool.VOLUME
+    }
+
+    /** 吸附网格循环：1/8 → 1/16 → 1/4 → 关。 */
+    private fun cycleSnap() {
+        val next = when (roll.snapDiv) {
+            8 -> 16
+            16 -> 4
+            4 -> 0
+            else -> 8
+        }
+        roll.snapDiv = next
+        UiPrefs.setRollSnap(this, next)
+        syncSnapLabel()
+    }
+
+    private fun syncSnapLabel() {
+        val value = roll.snapDiv
+        btnSnap.text = if (value <= 0) {
+            getString(R.string.song_snap, getString(R.string.song_snap_off))
+        } else {
+            getString(R.string.song_snap, "1/$value")
+        }
+    }
+
+    private fun snapshotTracks(): List<TrackSnapshot> = project.tracks.map { track ->
+        TrackSnapshot(
+            notes = track.score.notes.map { it.copy() },
+            pitch = track.score.pitchEdit.map { it.copy() },
+            volume = track.score.volumeEdit.map { it.copy() },
+        )
+    }
+
+    private fun restoreTracks(snapshot: List<TrackSnapshot>) {
+        project.tracks.forEachIndexed { index, track ->
+            val snap = snapshot.getOrNull(index) ?: return@forEachIndexed
+            track.score.notes.clear()
+            track.score.notes.addAll(snap.notes.map { it.copy() })
+            track.score.pitchEdit.clear()
+            track.score.pitchEdit.addAll(snap.pitch.map { it.copy() })
+            track.score.volumeEdit.clear()
+            track.score.volumeEdit.addAll(snap.volume.map { it.copy() })
+        }
+        roll.selectNotes(emptyList())
+        roll.invalidate()
+        updateStatus()
+        scheduleAutosave()
+    }
+
+    /** 立刻记一步（对话框类改动没有「手势」，直接入栈）。 */
+    private fun pushUndo() {
+        undoStack.addLast(snapshotTracks())
+        if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+        redoStack.clear()
+    }
+
+    /** 手势结束：把按下时拍的快照真正入栈。 */
+    private fun commitPendingEdit() {
+        val snapshot = pendingSnapshot ?: return
+        pendingSnapshot = null
+        undoStack.addLast(snapshot)
+        if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+        redoStack.clear()
+    }
+
+    private fun undo() {
+        if (undoStack.isEmpty()) {
+            Toast.makeText(this, R.string.song_undo_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pendingSnapshot = null
+        redoStack.addLast(snapshotTracks())
+        restoreTracks(undoStack.removeLast())
+        status.setText(R.string.song_undo)
+    }
+
+    private fun redo() {
+        if (redoStack.isEmpty()) {
+            Toast.makeText(this, R.string.song_redo_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pendingSnapshot = null
+        undoStack.addLast(snapshotTracks())
+        restoreTracks(redoStack.removeLast())
+        status.setText(R.string.song_redo)
+    }
+
+    // ------------------------------------------------------------------
+    // 多选批量操作
+    // ------------------------------------------------------------------
+
+    private fun selectedNotes(): List<SongNote> =
+        roll.selectedNoteIndices().mapNotNull { score.notes.getOrNull(it) }
+
+    /** 选中音符的 [起点, 终点) ；没选返回 null。 */
+    private fun selectionRange(): Pair<Int, Int>? {
+        val notes = selectedNotes()
+        if (notes.isEmpty()) return null
+        return notes.minOf { it.position } to notes.maxOf { it.position + it.duration }
+    }
+
+    private fun wholeRange(): Pair<Int, Int>? {
+        if (score.notes.isEmpty()) return null
+        return score.notes.minOf { it.position } to score.endTick
+    }
+
+    private fun copySelection() {
+        val picked = selectedNotes()
+        if (picked.isEmpty()) {
+            Toast.makeText(this, R.string.song_need_selection, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sorted = picked.sortedBy { it.position }
+        val base = sorted.first().position
+        clipboard = sorted.map { it.copy(position = it.position - base) }
+        Toast.makeText(this, getString(R.string.song_copied, clipboard.size), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun pasteClipboard() {
+        if (project.active?.isAudio == true) return
+        if (clipboard.isEmpty()) {
+            Toast.makeText(this, R.string.song_clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 粘贴到播放头；没有播放头就贴到视口左侧，再按网格对齐
+        val anchor = when {
+            roll.tickOfPlayhead() >= 0 -> roll.tickOfPlayhead()
+            else -> roll.tickAtLeftEdge()
+        }
+        val snapped = roll.snapTick(anchor)
+        pushUndo()
+        val pasted = clipboard.map { it.copy(position = it.position + snapped) }
+        score.notes.addAll(pasted)
+        score.notes.sortBy { it.position }
+        val indices = score.notes.indices.filter { i -> pasted.any { it === score.notes[i] } }
+        roll.selectNotes(indices)
+        roll.invalidate()
+        updateStatus()
+        scheduleAutosave()
+        Toast.makeText(this, getString(R.string.song_pasted, pasted.size), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun deleteSelection() {
+        val indices = roll.selectedNoteIndices().sortedDescending()
+        if (indices.isEmpty()) {
+            Toast.makeText(this, R.string.song_need_selection, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pushUndo()
+        indices.forEach { score.notes.removeAt(it) }
+        roll.selectNotes(emptyList())
+        roll.invalidate()
+        updateStatus()
+        scheduleAutosave()
+    }
+
+    private fun transposeSelection() {
+        if (project.active?.isAudio == true) return
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.song_transpose_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
+            setText("1")
+        }
+        container.addView(input)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.song_transpose)
+            .setView(container)
+            .setPositiveButton(R.string.song_save) { _, _ ->
+                val shift = input.text.toString().toIntOrNull() ?: 0
+                val targets = selectedNotes().ifEmpty { score.notes }
+                if (shift == 0 || targets.isEmpty()) return@setPositiveButton
+                pushUndo()
+                targets.forEach { it.tone = (it.tone + shift).coerceIn(24, 108) }
+                roll.invalidate()
+                updateStatus()
+                scheduleAutosave()
+                Toast.makeText(
+                    this,
+                    getString(R.string.song_transposed, targets.size, shift),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 颤音：给选中音符（没选就整轨）加统一的深度/速率/延迟；深度 0 = 清除。 */
+    private fun applyVibrato() {
+        if (project.active?.isAudio == true) return
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val sample = selectedNotes().firstOrNull() ?: score.notes.firstOrNull()
+        val depth = EditText(this).apply {
+            hint = getString(R.string.song_vibrato_depth)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(String.format(Locale.US, "%.2f", sample?.vibratoDepth ?: 0.35))
+        }
+        val rate = EditText(this).apply {
+            hint = getString(R.string.song_vibrato_rate)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(String.format(Locale.US, "%.1f", sample?.vibratoRate ?: 5.5))
+        }
+        val delay = EditText(this).apply {
+            hint = getString(R.string.song_vibrato_delay)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(String.format(Locale.US, "%.2f", sample?.vibratoDelay ?: 0.2))
+        }
+        container.addView(depth)
+        container.addView(rate)
+        container.addView(delay)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.song_vibrato)
+            .setView(container)
+            .setPositiveButton(R.string.song_save) { _, _ ->
+                val targets = selectedNotes().ifEmpty { score.notes }
+                if (targets.isEmpty()) return@setPositiveButton
+                val d = depth.text.toString().toDoubleOrNull()?.coerceIn(0.0, 2.0) ?: 0.35
+                val r = rate.text.toString().toDoubleOrNull()?.coerceIn(1.0, 12.0) ?: 5.5
+                val w = delay.text.toString().toDoubleOrNull()?.coerceIn(0.0, 0.9) ?: 0.2
+                pushUndo()
+                targets.forEach {
+                    it.vibratoDepth = d
+                    it.vibratoRate = r
+                    it.vibratoDelay = w
+                }
+                roll.invalidate()
+                scheduleAutosave()
+                Toast.makeText(
+                    this,
+                    getString(R.string.song_vibrato_applied, targets.size),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNeutralButton(R.string.song_vibrato_clear) { _, _ ->
+                val targets = selectedNotes().ifEmpty { score.notes }
+                if (targets.isEmpty()) return@setNeutralButton
+                pushUndo()
+                targets.forEach { it.vibratoDepth = 0.0 }
+                roll.invalidate()
+                scheduleAutosave()
+                Toast.makeText(
+                    this,
+                    getString(R.string.song_vibrato_cleared, targets.size),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ------------------------------------------------------------------
     // 卷帘回调
     // ------------------------------------------------------------------
 
     override fun onEmptyTap(tick: Int, tone: Int) {
         if (project.active?.isAudio == true) return
-        val quarter = score.tpq
-        val position = (tick / (quarter / 4)) * (quarter / 4)
-        score.notes.add(SongNote(position, quarter / 2, tone, lastLyric))
+        pushUndo()
+        val duration = roll.defaultDuration().coerceAtLeast(1)
+        val note = SongNote(tick, duration, tone, lastLyric)
+        score.notes.add(note)
+        score.notes.sortBy { it.position }
         roll.score = score
-        roll.selectedIndex = score.notes.size - 1
+        // 按对象身份找下标：同位置同音高的音符可能不止一个
+        roll.selectNotes(listOfNotNull(score.notes.indexOfFirst { it === note }.takeIf { it >= 0 }))
+        roll.invalidate()
         updateStatus()
+        scheduleAutosave()
+    }
+
+    override fun onEditBegin() {
+        // 每次都重新拍：上一次只是点选没拖动时留下的快照不能带到下一次手势里
+        pendingSnapshot = snapshotTracks()
+    }
+
+    override fun onNoteDoubleTap(index: Int) {
+        val note = score.notes.getOrNull(index) ?: return
+        editNote(index, note)
+    }
+
+    override fun onNotesErased(indices: List<Int>) {
+        if (project.active?.isAudio == true) return
+        pendingSnapshot?.let { snapshot ->
+            // 一次按下-划过-抬手的连续擦除合并成一步
+            undoStack.addLast(snapshot)
+            if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+            redoStack.clear()
+            pendingSnapshot = null
+        }
+        indices.sortedDescending().forEach { if (it in score.notes.indices) score.notes.removeAt(it) }
+        roll.selectNotes(emptyList())
+        roll.invalidate()
+        updateStatus()
+        scheduleAutosave()
+    }
+
+    override fun onSelectionChanged(count: Int) {
+        updateStatus()
+    }
+
+    override fun onVolumeEdited(tick: Int, gain: Double) {
+        if (project.active?.isAudio == true) return
+        val step = (score.tpq / 16).coerceAtLeast(1)
+        val bucket = (tick / step) * step
+        score.volumeEdit.removeAll { it.position == bucket }
+        score.volumeEdit.add(VolumePoint(bucket, gain))
+        if (score.volumeEdit.size > 20000) {
+            score.volumeEdit.sortBy { it.position }
+            score.volumeEdit.removeAt(0)
+        }
+        score.volumeEdit.sortBy { it.position }
+        roll.invalidate()
         scheduleAutosave()
     }
 
@@ -505,7 +915,14 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     override fun onScoreChanged() {
         if (project.active?.isAudio == true) return
+        commitPendingEdit()
+        // 排序会打乱下标，先按对象身份记住选中了哪些，再按新下标选回去
+        val picked = roll.selectedNoteIndices().mapNotNull { score.notes.getOrNull(it) }
         score.notes.sortBy { it.position }
+        val indices = picked.mapNotNull { note ->
+            score.notes.indexOfFirst { it === note }.takeIf { it >= 0 }
+        }
+        roll.selectNotes(indices)
         roll.invalidate()
         updateStatus()
         scheduleAutosave()
@@ -524,6 +941,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         val notes = active.score.notes
         val selected = roll.selectedIndex.takeIf { it in notes.indices }
         val targets = if (selected != null) listOf(selected) else notes.indices.toList()
+        if (targets.isNotEmpty()) pushUndo()
         var added = 0
         targets.sortedDescending().forEach { index ->
             val pieces = LyricSplit.explode(notes[index])
@@ -588,9 +1006,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     return@setPositiveButton
                 }
                 if (pieces.size <= 1) {
+                    pushUndo()
                     score.notes[index] = pieces[0]
                     roll.selectedIndex = index
                 } else {
+                    pushUndo()
                     // 往后长出来的音占掉后面的位置，所以整段替换而不是只改一个
                     score.notes.removeAt(index)
                     score.notes.addAll(index, pieces)
@@ -607,6 +1027,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 scheduleAutosave()
             }
             .setNeutralButton(R.string.song_delete) { _, _ ->
+                pushUndo()
                 score.notes.removeAt(index)
                 roll.selectedIndex = -1
                 roll.invalidate()
@@ -643,8 +1064,20 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 .forEach { it.singerStyleId = preferred.styleId }
         }
         stopPlayback()
-        // 落在音符中间就退回音头：窗口切片只留完整音符，从音符中间切会把第一个字丢掉
-        val startTick = if (fromStart) 0 else project.playbackStartAt(roll.tickAtLeftEdge())
+        roll.renderWaves = emptyList()
+        // 循环开启时以「选中音符的区间」为准（没选就整首），起播点仍然是区间里的音头
+        val loopRange = if (loopEnabled) selectionRange() ?: wholeRange() else null
+        if (loopRange != null) {
+            loopStart = loopRange.first
+            loopEnd = loopRange.second
+        }
+        val startTick = when {
+            loopRange != null -> project.playbackStartAt(loopStart)
+            fromStart -> 0
+            // 落在音符中间就退回音头：窗口切片只留完整音符，从音符中间切会把第一个字丢掉
+            else -> project.playbackStartAt(roll.tickAtLeftEdge())
+        }
+        val endTick = if (loopRange != null) loopEnd else -1
         renderCache.resetStats()
         val token = ++renderToken
         progress.visibility = View.VISIBLE
@@ -669,10 +1102,28 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     windowFrames = SongRenderer.DEFAULT_MAX_FRAMES,
                     outDir = outDir,
                     isCancelled = { token != renderToken },
-                    onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                    onPitch = { query, chunk ->
+                        // 0.26.0：音高曲线 + 颤音 + 力度曲线一起作用到这一帧
+                        SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk)
+                        SongRenderer.applyVolume(query, chunk.score.toEngineScore(), chunk)
+                    },
                     cache = renderCache,
                     startTick = startTick,
-                    onSegment = { segment -> ui.post { if (token == renderToken) onSegmentReady(segment) } },
+                    endTick = endTick,
+                    onSegment = { segment ->
+                        // 峰值在渲染线程算好再回 UI，边播边把波形贴到卷帘底部
+                        val peaks = SongRenderer.peaks(segment.file)
+                        ui.post {
+                            if (token == renderToken) {
+                                roll.renderWaves = roll.renderWaves + PianoRollView.WaveChunk(
+                                    segment.startTick,
+                                    segment.endTick,
+                                    peaks,
+                                )
+                                onSegmentReady(segment)
+                            }
+                        }
+                    },
                 )
             }
             ui.post {
@@ -725,7 +1176,12 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 if (ready != null) {
                     playSegment(ready)
                 } else if (next >= totalSegments) {
-                    finishPlayback()
+                    // 循环：段文件都还在缓存里，直接从第一段重播，不再合成一遍
+                    if (loopEnabled && readySegments[0] != null) {
+                        replayLoop()
+                    } else {
+                        finishPlayback()
+                    }
                 } else {
                     status.setText(R.string.song_waiting_segment)
                 }
@@ -735,6 +1191,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             status.text = getString(R.string.song_failed, error.message ?: "?")
             finishPlayback()
         }
+    }
+
+    /** 循环重播：所有段都已渲染好，直接把播放头拉回第一段再来一遍。 */
+    private fun replayLoop() {
+        val first = readySegments[0] ?: return finishPlayback()
+        player = null
+        playingIndex = -1
+        roll.playheadTick = first.startTick
+        playSegment(first)
     }
 
     private fun startPlayheadTicker(baseTick: Int) {
@@ -1003,6 +1468,12 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         )
         menu.add(0, M_PLAY_START, 14, R.string.song_play_from_start)
         menu.add(0, M_AUTO_SPLIT, 15, R.string.song_auto_split)
+        menu.add(0, M_COPY, 16, R.string.song_copy)
+        menu.add(0, M_PASTE, 17, R.string.song_paste)
+        menu.add(0, M_DELETE_SELECTION, 18, R.string.song_delete_selection)
+        menu.add(0, M_TRANSPOSE, 19, R.string.song_transpose)
+        menu.add(0, M_VIBRATO, 20, R.string.song_vibrato)
+        menu.add(0, M_CLEAR_VOLUME, 21, R.string.song_volume_clear)
         return true
     }
 
@@ -1039,6 +1510,34 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             autoSplit()
             true
         }
+        M_COPY -> {
+            copySelection()
+            true
+        }
+        M_PASTE -> {
+            pasteClipboard()
+            true
+        }
+        M_DELETE_SELECTION -> {
+            deleteSelection()
+            true
+        }
+        M_TRANSPOSE -> {
+            transposeSelection()
+            true
+        }
+        M_VIBRATO -> {
+            applyVibrato()
+            true
+        }
+        M_CLEAR_VOLUME -> {
+            pushUndo()
+            project.tracks.forEach { it.score.volumeEdit.clear() }
+            roll.invalidate()
+            status.setText(R.string.song_volume_cleared)
+            scheduleAutosave()
+            true
+        }
         M_FOLLOW -> {
             val next = !roll.followPlayhead
             roll.followPlayhead = next
@@ -1053,19 +1552,24 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             true
         }
         M_CLEAR_PITCH -> {
+            pushUndo()
             project.tracks.forEach { it.score.pitchEdit.clear() }
             roll.invalidate()
             status.setText(R.string.song_pitch_cleared)
+            scheduleAutosave()
             true
         }
         M_CLEAR -> {
             replaceProject(SongProject(title = "Song", tempo = project.tempo, tpq = project.tpq).apply {
                 addTrack(SongTrack(name = "Track 1", score = SongScore(tempo = this.tempo, tpq = this.tpq)))
             })
-            if (roll.pitchMode) {
-                roll.pitchMode = false
-                btnPitch.text = getString(R.string.song_pitch)
-            }
+            roll.tool = PianoRollView.Tool.SELECT
+            syncToolButtons()
+            loopEnabled = false
+            btnLoop.isChecked = false
+            undoStack.clear()
+            redoStack.clear()
+            pendingSnapshot = null
             true
         }
         else -> super.onOptionsItemSelected(item)
@@ -1092,6 +1596,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         if (track.isAudio) {
             status.text = getString(R.string.song_audio_state, track.audioSeconds)
+        } else if (roll.selectedCount > 0) {
+            status.text = getString(R.string.song_selected_state, score.notes.size, roll.selectedCount)
         } else {
             status.text = getString(
                 R.string.song_state,
@@ -1157,6 +1663,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_FOLLOW = 9315
         private const val M_PLAY_START = 9316
         private const val M_AUTO_SPLIT = 9317
+        private const val M_COPY = 9318
+        private const val M_PASTE = 9319
+        private const val M_DELETE_SELECTION = 9320
+        private const val M_TRANSPOSE = 9321
+        private const val M_VIBRATO = 9322
+        private const val M_CLEAR_VOLUME = 9323
+
+        /** 撤销栈上限：一首 900 音符的轨，一份快照约 60KB，60 步 ≈ 4MB，可控。 */
+        private const val UNDO_LIMIT = 60
 
         /** UST 的 Length 是 480/拍，导入时固定用这个分辨率，音符位置才能原样搬。 */
         private const val UST_TPQ = 480

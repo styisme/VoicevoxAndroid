@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.25.0）
+# VOICEVOX Mobile（Android 移植版 / 0.26.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,21 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s. 0.26.0：編集の手触りを埋める（取り消し / 複数選択 / スナップ / 強弱 / ビブラート / ループ）
+
+新しい合成機能ではなく、スマホで一曲を調声するときに実際に詰まる部分を埋めた版です。
+
+- **取り消し / やり直し**：`SongActivity` に 2 本のスナップショットスタック（`TrackSnapshot` = 音符 + ピッチカーブ + 音量カーブ）、上限 60。要点は「1 ジェスチャ = 1 ステップ」で、`PianoRollView` がドラッグやカーブ描画の開始時に `onEditBegin()` を呼び、指を離した `onScoreChanged` で初めて積みます。ダイアログ経由の変更（歌詞・分割・移調・ビブラート）は `pushUndo()` を直接呼びます。
+- **複数選択**：`selected` を `LinkedHashSet` に変更。選択済みの音符をタップするとグループ維持、矩形選択は tick 区間の重なり × 音高行で判定、グループドラッグは増分を共有しつつグループの min/max で制限するので、音域の端に当たっても相対リズムが崩れません。
+- **スナップ**：`snapDiv`（8/16/4/0）を `UiPrefs` に保存。新規音符・ドラッグ（主音符の頭で吸着）・長さ変更がすべて量子化され、0 で tick 単位の自由編集になります。
+- **音量カーブ**：`SongScore.volumeEdit` を `SongRenderer.applyVolume()` で `FrameAudioQuery.volume` にそのまま乗算。エンジン側の変更は不要です。
+- **ビブラート**：音符ごとの深さ・速さ・遅延を、正弦 × 頭のフェードイン × 末尾 12% の戻しとして f0 の半音オフセットに加算。ユーザーが描いたカーブを汚しません。
+- **フレーム単位のサンプリング**：以前の `applyPitch` は毎フレーム `semitoneAt()` を呼び、そのたびにカーブ全体をソートしていました。現在は 1 回だけソートしてポインタを進める `sampleCurve()` 方式で O(フレーム数 + 点数) です。
+- **ループ再生**：`windows(maxFrames, from, until)` と `renderSegments(endTick=...)` を追加。最後のセグメントが終わったら `readySegments[0]` を `MediaPlayer` に戻すため、再合成せずにループできます。
+- **描画波形**：`SongRenderer.peaks()` が 16bit PCM をバケットごとのピークに落とし、描画スレッドで計算して巻物の下に半透明の帯として表示します（＝どこまで合成済みか）。
+
+既知の割り切り：ビブラートと音量はまだ `.ustx` / `.vvproj` には書き出しません（両形式での表現が異なるため）。下書き `SongDraft` には保存され、古い下書きは「ビブラートなし / 1.0 倍」として読み込みます。
 
 ## 8. 検証状況（正直な説明）
 

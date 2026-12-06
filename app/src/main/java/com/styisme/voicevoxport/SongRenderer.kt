@@ -167,11 +167,13 @@ object SongRenderer {
         cache: RenderCache? = null,
         /** 从这一 tick 起渲染（0.23.1 「从钢琴帘左侧开始播放」）；0 = 整首。 */
         startTick: Int = 0,
+        /** 渲染到这一 tick 为止（0.26.0 循环区间）；< 0 = 到结尾。 */
+        endTick: Int = -1,
         onSegment: (Segment) -> Unit,
     ): Int {
         val audible = project.audibleTracks()
         require(audible.any { !it.isAudio }) { "no singing track to sing" }
-        val windows = project.windows(windowFrames, startTick)
+        val windows = project.windows(windowFrames, startTick, endTick)
         require(windows.isNotEmpty()) { "empty song" }
         outDir.mkdirs()
 
@@ -295,22 +297,134 @@ object SongRenderer {
         }
     }
 
-    /** 把调音曲线应用到某一帧：f0 是 Hz，升 n 个半音就乘 `2^(n/12)`。 */
+    /**
+     * 把调音曲线 + 颤音应用到某一帧：f0 是 Hz，升 n 个半音就乘 `2^(n/12)`。
+     *
+     * 0.26.0 起曲线**按帧一次采样**（指针推进，O(帧数 + 点数)），不再每帧调一次
+     * `semitoneAt()`——那个实现每次都 `sortedBy` 一遍，两万个点的曲线会把播放拖成幻灯片。
+     * 颤音也在这里叠加：每个音符只扫自己的帧区间，不额外找音。
+     */
     fun applyPitch(query: FrameAudioQuery, engineScore: Score, chunk: SongChunk) {
-        if (chunk.score.pitchEdit.isEmpty()) return
-        val headFrames = engineScore.notes.takeWhile { it.key == null }.sumOf { it.frameLength }
-        val secondsPerTick = chunk.score.secondsOf(1)
+        val score = chunk.score
+        val hasVibrato = score.notes.any { it.vibratoDepth != 0.0 }
+        if (score.pitchEdit.isEmpty() && !hasVibrato) return
+        val headFrames = engineScore.notes.takeWhile { it.key == null }.sumOf { it.frameLength }.toInt()
+        val secondsPerTick = score.secondsOf(1)
         val f0 = query.f0
+        val semitones = sampleCurve(
+            points = score.pitchEdit.sortedBy { it.position }.map { it.position to it.semitone },
+            size = f0.size,
+            headFrames = headFrames,
+            secondsPerTick = secondsPerTick,
+            fallback = 0.0,
+        )
+        if (hasVibrato) {
+            score.notes.forEach { note ->
+                if (note.vibratoDepth == 0.0) return@forEach
+                val from = headFrames + (score.secondsOf(note.position) / SongScore.SECONDS_PER_FRAME).roundToInt()
+                val to = headFrames + (score.secondsOf(note.position + note.duration) / SongScore.SECONDS_PER_FRAME).roundToInt()
+                for (i in from.coerceAtLeast(0) until to.coerceAtMost(f0.size)) {
+                    val tick = ((i - headFrames) * SongScore.SECONDS_PER_FRAME / secondsPerTick).roundToInt()
+                    semitones[i] += score.vibratoOf(note, tick).toFloat()
+                }
+            }
+        }
         for (i in f0.indices) {
             if (f0[i] <= 0f) continue
-            val framesAfterHead = i - headFrames
-            if (framesAfterHead < 0) continue
-            val seconds = framesAfterHead * SongScore.SECONDS_PER_FRAME
-            val tick = (seconds / secondsPerTick).roundToInt()
-            val semitone = chunk.score.semitoneAt(tick)
-            if (semitone == 0.0) continue
+            val semitone = semitones[i]
+            if (semitone == 0f) continue
             f0[i] = (f0[i] * 2.0.pow(semitone / 12.0)).toFloat()
         }
+    }
+
+    /**
+     * 力度曲线：`FrameAudioQuery.volume` 已经是逐帧的响度，直接按倍率乘上去。
+     * 和 f0 不同，静音帧（volume=0）也要乘——不然曲线在气声段会失效。
+     */
+    fun applyVolume(query: FrameAudioQuery, engineScore: Score, chunk: SongChunk) {
+        val score = chunk.score
+        if (score.volumeEdit.isEmpty()) return
+        val headFrames = engineScore.notes.takeWhile { it.key == null }.sumOf { it.frameLength }.toInt()
+        val secondsPerTick = score.secondsOf(1)
+        val volume = query.volume
+        val gains = sampleCurve(
+            points = score.volumeEdit.sortedBy { it.position }.map { it.position to it.gain },
+            size = volume.size,
+            headFrames = headFrames,
+            secondsPerTick = secondsPerTick,
+            fallback = 1.0,
+        )
+        for (i in volume.indices) {
+            val gain = gains[i]
+            if (gain == 1f) continue
+            volume[i] = (volume[i] * gain).toFloat()
+        }
+    }
+
+    /**
+     * 曲线按帧采样：帧号 → tick → 在曲线上线性插值。
+     *
+     * [points] 必须按 position 升序；一次推进指针，不回头。
+     */
+    private fun sampleCurve(
+        points: List<Pair<Int, Double>>,
+        size: Int,
+        headFrames: Int,
+        secondsPerTick: Double,
+        fallback: Double,
+    ): FloatArray {
+        val out = FloatArray(size) { fallback.toFloat() }
+        if (points.isEmpty() || size == 0) return out
+        var index = 0
+        for (i in 0 until size) {
+            val framesAfterHead = i - headFrames
+            if (framesAfterHead < 0) continue
+            val tick = (framesAfterHead * SongScore.SECONDS_PER_FRAME / secondsPerTick).roundToInt()
+            if (tick <= points.first().first) {
+                out[i] = points.first().second.toFloat()
+                continue
+            }
+            if (tick >= points.last().first) {
+                out[i] = points.last().second.toFloat()
+                continue
+            }
+            while (index + 1 < points.size && points[index + 1].first <= tick) index++
+            val a = points[index]
+            val b = points.getOrNull(index + 1) ?: a
+            val span = (b.first - a.first).coerceAtLeast(1)
+            val ratio = (tick - a.first).toDouble() / span
+            out[i] = (a.second + (b.second - a.second) * ratio).toFloat()
+        }
+        return out
+    }
+
+    /**
+     * 渲染结果的波形峰值（0..1），给卷帘底部画一条「唱到哪儿」的参照。
+     *
+     * [buckets] 是想要的点数；文件小于 44 字节或不是 16bit PCM 时返回空数组。
+     */
+    fun peaks(file: File, buckets: Int = 96): FloatArray {
+        if (buckets <= 0 || !file.isFile) return FloatArray(0)
+        return runCatching {
+            val bytes = file.readBytes()
+            val range = dataRange(bytes) ?: return FloatArray(0)
+            val samples = (range.last - range.first + 1) / 2
+            if (samples <= 0) return FloatArray(0)
+            val per = (samples / buckets).coerceAtLeast(1)
+            FloatArray(buckets) { bucket ->
+                var peak = 0
+                val start = range.first + bucket * per * 2
+                var i = start
+                val end = minOf(range.last, start + per * 2 - 1)
+                while (i + 1 <= end) {
+                    val v = ((bytes[i + 1].toInt() shl 8) or (bytes[i].toInt() and 0xFF)).toShort().toInt()
+                    val abs = if (v == Short.MIN_VALUE.toInt()) 32768 else Math.abs(v)
+                    if (abs > peak) peak = abs
+                    i += 2
+                }
+                (peak / 32768f).coerceIn(0f, 1f)
+            }
+        }.getOrDefault(FloatArray(0))
     }
 
     // ------------------------------------------------------------------

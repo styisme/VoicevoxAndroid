@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.25.0)
+# VOICEVOX Mobile (Android port / 0.26.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,21 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s. 0.26.0: editing ergonomics (undo / multi-select / snap / dynamics / vibrato / loop)
+
+Not a new synthesis capability — this release is about the parts of tuning a song on a phone that actually hurt.
+
+- **Undo / redo**: two snapshot stacks in `SongActivity` (`TrackSnapshot` = notes + pitch curve + volume curve), 60 steps deep. The point is that one gesture is one step: `PianoRollView` calls `onEditBegin()` when a drag or a curve stroke starts, and the snapshot is committed only on `onScoreChanged` at finger-up. Dialog edits (lyrics, split, transpose, vibrato) call `pushUndo()` directly.
+- **Multi-select**: `selected` is a `LinkedHashSet`; tapping an already-selected note keeps the group, the box tool selects by tick-overlap × pitch-row, and group drags share one delta clamped by the group's min/max so relative rhythm survives hitting the range edge.
+- **Snap**: `snapDiv` 8/16/4/0 persisted in `UiPrefs`; new notes, drags (aligned on the primary note's onset) and resizes all quantise, and 0 gives free per-tick editing.
+- **Volume curve**: `SongScore.volumeEdit`, multiplied straight into `FrameAudioQuery.volume` in `SongRenderer.applyVolume()` — no engine change needed.
+- **Vibrato**: per-note depth/rate/delay, rendered as sine × fade-in × 12% tail recovery added to the f0 semitone offset, so it never pollutes the user's own pitch curve.
+- **Per-frame sampling**: `applyPitch` used to call `semitoneAt()` per frame, which re-sorted the whole curve each time; it now sorts once and walks a pointer (`sampleCurve()`), O(frames + points).
+- **Loop playback**: `windows(maxFrames, from, until)` plus `renderSegments(endTick=...)`; when the last segment finishes, `readySegments[0]` is handed back to `MediaPlayer`, so looping re-uses rendered segments instead of re-synthesising.
+- **Rendered waveform**: `SongRenderer.peaks()` reduces the 16-bit PCM to per-bucket peaks on the render thread; the roll shows them as a translucent strip, i.e. "how far has audio actually been produced".
+
+Known trade-off: vibrato and volume are not yet written into `.ustx` / `.vvproj` (the two formats express them differently); drafts in `SongDraft` do persist them, and old drafts read back as no-vibrato / 1.0×.
 
 ## 8. Verification status (honest)
 

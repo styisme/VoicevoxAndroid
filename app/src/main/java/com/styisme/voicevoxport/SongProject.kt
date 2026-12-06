@@ -88,9 +88,11 @@ data class SongProject(
      *
      * 静默点 = 所有歌唱轨的音符区间取并集之后的空隙端点。每窗按帧预算 [maxFrames] 尽量装长。
      */
-    fun windows(maxFrames: Int, from: Int = 0): List<TickWindow> {
-        val total = endTick()
-        if (total <= 0) return emptyList()
+    fun windows(maxFrames: Int, from: Int = 0, until: Int = -1): List<TickWindow> {
+        val songEnd = endTick()
+        if (songEnd <= 0) return emptyList()
+        // [until] 用于循环播放：只渲染到区间终点，末窗也截在那儿
+        val total = if (until > 0) minOf(until, songEnd) else songEnd
         // [from] 是「从中间某处起播」的起点：窗口从这里开始切，前面的整段不渲染（也就不会白算一遍）
         val origin = from.coerceIn(0, total)
 
@@ -128,7 +130,10 @@ data class SongProject(
             safe.add(total)
         }
 
-        val points = safe.filter { it >= origin }.ifEmpty { listOf(total) }
+        val points = (safe.filter { it in origin..total } + total)
+            .distinct()
+            .sorted()
+            .ifEmpty { listOf(total) }
         val result = mutableListOf<TickWindow>()
         var windowStart = origin
         while (windowStart < total) {

@@ -71,11 +71,19 @@ object SongDraft {
                         .put(note.duration)
                         .put(note.tone)
                         .put(note.lyric)
+                        // 0.26.0：颤音跟着音符一起存，否则重启草稿会「白调」
+                        .put(round(note.vibratoDepth))
+                        .put(round(note.vibratoRate))
+                        .put(round(note.vibratoDelay))
                 )
             }
             val pitch = JSONArray()
             track.score.pitchEdit.sortedBy { it.position }.forEach { point ->
                 pitch.put(JSONArray().put(point.position).put(round(point.semitone)))
+            }
+            val volume = JSONArray()
+            track.score.volumeEdit.sortedBy { it.position }.forEach { point ->
+                volume.put(JSONArray().put(point.position).put(round(point.gain)))
             }
             val json = JSONObject()
                 .put("name", track.name)
@@ -86,6 +94,7 @@ object SongDraft {
                 .put("pan", round(track.pan))
                 .put("notes", notes)
                 .put("pitch", pitch)
+                .put("volume", volume)
             if (track.isAudio) {
                 val peaks = JSONArray()
                 track.peaks.forEach { peaks.put(round(it.toDouble())) }
@@ -133,6 +142,10 @@ object SongDraft {
                             duration = note.optInt(1, 0),
                             tone = note.optInt(2, 60),
                             lyric = note.optString(3, "ら"),
+                            // 老草稿没有这三项：默认 0 = 不颤
+                            vibratoDepth = note.optDouble(4, 0.0),
+                            vibratoRate = note.optDouble(5, 5.5),
+                            vibratoDelay = note.optDouble(6, 0.2),
                         )
                     )
                 }
@@ -141,6 +154,12 @@ object SongDraft {
                 for (n in 0 until array.length()) {
                     val point = array.optJSONArray(n) ?: continue
                     score.pitchEdit.add(PitchPoint(point.optInt(0, 0), point.optDouble(1, 0.0)))
+                }
+            }
+            json.optJSONArray("volume")?.let { array ->
+                for (n in 0 until array.length()) {
+                    val point = array.optJSONArray(n) ?: continue
+                    score.volumeEdit.add(VolumePoint(point.optInt(0, 0), point.optDouble(1, 1.0)))
                 }
             }
             val audio = json.optJSONObject("audio")

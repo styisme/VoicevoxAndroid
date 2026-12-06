@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.25.0）
+# VOICEVOX Mobile（Android 移植版 / 0.26.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.19.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,37 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二一、0.26.0：把「编辑手感」补齐（撤销 / 多选 / 吸附 / 力度 / 颤音 / 循环）
+
+这一版不是新引擎能力，而是把手机上调一首歌真正卡手的地方补上，对照 OpenUtau 手机端的工具条：
+
+- **撤销 / 重做**：`SongActivity` 里两张快照栈（`TrackSnapshot` = 音符 + 调音曲线 + 力度曲线），
+  上限 60 步。关键在「一步 = 一整个手势」：`PianoRollView` 在按下音符/开始画曲线时回调
+  `onEditBegin()` 拍快照，抬手（`onScoreChanged`）才真正入栈；拖动和画曲线都只算一步，
+  不会出现「撤销一次退一个像素」。对话框类改动（改歌词、拆音、移调、颤音）直接 `pushUndo()`。
+- **多选**：`PianoRollView.selected` 从单个 `Int` 换成 `LinkedHashSet`；`selectedIndex` 保留成
+  「最后一个选中」的兼容属性。选择工具里点已选中的音符保留整组、点别的改成单选；框选工具拉矩形，
+  按「tick 区间相交 + 音高行落在矩形内」判定。拖动时整组共用一个增量，并用整组的 min/max 一起限位，
+  这样贴到音域边界时相对节奏不会散。
+- **吸附**：`snapDiv`（8/16/4/0）存进 `UiPrefs`。新建音符对齐网格、拖动按「主音符起点」对齐、
+  改时长对齐到格；关掉吸附就是逐 tick 自由拖。
+- **力度曲线**：`SongScore.volumeEdit`（`VolumePoint(position, gain)`，1.0 = 原样）。
+  引擎的 `FrameAudioQuery.volume` 本来就是逐帧数组，`SongRenderer.applyVolume()` 直接乘上去，
+  不需要改引擎。和调音曲线一样按 1/16 拍取桶、线性插值。
+- **颤音**：`SongNote` 加 `vibratoDepth/Rate/Delay` 三个字段，渲染时 `vibratoOf()` 生成
+  「正弦 × 头段淡入 × 尾部 12% 收回」，加到 f0 的半音偏移上——不需要引擎参数，也不用污染用户画的曲线。
+- **按帧一次采样**：原来的 `applyPitch` 每帧调一次 `score.semitoneAt()`，而那个实现每次都
+  `sortedBy` 整个曲线；两万个点 × 五十万帧会直接把播放拖死。现在曲线先排序一次，
+  用指针顺着帧号推进（`sampleCurve()`），复杂度 O(帧数 + 点数)。颤音也改成「每个音符只扫自己的帧区间」。
+- **循环播放**：`SongProject.windows(maxFrames, from, until)` 多一个终点，`renderSegments(endTick=...)`
+  透传；一段播完、后面没有了就把 `readySegments[0]` 重新丢给 `MediaPlayer` ——段文件都还在，
+  循环不重新合成，改完一个尾音循环试听几乎是瞬时。
+- **渲染波形**：`SongRenderer.peaks(file)` 解 16bit PCM 取每桶峰值，`onSegment` 回调里在渲染线程算好，
+  UI 只负责把 `WaveChunk` 加进 `roll.renderWaves`；卷帘底部那条半透明波形就是「已经合成到哪儿」。
+
+已知取舍：颤音与力度暂不写进 `.ustx` / `.vvproj`（这两种格式里各自的表达方式不同，先保证 App 内和
+WAV 导出正确）；草稿 `SongDraft` 会存，老草稿缺字段按「不颤、1.0 倍」读。
 
 ## 十一、下一步可做
 

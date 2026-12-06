@@ -117,13 +117,24 @@ class RenderCache(
             append(singer).append('|').append(teacher).append('|')
             score.notes.forEach { note ->
                 append(note.position).append(':').append(note.duration).append(':')
-                    .append(note.tone).append(':').append(note.lyric).append(';')
+                    .append(note.tone).append(':').append(note.lyric).append(':')
+                    .append(fmt(note.vibratoDepth)).append(':')
+                    .append(fmt(note.vibratoRate)).append(':')
+                    .append(fmt(note.vibratoDelay)).append(';')
             }
             append('|')
             score.pitchEdit.forEach { point ->
                 append(point.position).append(':')
                     .append(String.format(Locale.US, "%.4f", point.semitone)).append(';')
             }
+            append('|')
+            score.volumeEdit.forEach { point ->
+                append(point.position).append(':')
+                    .append(String.format(Locale.US, "%.4f", point.gain)).append(';')
+            }
         }
+
+        /** 颤音参数进缓存键：用 3 位小数，避免 5.4999999 这种浮点尾巴把键抖开。 */
+        private fun fmt(value: Double): String = String.format(Locale.US, "%.3f", value)
     }
 }

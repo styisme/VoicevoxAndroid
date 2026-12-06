@@ -41,8 +41,13 @@ object UiPrefs {
         prefs(context).edit().putBoolean("roll_follow", value).apply()
     }
 
-    fun styleId(context: Context) = prefs(context).getInt("style_id", DEFAULT_STYLE_ID)
+    /** 钢琴帘的吸附网格（0.26.0）：8 = 八分音符，0 = 关。 */
+    fun rollSnap(context: Context) = prefs(context).getInt("roll_snap", 8)
+    fun setRollSnap(context: Context, value: Int) {
+        prefs(context).edit().putInt("roll_snap", value).apply()
+    }
 
+    fun styleId(context: Context) = prefs(context).getInt("style_id", DEFAULT_STYLE_ID)
     fun setStyleId(context: Context, value: Int) {
         prefs(context).edit().putInt("style_id", value).apply()
     }

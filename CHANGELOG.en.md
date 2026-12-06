@@ -3,7 +3,34 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.25.2 = 33); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.26.0 = 34); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.26.0] - 2026-12-06
+
+This release fills in the editing feel a phone needs, following OpenUtau Mobile's tool-bar approach.
+
+### Added
+
+- **Undo / redo**: two buttons in the tool bar; one gesture (drag, curve stroke, eraser swipe) is one step, up to 60.
+- **Multi-select**: tap notes with the Select tool to add to the selection, or rubber-band with the Box tool. The status bar shows "N notes · M selected".
+- **Copy / paste / delete selection / transpose**: in the menu. Paste lands at the playhead (or the left edge) and snaps to the grid.
+- **Tool bar**: Select, Box, Note, Erase, Pitch, Dynamics — replacing the single "Tune" toggle. The Note tool adds notes on empty space; Erase deletes on swipe.
+- **Snap grid**: 1/8 → 1/16 → 1/4 → off, remembered across launches; dragging, creating and resizing all snap to it.
+- **Dynamics curve**: drawn like the pitch curve, vertically 0–2× (center = original volume), applied per frame to `FrameAudioQuery.volume`, so you can build crescendos, accents and tapered endings.
+- **Vibrato**: set depth / rate / delay for the selected notes (or the whole track). It is summed into f0 per note — flat for the delay portion, released over the last 12%. Notes show a `~` badge.
+- **Loop playback**: loops the selected notes' range (or the whole song), replaying already-rendered segments instead of re-synthesizing.
+- **Double-tap a note** to open the editor; long-press still works.
+- **Rendered waveform**: a thin waveform strip at the bottom of the piano roll shows rendered segments, so alignment problems are visible at a glance.
+
+### Improved
+
+- Curves are now sampled once per frame with a moving pointer instead of calling `sortedBy` every frame; a 20k-point pitch curve used to make playback crawl.
+- Drafts now persist the dynamics curve and vibrato; older drafts default to no vibrato and 1.0 volume.
+- The synthesis cache key includes vibrato and dynamics, so edits never reuse stale audio.
+
+### Known
+
+- Vibrato and dynamics are not written to `.ustx` / `.vvproj` yet (they live in the app and drafts); WAV export includes them.
 
 ## [0.25.2] - 2026-12-06
 

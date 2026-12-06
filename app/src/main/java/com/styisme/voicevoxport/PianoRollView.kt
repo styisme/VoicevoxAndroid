@@ -38,7 +38,28 @@ class PianoRollView @JvmOverloads constructor(
 
         /** 调音铅笔：在 [tick] 处把音高偏移改成 [semitone]（相对该处音符的音高）。 */
         fun onPitchEdited(tick: Int, semitone: Double)
+
+        /** 力度铅笔（0.26.0）：在 [tick] 处把音量倍率改成 [gain]（1.0 = 原样）。 */
+        fun onVolumeEdited(tick: Int, gain: Double)
+
+        /** 一次「可回退的编辑」要开始了（按下音符、开始画曲线、橡皮擦…）；Activity 在这里压撤销栈。 */
+        fun onEditBegin()
+
+        /** 双击音符：快速打开编辑框（比长按 500ms 快）。 */
+        fun onNoteDoubleTap(index: Int)
+
+        /** 橡皮擦：删除这些下标（已按降序排好，可以安全 removeAt）。 */
+        fun onNotesErased(indices: List<Int>)
+
+        /** 选区变了（数量），Activity 用来更新状态栏/按钮可用性。 */
+        fun onSelectionChanged(count: Int)
     }
+
+    /** 编辑工具（0.26.0，对齐 OpenUtau 手机端的「选择/框选/铅笔/橡皮/曲线」）。 */
+    enum class Tool { SELECT, BOX, PEN, ERASE, PITCH, VOLUME }
+
+    /** 卷帘底部渲染波形的一条：某段 tick 对应的峰值。 */
+    data class WaveChunk(val startTick: Int, val endTick: Int, val peaks: FloatArray)
 
     var listener: Listener? = null
 
@@ -49,21 +70,80 @@ class PianoRollView @JvmOverloads constructor(
             invalidate()
         }
 
-    var selectedIndex: Int = -1
+    /** 多选集合（0.26.0）。下标指向 `score.notes`，拖动/移调/删除都作用于整组。 */
+    private val selected = linkedSetOf<Int>()
+
+    /** 主选中（最后一次点到的那个）。为了兼容旧调用，赋值等价于「只选这一个」。 */
+    var selectedIndex: Int
+        get() = selected.lastOrNull() ?: -1
+        set(value) {
+            selected.clear()
+            if (value >= 0) selected.add(value)
+            invalidate()
+            listener?.onSelectionChanged(selected.size)
+        }
+
+    val selectedCount: Int get() = selected.size
+
+    fun selectedNoteIndices(): List<Int> = selected.toList()
+
+    fun clearSelection() {
+        if (selected.isEmpty()) return
+        selected.clear()
+        invalidate()
+        listener?.onSelectionChanged(0)
+    }
+
+    /** 选中一组（框选/粘贴后用）。 */
+    fun selectNotes(indices: Collection<Int>) {
+        selected.clear()
+        selected.addAll(indices.filter { it in score.notes.indices })
+        invalidate()
+        listener?.onSelectionChanged(selected.size)
+    }
+
+    /**
+     * 当前工具（0.26.0）。默认「选择」：点音符选中、空白拖动平移、空白轻点无动作。
+     */
+    var tool: Tool = Tool.SELECT
         set(value) {
             field = value
             invalidate()
         }
 
-    /**
-     * 调音模式：开启后手指变成铅笔，横向拖动在音符上画音高曲线。
-     * 纵向的像素高度决定「相对音符音高升/降多少半音」，范围 ±12。
-     */
-    var pitchMode: Boolean = false
+    /** 兼容旧代码：调音模式 == 工具切到 PITCH。 */
+    var pitchMode: Boolean
+        get() = tool == Tool.PITCH
         set(value) {
-            field = value
+            tool = if (value) Tool.PITCH else Tool.SELECT
+        }
+
+    /**
+     * 吸附网格的分母：8 = 八分音符、16 = 十六分、4 = 四分、0 = 不吸附。
+     * 拖动/新建/改时长都按它对齐（OpenUtau 的「磁铁」）。
+     */
+    var snapDiv: Int = 8
+        set(value) {
+            field = value.coerceIn(0, 64)
             invalidate()
         }
+
+    /** 新建音符用的时值（tick）：默认半拍，按当前网格向上取整。 */
+    fun defaultDuration(): Int {
+        val grid = snapTicks()
+        val half = (score.tpq / 2).coerceAtLeast(1)
+        return ((half + grid / 2) / grid) * grid
+    }
+
+    /** 底部渲染波形（0.26.0）：播放时把已合成段的峰值画出来，段落间是否对齐一眼可见。 */
+    var renderWaves: List<WaveChunk> = emptyList()
+        set(value) { field = value; invalidate() }
+
+    /**
+     * 曲线工具的取值范围提示：PITCH 是 ±12 半音，VOLUME 是 0..2 倍。
+     */
+    var curveHint: String = ""
+        set(value) { field = value; invalidate() }
 
     /** 音频轨的波形块：长度（tick）、峰值（0..1）、标签；空/0 表示当前不是音频轨。 */
     var audioClipTicks: Int = 0
@@ -131,6 +211,8 @@ class PianoRollView @JvmOverloads constructor(
     }
 
     private val primary by lazy { ContextCompat.getColor(context, R.color.md_primary) }
+    /** 力度曲线用的颜色（和音高曲线区分开）。 */
+    private val volumeColor by lazy { ContextCompat.getColor(context, R.color.md_tertiary) }
     private val primaryContainer by lazy { ContextCompat.getColor(context, R.color.md_primary_container) }
     private val onPrimaryContainer by lazy { ContextCompat.getColor(context, R.color.md_on_primary_container) }
     private val surfaceVariant by lazy { ContextCompat.getColor(context, R.color.md_surface_variant) }
@@ -152,7 +234,10 @@ class PianoRollView @JvmOverloads constructor(
         drawAudioClip(canvas)
         drawNotes(canvas)
         drawPitchCurve(canvas)
+        drawVolumeCurve(canvas)
+        drawWaveStrip(canvas)
         drawKeyboard(canvas)
+        drawSelectionBox(canvas)
         drawPlayhead(canvas)
     }
 
@@ -198,12 +283,14 @@ class PianoRollView @JvmOverloads constructor(
             val top = (offsetTone - note.tone) * keyHeight
             if (top < -keyHeight || top > height) return@forEachIndexed
             val rect = RectF(x + 1f, top + 2f, x + w - 1f, top + keyHeight - 2f)
-            val selected = index == selectedIndex
+            val selected = index in this@PianoRollView.selected
             notePaint.color = if (selected) primary else primaryContainer
             canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
-            if (selected) {
-                notePaint.color = primary
-                canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+            // 颤音音标记一个「~」角标，否则看不出来它和普通音的区别
+            if (note.vibratoDepth != 0.0 && w > dp(22f)) {
+                textPaint.color = if (selected) Color.WHITE else onPrimaryContainer
+                textPaint.textSize = dp(9f)
+                canvas.drawText("~", rect.left + dp(3f), rect.top + dp(10f), textPaint)
             }
             // 歌词：假名很短，一格内放得下；太窄就省略
             if (w > dp(14f)) {
@@ -289,6 +376,98 @@ class PianoRollView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 力度曲线（0.26.0）：画在音符中线上，越高越响。纵向范围 0..2 倍，中线 = 1.0。
+     * 用和调音曲线不同的颜色，两条曲线同时开也分得清。
+     */
+    private fun drawVolumeCurve(canvas: Canvas) {
+        val score = this.score
+        if (score.volumeEdit.isEmpty()) return
+        val pxPerTick = beatWidth / score.tpq
+        val sorted = score.volumeEdit.sortedBy { it.position }
+        pitchPaint.color = volumeColor
+        pitchDotPaint.color = volumeColor
+        var previousX = 0f
+        var previousY = 0f
+        var first = true
+        var x = keyboardWidth
+        val step = dp(6f)
+        while (x <= width) {
+            val tick = ((x - keyboardWidth + offsetX) / pxPerTick).roundToInt()
+            val note = score.noteAt(tick)
+            if (note == null) {
+                // 音符之间的空隙不连线，避免把整首画成一条横贯的线
+                first = true
+                x += step
+                continue
+            }
+            // 每个音符从它的中线起算：+1 倍 → 高一行，-1 倍 → 低一行
+            val center = (offsetTone - note.tone) * keyHeight + keyHeight / 2
+            val y = center - (score.volumeAt(tick).toFloat() - 1f) * keyHeight
+            if (!first) canvas.drawLine(previousX, previousY, x, y, pitchPaint)
+            previousX = x
+            previousY = y
+            first = false
+            x += step
+        }
+        sorted.forEach { point ->
+            val px = keyboardWidth + point.position * pxPerTick - offsetX
+            if (px < keyboardWidth || px > width) return@forEach
+            val note = score.noteAt(point.position) ?: return@forEach
+            val y = (offsetTone - note.tone) * keyHeight + keyHeight / 2 -
+                ((point.gain.toFloat() - 1f) * keyHeight)
+            canvas.drawCircle(px, y, dp(3f), pitchDotPaint)
+        }
+    }
+
+    /**
+     * 渲染波形条（0.26.0）：贴着卷帘底边一条半透明的波形。
+     * 只画已渲染过的段，所以边渲染边播时它会从左边一截截长出来。
+     */
+    private fun drawWaveStrip(canvas: Canvas) {
+        val waves = renderWaves
+        if (waves.isEmpty()) return
+        val pxPerTick = beatWidth / score.tpq.coerceAtLeast(1)
+        val strip = dp(26f)
+        val top = height - strip
+        notePaint.color = adjustAlpha(surface, 0.72f)
+        canvas.drawRect(keyboardWidth, top, width.toFloat(), height.toFloat(), notePaint)
+        pitchPaint.color = adjustAlpha(primary, 0.75f)
+        val center = top + strip / 2
+        val half = strip / 2 - dp(2f)
+        waves.forEach { chunk ->
+            val left = keyboardWidth + chunk.startTick * pxPerTick - offsetX
+            val right = keyboardWidth + chunk.endTick * pxPerTick - offsetX
+            if (right < keyboardWidth || left > width) return@forEach
+            val peaks = chunk.peaks
+            if (peaks.isEmpty()) return@forEach
+            var x = maxOf(left, keyboardWidth)
+            val to = minOf(right, width.toFloat())
+            val span = (right - left).coerceAtLeast(1f)
+            while (x <= to) {
+                val ratio = ((x - left) / span).coerceIn(0f, 1f)
+                val peak = peaks[(ratio * (peaks.size - 1)).toInt()]
+                canvas.drawLine(x, center - peak * half, x, center + peak * half, pitchPaint)
+                x += dp(1.5f)
+            }
+        }
+    }
+
+    /** 框选矩形（只在手指还按着时存在）。 */
+    private fun drawSelectionBox(canvas: Canvas) {
+        if (!boxSelecting) return
+        val rect = RectF(
+            minOf(boxStartX, boxEndX),
+            minOf(boxStartY, boxEndY),
+            maxOf(boxStartX, boxEndX),
+            maxOf(boxStartY, boxEndY),
+        )
+        pitchPaint.color = adjustAlpha(primary, 0.16f)
+        canvas.drawRect(rect, pitchPaint)
+        pitchPaint.color = primary
+        canvas.drawRect(rect, pitchPaint)
+    }
+
     private fun drawKeyboard(canvas: Canvas) {
         val rows = (height / keyHeight).toInt() + 2
         val base = kotlin.math.floor(offsetTone).toInt()
@@ -330,7 +509,23 @@ class PianoRollView @JvmOverloads constructor(
     private var dragOriginPosition = 0
     private var dragOriginDuration = 0
     private var dragOriginTone = 0
+
+    /** 按下时整组选中的原始位置/音高（多选拖动靠它算增量）。index → [position, tone]。 */
+    private val dragOrigins = mutableMapOf<Int, IntArray>()
+
     private var dragging = false
+
+    /** 双击检测：上一次抬手的时间与音符下标。 */
+    private var lastTapAt = 0L
+    private var lastTapIndex = -1
+
+    /** 框选矩形（视图坐标）。 */
+    private var boxSelecting = false
+    private var boxStartX = 0f
+    private var boxStartY = 0f
+    private var boxEndX = 0f
+    private var boxEndY = 0f
+
     private val longPressRunnable = Runnable {
         if (dragIndex >= 0 && !dragging) {
             listener?.onNoteLongPress(dragIndex)
@@ -338,7 +533,17 @@ class PianoRollView @JvmOverloads constructor(
         }
     }
 
-    private enum class Mode { NONE, SCROLL, MOVE, RESIZE, PITCH }
+    private enum class Mode { NONE, SCROLL, MOVE, RESIZE, CURVE, ERASE, BOX }
+
+    /** 吸附到当前网格。`snapDiv == 0` 时原样返回。 */
+    fun snapTick(tick: Int): Int {
+        val grid = snapTicks()
+        if (grid <= 1) return tick.coerceAtLeast(0)
+        return ((tick + grid / 2) / grid) * grid
+    }
+
+    private fun snapTicks(): Int =
+        if (snapDiv <= 0) 1 else (score.tpq / snapDiv).coerceAtLeast(1)
 
     /** 双指捏合：两个方向分别缩放（横向 = 拍宽，纵向 = 行高）。 */
     private var pinchSpanX = 0f
@@ -352,7 +557,9 @@ class PianoRollView @JvmOverloads constructor(
                     pinchSpanX = spanX(event)
                     pinchSpanY = spanY(event)
                     mode = Mode.NONE
+                    boxSelecting = false
                     dragIndex = -1
+                    invalidate()
                     return true
                 }
             }
@@ -366,28 +573,62 @@ class PianoRollView @JvmOverloads constructor(
                 lastX = event.x
                 lastY = event.y
                 dragging = false
-                if (pitchMode) {
-                    mode = Mode.PITCH
-                    paintPitch(event.x, event.y)
-                    return true
+                when (tool) {
+                    Tool.PITCH, Tool.VOLUME -> {
+                        // 一笔 = 一个撤销步：Activity 在这里拍快照，后续每帧改动都归到这一步
+                        listener?.onEditBegin()
+                        mode = Mode.CURVE
+                        paintCurve(event.x, event.y)
+                        return true
+                    }
+                    Tool.ERASE -> {
+                        listener?.onEditBegin()
+                        mode = Mode.ERASE
+                        eraseUnder(event.x, event.y)
+                        return true
+                    }
+                    else -> Unit
                 }
                 val index = hitNote(event.x, event.y)
-                dragIndex = index
-                mode = when {
-                    index < 0 -> Mode.SCROLL
-                    isNearRightEdge(index, event.x) -> Mode.RESIZE
-                    else -> Mode.MOVE
-                }
-                if (index >= 0) {
-                    selectedIndex = index
-                    listener?.onNoteSelected(index)
-                    score.notes.getOrNull(index)?.let {
-                        dragOriginPosition = it.position
-                        dragOriginDuration = it.duration
-                        dragOriginTone = it.tone
+                if (index < 0) {
+                    if (tool == Tool.BOX) {
+                        mode = Mode.BOX
+                        boxSelecting = true
+                        boxStartX = event.x
+                        boxStartY = event.y
+                        boxEndX = event.x
+                        boxEndY = event.y
+                        // 从空白处起框：旧选区先清掉，拖动过程中实时更新
+                        selected.clear()
+                        listener?.onSelectionChanged(0)
+                        invalidate()
+                        return true
                     }
-                    postDelayed(longPressRunnable, 500)
+                    mode = Mode.SCROLL
+                    return true
                 }
+                // 点在已选中的音符上 → 保留整组；否则改成只选它
+                if (index !in selected) {
+                    selected.clear()
+                    selected.add(index)
+                    listener?.onSelectionChanged(selected.size)
+                }
+                dragIndex = index
+                listener?.onNoteSelected(index)
+                // 快照必须在按下时拍：等拖完再拍，撤销回去还是拖完的样子
+                listener?.onEditBegin()
+                dragOrigins.clear()
+                selected.forEach { i ->
+                    score.notes.getOrNull(i)?.let { dragOrigins[i] = intArrayOf(it.position, it.tone) }
+                }
+                score.notes.getOrNull(index)?.let {
+                    dragOriginPosition = it.position
+                    dragOriginDuration = it.duration
+                    dragOriginTone = it.tone
+                }
+                mode = if (selected.size == 1 && isNearRightEdge(index, event.x)) Mode.RESIZE else Mode.MOVE
+                postDelayed(longPressRunnable, 500)
+                invalidate()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
@@ -424,9 +665,16 @@ class PianoRollView @JvmOverloads constructor(
                         clampScroll()
                         invalidate()
                     }
-                    Mode.MOVE -> dragIndex.takeIf { it >= 0 }?.let { moveNote(it, dx, dy) }
-                    Mode.RESIZE -> dragIndex.takeIf { it >= 0 }?.let { resizeNote(it, dx) }
-                    Mode.PITCH -> paintPitch(event.x, event.y)
+                    // 位移从按下点算起（不是每帧增量），吸附才对得准
+                    Mode.MOVE -> dragSelection(event.x - downX, event.y - downY)
+                    Mode.RESIZE -> dragIndex.takeIf { it >= 0 }?.let { resizeNote(it, event.x - downX) }
+                    Mode.CURVE -> paintCurve(event.x, event.y)
+                    Mode.ERASE -> eraseUnder(event.x, event.y)
+                    Mode.BOX -> {
+                        boxEndX = event.x
+                        boxEndY = event.y
+                        applyBoxSelection()
+                    }
                     Mode.NONE -> Unit
                 }
                 lastX = event.x
@@ -435,70 +683,157 @@ class PianoRollView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPressRunnable)
+                // 轻点音符：两次同音符、间隔 <300ms 算双击
+                if (!dragging && (mode == Mode.MOVE || mode == Mode.RESIZE) && dragIndex >= 0) {
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastTapAt < 300L && lastTapIndex == dragIndex) {
+                        lastTapAt = 0L
+                        lastTapIndex = -1
+                        listener?.onNoteDoubleTap(dragIndex)
+                    } else {
+                        lastTapAt = now
+                        lastTapIndex = dragIndex
+                    }
+                }
+                if (mode == Mode.BOX) {
+                    boxSelecting = false
+                    val moved = Math.abs(boxEndX - boxStartX) > dp(6f) ||
+                        Math.abs(boxEndY - boxStartY) > dp(6f)
+                    if (!moved) clearSelection() else listener?.onSelectionChanged(selected.size)
+                    invalidate()
+                }
+                // 只有「音符」工具下，轻点空白才新建音符；选择/框选工具下轻点空白是取消选择
                 if (mode == Mode.SCROLL && !dragging) {
-                    val tick = xToTick(event.x)
-                    val tone = yToTone(event.y)
-                    if (tick >= 0 && tone in lowTone..highTone) listener?.onEmptyTap(tick, tone)
+                    if (tool == Tool.PEN) {
+                        val tick = xToTick(event.x)
+                        val tone = yToTone(event.y)
+                        if (tick >= 0 && tone in lowTone..highTone) listener?.onEmptyTap(snapTick(tick), tone)
+                    } else if (tool == Tool.SELECT) {
+                        clearSelection()
+                    }
                 }
                 pinchSpanX = 0f
                 pinchSpanY = 0f
-                if (dragging && mode != Mode.SCROLL) listener?.onScoreChanged()
-                if (mode == Mode.PITCH) listener?.onScoreChanged()
+                if (dragging && (mode == Mode.MOVE || mode == Mode.RESIZE)) listener?.onScoreChanged()
+                if (mode == Mode.CURVE || mode == Mode.ERASE) listener?.onScoreChanged()
                 mode = Mode.NONE
                 dragIndex = -1
+                dragOrigins.clear()
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressRunnable)
+                boxSelecting = false
                 mode = Mode.NONE
                 dragIndex = -1
+                dragOrigins.clear()
+                invalidate()
                 return true
             }
         }
         return super.onTouchEvent(event)
     }
 
-    /** 铅笔：把一个 1/16 拍的格子设成某个半音偏移（同一格重复画就覆盖）。 */
-    private fun paintPitch(x: Float, y: Float) {
+    /**
+     * 曲线铅笔（音高 / 力度共用）。横向按吸附网格取桶，纵向换算成数值：
+     * - 音高：相对该处音符偏移多少半音（±12）；
+     * - 力度：相对音符中线多少个行高（0..2 倍）。
+     */
+    private fun paintCurve(x: Float, y: Float) {
         val score = this.score
-        val step = (score.tpq / 16).coerceAtLeast(1)
+        val step = when {
+            snapDiv > 0 -> snapTicks()
+            else -> (score.tpq / 16).coerceAtLeast(1)
+        }
         val tick = (xToTick(x) / step) * step
         val note = score.noteAt(tick) ?: return
-        val toneF = offsetTone - y / keyHeight
-        val semitone = ((toneF - note.tone) * 10).roundToInt() / 10.0
-        if (semitone < -12.0 || semitone > 12.0) return
-        listener?.onPitchEdited(tick, semitone.coerceIn(-12.0, 12.0))
-        invalidate()
-    }
-
-    private fun moveNote(index: Int, dx: Float, dy: Float) {
-        val note = score.notes.getOrNull(index) ?: return
-        val pxPerTick = beatWidth / score.tpq
-        val tickDelta = (dx / pxPerTick).roundToInt()
-        val toneDelta = (-dy / keyHeight).roundToInt()
-        if (tickDelta != 0) {
-            dragOriginPosition += tickDelta
-            note.position = dragOriginPosition.coerceAtLeast(0)
-            if (dragOriginPosition != note.position) dragOriginPosition = note.position
-        }
-        if (toneDelta != 0) {
-            dragOriginTone += toneDelta
-            note.tone = dragOriginTone.coerceIn(lowTone, highTone)
-            if (dragOriginTone != note.tone) dragOriginTone = note.tone
+        if (tool == Tool.VOLUME) {
+            val center = (offsetTone - note.tone) * keyHeight + keyHeight / 2
+            val gain = 1.0 + (center - y) / keyHeight
+            listener?.onVolumeEdited(tick, (Math.round(gain * 100) / 100.0).coerceIn(0.0, 2.0))
+        } else {
+            val toneF = offsetTone - y / keyHeight
+            val semitone = ((toneF - note.tone) * 10).roundToInt() / 10.0
+            if (semitone < -12.0 || semitone > 12.0) return
+            listener?.onPitchEdited(tick, semitone.coerceIn(-12.0, 12.0))
         }
         invalidate()
     }
 
-    private fun resizeNote(index: Int, dx: Float) {
+    /** 橡皮：手指划到哪个音符就删哪个。 */
+    private fun eraseUnder(x: Float, y: Float) {
+        val index = hitNote(x, y)
+        if (index < 0) return
+        listener?.onNotesErased(listOf(index))
+        invalidate()
+    }
+
+    /** 整组拖动：以主音符为基准吸附，其余音符跟着同一个增量（保留相对节奏）。 */
+    private fun dragSelection(dxTotal: Float, dyTotal: Float) {
+        val primaryOrigin = dragOrigins[dragIndex] ?: return
+        val pxPerTick = beatWidth / score.tpq
+        val rawTicks = (dxTotal / pxPerTick).roundToInt()
+        val toneDelta = (-dyTotal / keyHeight).roundToInt()
+        var tickDelta = rawTicks
+        if (snapDiv > 0) {
+            val grid = snapTicks()
+            val snapped = ((primaryOrigin[0] + rawTicks + grid / 2) / grid) * grid
+            tickDelta = snapped - primaryOrigin[0]
+        }
+        // 整组一起限位，别让最左的音被单独卡住、相对节奏散掉
+        val minPosition = dragOrigins.values.minOf { it[0] }
+        tickDelta = tickDelta.coerceAtLeast(-minPosition)
+        val minTone = dragOrigins.values.minOf { it[1] }
+        val maxTone = dragOrigins.values.maxOf { it[1] }
+        val toneShift = toneDelta.coerceIn(lowTone - minTone, highTone - maxTone)
+        dragOrigins.forEach { (index, origin) ->
+            val note = score.notes.getOrNull(index) ?: return@forEach
+            note.position = origin[0] + tickDelta
+            note.tone = origin[1] + toneShift
+        }
+        dragOriginPosition = primaryOrigin[0] + tickDelta
+        dragOriginTone = primaryOrigin[1] + toneShift
+        invalidate()
+    }
+
+    /** 改时长：右边缘拖动，按网格吸附，最少一格。 */
+    private fun resizeNote(index: Int, dxTotal: Float) {
         val note = score.notes.getOrNull(index) ?: return
         val pxPerTick = beatWidth / score.tpq
-        val delta = (dx / pxPerTick).roundToInt()
-        if (delta != 0) {
-            dragOriginDuration += delta
-            note.duration = dragOriginDuration.coerceAtLeast(score.tpq / 8)
-            if (dragOriginDuration != note.duration) dragOriginDuration = note.duration
-        }
+        val raw = (dxTotal / pxPerTick).roundToInt()
+        val grid = snapTicks()
+        val end = note.position + dragOriginDuration + raw
+        val snappedEnd = if (snapDiv > 0) ((end + grid / 2) / grid) * grid else end
+        val minDuration = if (snapDiv > 0) grid else (score.tpq / 16).coerceAtLeast(1)
+        note.duration = (snappedEnd - note.position).coerceAtLeast(minDuration)
         invalidate()
+    }
+
+    /** 框选：和矩形相交的音符都选上（按 tick 区间 + 音高行判定）。 */
+    private fun applyBoxSelection() {
+        val pxPerTick = beatWidth / score.tpq
+        val left = minOf(boxStartX, boxEndX)
+        val right = maxOf(boxStartX, boxEndX)
+        val top = minOf(boxStartY, boxEndY)
+        val bottom = maxOf(boxStartY, boxEndY)
+        val fromTick = ((left - keyboardWidth + offsetX) / pxPerTick).toInt()
+        val toTick = ((right - keyboardWidth + offsetX) / pxPerTick).toInt()
+        val highTone = kotlin.math.ceil(offsetTone - top / keyHeight).toInt()
+        val lowToneAt = kotlin.math.floor(offsetTone - bottom / keyHeight).toInt()
+        val next = linkedSetOf<Int>()
+        score.notes.forEachIndexed { index, note ->
+            val noteLeft = note.position
+            val noteRight = note.position + note.duration
+            if (noteRight >= fromTick && noteLeft <= toTick && note.tone in lowToneAt..highTone) {
+                next.add(index)
+            }
+        }
+        if (next != selected) {
+            selected.clear()
+            selected.addAll(next)
+            listener?.onSelectionChanged(selected.size)
+            invalidate()
+        }
     }
 
     // ------------------------------------------------------------------
