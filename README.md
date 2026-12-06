@@ -611,20 +611,29 @@ FrameAudioQuery          --frameSynthesis(singerStyle)-------------> WAV
 
 歌词只接受**假名**（`Kana.isSingable`）：`SongNote.lyric` 存平假名，送给引擎前 `Kana.toKana()` 转片假名——`voicevox_core` 的歌唱模型要的是片假名，写汉字或英文都会报解析失败。
 
-### 导入导出（`.ustx` / `.vvproj` 双向）
+### 导入导出（`.ustx` / `.ust` / `.vvproj`）
 
-两个格式都按官方 schema 手写读写，没引 YAML 库（USTX 只用得到很窄的一段 YAML）。
+三个格式都按官方 schema 手写读写，没引 YAML 库（USTX 只用得到很窄的一段 YAML）。
 
 `.ustx`（OpenUtau）：
 
 ```
-tempos[{position,bpm}] / timeSignatures[{barPosition,beatPerBar,beatUnit}]
-tracks[]{singer, phonemizer, TrackName, ...}
-voiceParts[]{position, duration, trackNo, notes[]{position, duration, tone, lyric}}
-resolution: 480
+ustx_version / resolution: 480
+tempos[{position,bpm}] / time_signatures[{bar_position,beat_per_bar,beat_unit}]
+tracks[]{singer, phonemizer, track_name, mute, solo, volume, pan}
+voice_parts[]{position, duration, track_no, notes[]{position, duration, tone, lyric, pitch}}
 ```
 
-`UstxFile.parse` 只认 `resolution: 480`（别的分辨率按比例换算，缺省也当 480），歌词里 `+` 保留给 `toEngineScore()` 合并；解析不了的行计入 `skipped` 并提示。`UstxFile.build` 输出能被 OpenUtau 直接打开的最小工程（singer 留空，OpenUtau 会走 `USinger.CreateMissing()` 自己找音源）。
+键名有**两套**：OpenUtau 自己写盘用 snake_case（`voice_parts` / `track_name`），C# 属性名是 camelCase（`voiceParts` / `TrackName`）。0.22.1 起 `UstxFile.parse` 先去 `_`/空格再比小写，两套都认（0.22.0 只认后者，导入真工程必抛 `no note found in .ustx`）。列表项按缩进判：OpenUtau 的 part 顶格（0 格）、音符 2 格，早期本工程导出的 part 2 格、音符 6 格，两者都要吃得下。歌词里 `+` 保留给 `toEngineScore()` 合并；解析不了的行计入 `skipped` 并提示。`UstxFile.build` 输出的是 **OpenUtau 原版键名**，电脑上能直接打开（singer 留空，OpenUtau 会走 `USinger.CreateMissing()` 自己找音源）。
+
+`.ust`（UTAU 老工程，0.23.0）：
+
+```
+[#SETTING] Tempo=164.00 ...
+[#0001] Length=240 / Lyric=た / NoteNum=70
+```
+
+UST 里**没有 position 字段**：第 n 个音的位置 = 前面所有 `Length` 之和，所以 `UstFile.parse` 按块顺序累加。`Lyric=R`（有的工具写 `-`）是休止——位置照旧推进、不产音符，导入后自动是静音；`を → お / ゐ → い / ゑ → え` 归一（VOICEVOX 的乐谱不收「ヲ」）；`PBS/PBW/PBY` 弯音不转，各家工具的纵轴量纲（半音 / 音分）并不统一。编码按 BOM → 严格 UTF-8 → Shift-JIS 降级，日文老工程不必先转码。**一个 `.ust` 只有一条轨**，想多声部就多选几个文件，按文件名合成多轨。
 
 `.vvproj`（VOICEVOX 编辑器）：
 

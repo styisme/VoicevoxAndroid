@@ -278,6 +278,10 @@
     <string name="song_clear">清空</string>
     <string name="song_demo_loaded">已载入示例旋律</string>
     <string name="song_import_ustx">导入 .ustx</string>
+    <string name="song_import_ust">导入 .ust（可多选合并）</string>
+    <string name="song_imported_ust">已从 .ust 导入 %1$d 条轨道（跳过 %2$d 个休止）</string>
+    <string name="song_follow_on">跟随播放：开</string>
+    <string name="song_follow_off">跟随播放：关</string>
     <string name="song_import_vvproj">导入 .vvproj</string>
     <string name="song_export_ustx">导出 .ustx</string>
     <string name="song_export_vvproj">导出 .vvproj</string>

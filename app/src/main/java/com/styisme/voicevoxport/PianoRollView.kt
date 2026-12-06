@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -72,12 +73,29 @@ class PianoRollView @JvmOverloads constructor(
     var audioLabel: String = ""
         set(value) { field = value; invalidate() }
 
-    /** 播放头位置（tick），< 0 表示不显示。 */
+    /**
+     * 播放头位置（tick），< 0 表示不显示。
+     *
+     * 0.23.0 起带**播放跟进**：给一个 tick 就顺手把画布滚到能看见它的地方，
+     * 不然 59 秒的歌播到第 20 秒就得一直手动往右推。
+     */
     var playheadTick: Int = -1
         set(value) {
             field = value
+            if (value >= 0) ensurePlayheadVisible(value)
             invalidate()
         }
+
+    /**
+     * 播放跟进开关（菜单「跟随播放」）。默认开。
+     *
+     * 用户自己拖动画布后 [FOLLOW_GRACE_MS] 内不抢滚动——边听边看别处的音符是常见操作，
+     * 一拖就被拽回播放头会很难用。
+     */
+    var followPlayhead: Boolean = true
+
+    /** 最近一次用户手动平移/缩放的时间，用来给跟进留一段「别抢」的窗口。 */
+    private var lastUserScrollAt = 0L
 
     // 视图参数
     private var beatWidth = 96f      // 一拍（= tpq tick）的像素宽
@@ -402,6 +420,7 @@ class PianoRollView @JvmOverloads constructor(
                     Mode.SCROLL -> {
                         offsetX -= dx
                         offsetTone += dy / keyHeight
+                        lastUserScrollAt = SystemClock.uptimeMillis()
                         clampScroll()
                         invalidate()
                     }
@@ -525,6 +544,34 @@ class PianoRollView @JvmOverloads constructor(
         offsetTone = offsetTone.coerceIn(bottom.coerceAtMost(top), top)
     }
 
+    /**
+     * 播放跟进：播放头跑出视口就把画布滚过去。
+     *
+     * 横向用「翻页」而不是「贴边」——越界时把播放头放到视口左侧 25%，
+     * 否则每 40ms 只挪几个像素，整首歌画面一直在抖。
+     * 纵向跟着当前音符的音高走：主歌副歌音域差得大时，不用手动上下找。
+     */
+    private fun ensurePlayheadVisible(tick: Int) {
+        if (!followPlayhead) return
+        if (width <= 0 || height <= 0) return
+        if (SystemClock.uptimeMillis() - lastUserScrollAt < FOLLOW_GRACE_MS) return
+        val pxPerTick = beatWidth / score.tpq.coerceAtLeast(1)
+        val contentWidth = (width - keyboardWidth).coerceAtLeast(dp(1f))
+        val margin = dp(24f)
+        val x = tick * pxPerTick - offsetX
+        if (x > contentWidth - margin || x < 0f) {
+            offsetX = (tick * pxPerTick - contentWidth * 0.25f).coerceAtLeast(0f)
+        }
+        val note = score.noteAt(tick) ?: return
+        val top = (offsetTone - note.tone) * keyHeight
+        val pad = keyHeight * 1.5f
+        if (top < pad || top + keyHeight > height - pad) {
+            // 把当前音高挪到视口正中
+            offsetTone = note.tone + (height / 2f) / keyHeight - 0.5f
+            clampScroll()
+        }
+    }
+
     /** 把视口移到某个 tick 附近（播放跟进、导入后定位用）。 */
     fun scrollToTick(tick: Int) {
         val pxPerTick = beatWidth / score.tpq
@@ -575,6 +622,11 @@ class PianoRollView @JvmOverloads constructor(
 
     private fun adjustAlpha(color: Int, alpha: Float): Int =
         Color.argb((Color.alpha(color) * alpha).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+
+    private companion object {
+        /** 用户手动平移后多久内不抢滚动（和朗读页的 auto_follow 用同一套手感）。 */
+        const val FOLLOW_GRACE_MS = 2500L
+    }
 
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
 }

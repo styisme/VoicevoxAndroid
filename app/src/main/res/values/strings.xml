@@ -279,6 +279,10 @@
     <string name="song_clear">Clear</string>
     <string name="song_demo_loaded">Demo melody loaded</string>
     <string name="song_import_ustx">Import .ustx</string>
+    <string name="song_import_ust">Import .ust (pick several to merge)</string>
+    <string name="song_imported_ust">Imported %1$d tracks from .ust (%2$d rests skipped)</string>
+    <string name="song_follow_on">Follow playback: on</string>
+    <string name="song_follow_off">Follow playback: off</string>
     <string name="song_import_vvproj">Import .vvproj</string>
     <string name="song_export_ustx">Export .ustx</string>
     <string name="song_export_vvproj">Export .vvproj</string>

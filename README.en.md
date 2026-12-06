@@ -717,23 +717,41 @@ jitter cannot fling notes away.
 Lyrics accept **kana only** (`Kana.isSingable`): `SongNote.lyric` stores hiragana, and `Kana.toKana()` converts to katakana
 before sending — voicevox_core's singing model wants katakana and fails to parse kanji or English.
 
-### Import / export (`.ustx` / `.vvproj`, both directions)
+### Import / export (`.ustx` / `.ust` / `.vvproj`)
 
-Both formats are read and written by hand against the official schema; no YAML library was pulled in (USTX only uses a
-narrow slice of YAML).
+All three formats are read and written by hand against the official schema; no YAML library was pulled in (USTX only
+uses a narrow slice of YAML).
 
 `.ustx` (OpenUtau):
 
 ```
-tempos[{position,bpm}] / timeSignatures[{barPosition,beatPerBar,beatUnit}]
-tracks[]{singer, phonemizer, TrackName, ...}
-voiceParts[]{position, duration, trackNo, notes[]{position, duration, tone, lyric}}
-resolution: 480
+ustx_version / resolution: 480
+tempos[{position,bpm}] / time_signatures[{bar_position,beat_per_bar,beat_unit}]
+tracks[]{singer, phonemizer, track_name, mute, solo, volume, pan}
+voice_parts[]{position, duration, track_no, notes[]{position, duration, tone, lyric, pitch}}
 ```
 
-`UstxFile.parse` only accepts `resolution: 480` (other resolutions are scaled; absent means 480); `+` in lyrics is kept
-for `toEngineScore()` to merge; unparsable lines are counted in `skipped` and reported. `UstxFile.build` emits a minimal
-project OpenUtau opens directly (singer left empty, OpenUtau calls `USinger.CreateMissing()` to locate a voicebank).
+Keys come in **two spellings**: OpenUtau writes snake_case (`voice_parts` / `track_name`) while the C# properties are
+camelCase (`voiceParts` / `TrackName`). Since 0.22.1 `UstxFile.parse` strips `_`/spaces and lower-cases before comparing,
+so both work (0.22.0 only accepted the latter and threw `no note found in .ustx` on real projects). List items are told
+apart by indent: OpenUtau puts parts at column 0 and notes at 2, older exports of this app used 2 and 6, and both must
+parse. `+` in lyrics is kept for `toEngineScore()` to merge; unparsable lines are counted in `skipped` and reported.
+`UstxFile.build` writes the **real OpenUtau keys**, so the file opens on desktop (singer left empty, OpenUtau calls
+`USinger.CreateMissing()` to locate a voicebank).
+
+`.ust` (legacy UTAU project, 0.23.0):
+
+```
+[#SETTING] Tempo=164.00 ...
+[#0001] Length=240 / Lyric=た / NoteNum=70
+```
+
+UST has **no position field**: a note's position is the sum of every preceding `Length`, so `UstFile.parse` accumulates
+in block order. `Lyric=R` (some tools write `-`) is a rest — the cursor advances and no note is produced, so it becomes
+silence after import; `を → お / ゐ → い / ゑ → え` are normalised (the VOICEVOX score rejects "ヲ"); `PBS/PBW/PBY` pitch
+bends are not converted because tools disagree on the vertical unit (semitone vs cent). Encoding degrades BOM → strict
+UTF-8 → Shift-JIS, so old Japanese projects need no transcoding first. One `.ust` holds a single track: pick several
+files to merge them into several tracks named after the files.
 
 `.vvproj` (VOICEVOX editor):
 

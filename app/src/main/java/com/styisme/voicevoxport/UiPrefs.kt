@@ -32,6 +32,15 @@ object UiPrefs {
         prefs(context).edit().putBoolean("auto_follow", value).apply()
     }
 
+    /**
+     * 钢琴帘播放跟进（0.23.0）：唱到哪滚到哪。和朗读页的 auto_follow 同一个思路，
+     * 但记忆是分开的——听歌时想跟着看谱、朗读时想自己翻，互不影响。
+     */
+    fun rollFollow(context: Context) = prefs(context).getBoolean("roll_follow", true)
+    fun setRollFollow(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("roll_follow", value).apply()
+    }
+
     fun styleId(context: Context) = prefs(context).getInt("style_id", DEFAULT_STYLE_ID)
 
     fun setStyleId(context: Context, value: Int) {

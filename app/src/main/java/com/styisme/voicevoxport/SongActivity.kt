@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import android.provider.OpenableColumns
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
@@ -33,7 +34,7 @@ import java.util.concurrent.Executors
  * 唱歌页（0.14.0 起，0.16.0 扩成多轨）。
  *
  * 功能对标 OpenUtau 手机端：每轨一个钢琴卷帘、可加音频轨、每轨独立音量/声道/静音/独奏，
- * 支持 `.ustx` / `.vvproj` 双向与导出立体声 WAV。
+ * 支持 `.ustx` / `.ust` / `.vvproj` 导入、`.ustx` / `.vvproj` 导出，可导出立体声 WAV。
  *
  * 声库用随包内置的 `s0.vvm`：解析乐谱要一个 `sing` 样式（波音リツ 6000），出声用各角色自己的
  * `frame_decode` 样式。
@@ -113,6 +114,14 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         uri?.let { readText(it) { raw -> importUstx(raw) } }
     }
 
+    /**
+     * `.ust` 支持多选（0.23.0）：UST 一个文件只有一条轨，用户挑几个就按文件名合成几条轨。
+     * 这正是「把 ミク／雨衣／AI 三个 UST 合成一首」的用法，不必先去电脑上转。
+     */
+    private val openUst = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (!uris.isNullOrEmpty()) importUst(uris)
+    }
+
     private val openVvproj = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { readText(it) { raw -> importVvproj(raw) } }
     }
@@ -139,6 +148,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         setContentView(binding.root)
 
         roll = binding.roll
+        roll.followPlayhead = UiPrefs.rollFollow(this)
         singerInput = binding.singerInput
         tempoInput = binding.tempoInput
         status = binding.songStatus
@@ -778,6 +788,62 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
     }
 
+    private fun importUst(uris: List<Uri>) {
+        progress.visibility = View.VISIBLE
+        status.setText(R.string.song_reading)
+        worker.execute {
+            val loaded = mutableListOf<Pair<String, UstFile.Result>>()
+            val errors = mutableListOf<String>()
+            var rests = 0
+            uris.forEach { uri ->
+                runCatching {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("cannot open $uri")
+                    val label = displayName(uri).substringBeforeLast('.').ifBlank { "Track" }
+                    label to UstFile.parse(UstFile.decode(bytes))
+                }.onFailure { error ->
+                    LogStore.error("song", error)
+                    errors.add(error.message ?: "?")
+                }.onSuccess { pair ->
+                    loaded.add(pair)
+                    rests += pair.second.skipped
+                }
+            }
+            ui.post {
+                progress.visibility = View.GONE
+                if (loaded.isEmpty()) {
+                    status.text = getString(R.string.song_failed, errors.firstOrNull() ?: "?")
+                    return@post
+                }
+                // UST 的 Length 就是 480/拍的绝对 tick，所以 tpq 固定 480 直接搬位置
+                val tempo = loaded.first().second.tempo
+                val merged = SongProject(title = loaded.first().first, tempo = tempo, tpq = UST_TPQ)
+                loaded.forEach { (label, result) ->
+                    merged.addTrack(
+                        SongTrack(
+                            name = label,
+                            score = SongScore(
+                                tempo = tempo,
+                                tpq = UST_TPQ,
+                                notes = result.notes.toMutableList(),
+                            ),
+                        ),
+                    )
+                }
+                replaceProject(merged)
+                // UST 里也没有歌手信息：补默认演唱者，否则整首静音
+                if (singers.isNotEmpty()) fillSingers(singers)
+                status.text = getString(R.string.song_imported_ust, merged.tracks.size, rests)
+            }
+        }
+    }
+
+    private fun displayName(uri: Uri): String =
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Track"
+
     private fun importUstx(raw: String) {
         val result = runCatching { UstxFile.parse(raw) }
         result.onSuccess {
@@ -841,7 +907,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, M_IMPORT_USTX, 0, R.string.song_import_ustx)
-        menu.add(0, M_IMPORT_VVPROJ, 1, R.string.song_import_vvproj)
+        menu.add(0, M_IMPORT_UST, 1, R.string.song_import_ust)
+        menu.add(0, M_IMPORT_VVPROJ, 2, R.string.song_import_vvproj)
         menu.add(0, M_EXPORT_USTX, 2, R.string.song_export_ustx)
         menu.add(0, M_EXPORT_VVPROJ, 3, R.string.song_export_vvproj)
         menu.add(0, M_EXPORT_WAV, 4, R.string.song_export_wav)
@@ -853,11 +920,18 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         menu.add(0, M_ZOOM_Y_OUT, 10, R.string.song_zoom_y_out)
         menu.add(0, M_ZOOM_Y_FIT, 11, R.string.song_zoom_y_fit)
         menu.add(0, M_CLEAR_CACHE, 12, R.string.song_cache_clear)
+        menu.add(
+            0,
+            M_FOLLOW,
+            13,
+            if (roll.followPlayhead) R.string.song_follow_on else R.string.song_follow_off,
+        )
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         M_IMPORT_USTX -> { openUstx.launch(arrayOf("*/*")); true }
+        M_IMPORT_UST -> { openUst.launch(arrayOf("*/*")); true }
         M_IMPORT_VVPROJ -> { openVvproj.launch(arrayOf("application/json", "*/*")); true }
         M_EXPORT_USTX -> { saveUstx.launch("song-" + stamp() + ".ustx"); true }
         M_EXPORT_VVPROJ -> { saveVvproj.launch("song-" + stamp() + ".vvproj"); true }
@@ -878,6 +952,14 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         M_ZOOM_Y_FIT -> {
             roll.fitNotesVertically()
+            true
+        }
+        M_FOLLOW -> {
+            val next = !roll.followPlayhead
+            roll.followPlayhead = next
+            UiPrefs.setRollFollow(this, next)
+            invalidateOptionsMenu()
+            status.setText(if (next) R.string.song_follow_on else R.string.song_follow_off)
             true
         }
         M_CLEAR_CACHE -> {
@@ -967,6 +1049,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val SING_MODEL = "s0.vvm"
 
         private const val M_IMPORT_USTX = 9301
+        private const val M_IMPORT_UST = 9314
         private const val M_IMPORT_VVPROJ = 9302
         private const val M_EXPORT_USTX = 9303
         private const val M_EXPORT_VVPROJ = 9304
@@ -979,6 +1062,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_ZOOM_Y_OUT = 9311
         private const val M_ZOOM_Y_FIT = 9312
         private const val M_CLEAR_CACHE = 9313
+        private const val M_FOLLOW = 9315
+
+        /** UST 的 Length 是 480/拍，导入时固定用这个分辨率，音符位置才能原样搬。 */
+        private const val UST_TPQ = 480
 
         fun intent(context: android.content.Context) = Intent(context, SongActivity::class.java)
     }

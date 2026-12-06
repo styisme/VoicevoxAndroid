@@ -278,6 +278,10 @@
     <string name="song_clear">クリア</string>
     <string name="song_demo_loaded">デモ旋律を読み込みました</string>
     <string name="song_import_ustx">.ustx を読み込む</string>
+    <string name="song_import_ust">.ust を読み込む（複数選択で結合）</string>
+    <string name="song_imported_ust">.ust から %1$d トラックを読み込み（休符 %2$d 個をスキップ）</string>
+    <string name="song_follow_on">再生に追従：オン</string>
+    <string name="song_follow_off">再生に追従：オフ</string>
     <string name="song_import_vvproj">.vvproj を読み込む</string>
     <string name="song_export_ustx">.ustx に書き出す</string>
     <string name="song_export_vvproj">.vvproj</string>

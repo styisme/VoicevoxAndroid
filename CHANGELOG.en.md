@@ -3,7 +3,33 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.22.1 = 28); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.23.0 = 29); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.23.0] - 2026-12-06
+
+### Added
+
+- **`.ust` import (legacy UTAU projects)**: new "Import .ust" entry in the song menu. UST has no position
+  field, so positions accumulate from each block's `Length`; `Lyric=R` (some tools write `-`) rests advance
+  the cursor without producing a note, so they turn into silence after import; `を → お / ゐ → い / ゑ → え`
+  are normalised; encoding degrades automatically BOM → UTF-8 → Shift-JIS (older Japanese projects are
+  usually Shift-JIS). `PBS/PBW/PBY` pitch bends are not converted, for the same reason as
+  `tools/ust2ustx.py`.
+- **Multi-select `.ust` merging**: pick several `.ust` files at once and they become several tracks named
+  after the files — merging the ミク / 雨衣 / AI projects into one song now happens on the phone, no desktop
+  conversion needed.
+- **Piano roll follows playback**: when the playhead leaves the viewport the canvas scrolls along.
+  Horizontally it page-flips (playhead lands at 25% from the left instead of nudging a few pixels every
+  40 ms, which makes the whole song jitter); vertically it centres the current note's pitch, so a wide
+  verse/chorus range no longer needs manual scrolling. New menu toggle "Follow playback: on/off",
+  persisted in `ui_prefs`; after the user pans the canvas manually it stays out of the way for 2.5 s
+  (same feel as `auto_follow` on the reading page).
+
+### Tests
+
+- New `UstFileTest`: position accumulation with rests, Shift-JIS, UTF-8 BOM, empty project.
+- Verified on the three real UST files (ミク / 雨衣 / AI): 472 / 359 / 50 notes, 164 BPM, end ticks
+  181049 / 181732 / 131125 — identical to a direct PyYAML read via `tools/ust2ustx.py`.
 
 ## [0.22.1] - 2026-12-06
 

@@ -699,23 +699,41 @@ FrameAudioQuery          --frameSynthesis(singerStyle)-------------> WAV
 歌詞は**かな**のみ受け付けます（`Kana.isSingable`）：`SongNote.lyric` はひらがなを保持し、エンジンへ送る前に
 `Kana.toKana()` でカタカナへ変換します。voicevox_core の歌唱モデルはカタカナを要求し、漢字や英語は解析に失敗します。
 
-### インポート / エクスポート（`.ustx` / `.vvproj` の双方向）
+### インポート / エクスポート（`.ustx` / `.ust` / `.vvproj`）
 
-どちらの形式も公式 schema に沿って手書きで読み書きしており、YAML ライブラリは入れていません（USTX で使うのはごく狭い範囲の
-YAML だけです）。
+3 つの形式とも公式 schema に沿って手書きで読み書きしており、YAML ライブラリは入れていません（USTX で使うのはごく狭い
+範囲の YAML だけです）。
 
 `.ustx`（OpenUtau）：
 
 ```
-tempos[{position,bpm}] / timeSignatures[{barPosition,beatPerBar,beatUnit}]
-tracks[]{singer, phonemizer, TrackName, ...}
-voiceParts[]{position, duration, trackNo, notes[]{position, duration, tone, lyric}}
-resolution: 480
+ustx_version / resolution: 480
+tempos[{position,bpm}] / time_signatures[{bar_position,beat_per_bar,beat_unit}]
+tracks[]{singer, phonemizer, track_name, mute, solo, volume, pan}
+voice_parts[]{position, duration, track_no, notes[]{position, duration, tone, lyric, pitch}}
 ```
 
-`UstxFile.parse` は `resolution: 480` のみ受け付けます（他の解像度は比例換算、省略時も 480 扱い）。歌詞の `+` は
-`toEngineScore()` での統合用に保持し、解析できない行は `skipped` に数えて通知します。`UstxFile.build` は OpenUtau が直接
-開ける最小構成を出力します（singer は空にし、OpenUtau が `USinger.CreateMissing()` で音源を探します）。
+キー名は**2 通り**あります：OpenUtau が書き出すのは snake_case（`voice_parts` / `track_name`）で、C# のプロパティ名は
+camelCase（`voiceParts` / `TrackName`）です。0.22.1 以降の `UstxFile.parse` は `_` と空白を除いて小文字化してから比較する
+ため、どちらでも読めます（0.22.0 は後者しか受け付けず、実在のプロジェクトで `no note found in .ustx` を投げていました）。
+リスト項目はインデントで判別します：OpenUtau はパートが 0 桁・音符が 2 桁、旧版の本アプリの書き出しは 2 桁・6 桁で、
+両方を読める必要があります。歌詞の `+` は `toEngineScore()` での統合用に保持し、解析できない行は `skipped` に数えて
+通知します。`UstxFile.build` は **OpenUtau 本来のキー名**で書き出すので、PC でもそのまま開けます（singer は空にし、
+OpenUtau が `USinger.CreateMissing()` で音源を探します）。
+
+`.ust`（UTAU 旧形式、0.23.0）：
+
+```
+[#SETTING] Tempo=164.00 ...
+[#0001] Length=240 / Lyric=た / NoteNum=70
+```
+
+UST には **position フィールドがありません**：n 番目の音符の位置は、それ以前のすべての `Length` の合計です。そのため
+`UstFile.parse` はブロック順に積算します。`Lyric=R`（`-` を使うツールもあります）は休符で、位置だけ進めて音符を作らない
+ため、読み込み後は無音になります。`を → お / ゐ → い / ゑ → え` を正規化し（VOICEVOX の楽譜は「ヲ」を受け付けません）、
+`PBS/PBW/PBY` のピッチベンドはツールごとに縦軸の単位（半音 / セント）が揃っていないため変換しません。文字コードは
+BOM → 厳密 UTF-8 → Shift-JIS の順に切り替えるので、古い日本語プロジェクトも変換不要です。1 つの `.ust` は 1 トラック
+だけなので、複数声部はファイルを複数選び、ファイル名のトラックとして結合します。
 
 `.vvproj`（VOICEVOX エディタ）：
 
