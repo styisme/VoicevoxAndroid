@@ -52,54 +52,59 @@ def parse_ust(path):
 
 
 def build(name, tempo, tracks, resolution=480):
-    """tracks: [(track_name, [(position, length, tone, lyric)])]"""
+    """tracks: [(track_name, [(position, length, tone, lyric)])]
+
+    写出的是 **OpenUtau 原版写盘格式**（snake_case 键名、列表项顶格），
+    这样 OpenUtau 电脑版和 VoicevoxAndroid 0.22.1+ 都能直接读；0.22.0 只认旧的
+    camelCase（ustxVersion / TrackName / voiceParts），那个格式 OpenUtau 是打不开的。
+    """
     end = max([pos + length for _, notes in tracks for pos, length, _, _ in notes] + [resolution])
     out = [
-        "ustxVersion: 0.6",
+        'ustx_version: "0.7"',
         'name: "%s"' % name,
         'comment: "Converted from .ust"',
-        'outputDir: "Vocal"',
-        'cacheDir: "UCache"',
+        'output_dir: "Vocal"',
+        'cache_dir: "UCache"',
         "resolution: %d" % resolution,
         "key: 0",
-        "timeSignatures:",
-        "  - barPosition: 0",
-        "    beatPerBar: 4",
-        "    beatUnit: 4",
+        "time_signatures:",
+        "- bar_position: 0",
+        "  beat_per_bar: 4",
+        "  beat_unit: 4",
         "tempos:",
-        "  - position: 0",
-        "    bpm: %s" % (int(tempo) if tempo % 1 == 0 else tempo),
+        "- position: 0",
+        "  bpm: %s" % (int(tempo) if tempo % 1 == 0 else tempo),
         "tracks:",
     ]
     for track_name, _ in tracks:
         out.extend([
-            '  - singer: ""',
-            '    phonemizer: ""',
-            '    TrackName: "%s"' % track_name,
-            '    TrackColor: "Blue"',
-            "    Mute: false",
-            "    Solo: false",
-            "    Volume: 0",
-            "    Pan: 0",
+            '- singer: ""',
+            '  phonemizer: ""',
+            '  track_name: "%s"' % track_name,
+            '  track_color: "Blue"',
+            "  mute: false",
+            "  solo: false",
+            "  volume: 0",
+            "  pan: 0",
         ])
-    out.append("voiceParts:")
+    out.append("voice_parts:")
     for index, (track_name, notes) in enumerate(tracks):
         if not notes:
             continue
         out.extend([
-            "  - position: 0",
-            "    duration: %d" % end,
-            "    trackNo: %d" % index,
-            '    name: "%s"' % track_name,
-            '    comment: ""',
-            "    notes:",
+            "- duration: %d" % end,
+            "  position: 0",
+            "  track_no: %d" % index,
+            '  name: "%s"' % track_name,
+            '  comment: ""',
+            "  notes:",
         ])
         for position, length, tone, lyric in sorted(notes):
             out.extend([
-                "      - position: %d" % position,
-                "        duration: %d" % length,
-                "        tone: %d" % tone,
-                '        lyric: "%s"' % lyric.replace('"', '\\"'),
+                "  - position: %d" % position,
+                "    duration: %d" % length,
+                "    tone: %d" % tone,
+                '    lyric: "%s"' % lyric.replace('"', '\\"'),
             ])
     return "\n".join(out) + "\n"
 
