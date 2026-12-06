@@ -8,7 +8,7 @@
 
 VOICEVOX CORE 0.17.1 を **完全オフライン・オンデバイス推論** の Android 読み上げアプリにしたものです。Python も VOICEVOX ENGINE もネットワークも不要です。
 
-**ドキュメント**：[ビルドとクラウドビルド](#0-リポジトリの中身と動かし方) · [ローカル API](docs/API.ja.md) · [変更履歴](CHANGELOG.ja.md) ·
+**ドキュメント**：[**使用ガイド(中文 / English / 日本語 Wiki)**](https://github.com/styisme/VoicevoxAndroid/wiki) · [ビルドとクラウドビルド](#0-リポジトリの中身と動かし方) · [ローカル API](docs/API.ja.md) · [変更履歴](CHANGELOG.ja.md) ·
 [コントリビュート](CONTRIBUTING.ja.md) · [ライセンス範囲](LICENSE-SCOPE.ja.md) · [サードパーティ](THIRD-PARTY-NOTICES.ja.md) · [規約の参考訳](licenses/README.md) ·
 [AI 関与の開示](AI_DISCLOSURE.ja.md) · [AI 開発ガイドライン](docs/AI-DEVELOPMENT-GUIDELINES.ja.md)
 
