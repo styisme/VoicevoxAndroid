@@ -66,8 +66,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 35
-        versionName = "0.27.0"
+        versionCode = 36
+        versionName = "0.28.0"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -173,4 +173,7 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     testImplementation("junit:junit:4.13.2")
+    // 单测里要真跑 JSON：android.jar 的 org.json 是 mock 过的，put/opt 全抛 not mocked。
+    // 只为单元测试编译路径服务，不会进 APK（release 只依赖 libs/ 里的 jar）。
+    testImplementation(files("testlibs/json-20240303.jar"))
 }

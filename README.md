@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.27.0）
+# VOICEVOX Mobile（Android 移植版 / 0.28.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,25 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二四、0.28.0：自创第三种格式 `.vvmproj`（颤音与力度有地方存了）
+
+`.ustx` 和 `.vvproj` 都是别人家的格式，装不下这个 App 能编的表情：USTX 的 vibrato 是 OpenUtau 的语义，
+VVPROJ 连力度曲线都没有，两者都没有「逐点的音量倍率」。所以调完颤音和强弱一导出，就只剩下直音，
+唯一的副本是那份自动保存的草稿——换台机器就没了。这一版补上第三种格式，**两种老格式照旧能读能写**。
+
+- **它是什么**：一份 JSON 文本（`format: "voicevox-mobile-project"`、`version: 1`），能进 git、能手改。
+  音符写成对象，颤音只在真的颤的时候才写 `vibrato` 块；曲线点写成
+  `{"position":0,"semitone":-0.5}` / `{"position":0,"gain":1.35}`；音频轨只存文件名、时长、峰值、路径，
+  **不内嵌音频本体**——否则几百 KB 会变成几十 MB，还不能 diff。
+- **哪里用**：唱歌页菜单「导入工程 / 导出工程」。导入后状态栏报「几轨、几个音、几个颤音、几个力度点」，
+  一眼能看出表情有没有跟上来。延音 `+` 原样存在文件里，不在写入时预先合并（合并是渲染时的事）。
+- **兼容**：读文件一律「未知字段忽略、缺失字段给默认值」。音频缓存被系统清掉、或工程来自另一台机器时，
+  只跳过那条音频轨并计数，歌唱轨照常打开；0 长度的音符读入即丢（引擎拒唱，留着只会让渲染崩）。
+- **导出提醒**：存 `.ustx` / `.vvproj` 时若有颤音或力度，先弹一句「这两种格式存不下，想要完整保存请另存
+  `.vvmproj`」，不再让人默默丢成果。
+- **草稿同源**：草稿和工程文件现在共用 `ProjectFile` 一套序列化。0.26 就吃过亏——草稿存了颤音、导出没存，
+  两边字段慢慢对不上；现在改一处两边同时生效。
 
 ## 七之二三、0.27.0：「＋」延音（OpenUtau 同款）
 

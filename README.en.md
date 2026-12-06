@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.27.0)
+# VOICEVOX Mobile (Android port / 0.28.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,31 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-4. 0.28.0: `.vvmproj`, a third format of our own (vibrato and volume get a home)
+
+`.ustx` and `.vvproj` are other people's formats and cannot hold what this app can edit: USTX's vibrato is
+OpenUtau's semantics, VVPROJ has no volume curve at all, and neither has "per-point volume multiplier".
+So the moment you export after tuning vibrato and dynamics, what comes out is a flat take, and the only
+other copy is the auto-saved draft — gone with the machine. This release adds a third format, and **both
+old formats still read and write exactly as before**.
+
+- **What it is**: JSON text (`format: "voicevox-mobile-project"`, `version: 1`) that you can commit and
+  hand-edit. Notes are objects, and `vibrato` is written only when the note actually vibrates; curve points
+  are `{"position":0,"semitone":-0.5}` / `{"position":0,"gain":1.35}`; audio tracks keep only file name,
+  length, peaks and path, **never the audio itself** — otherwise a few hundred KB becomes tens of MB and
+  still cannot be diffed.
+- **Where**: the song screen's "Open project / Save project" menu. After import the status line reports
+  "N tracks, N notes, N with vibrato, N volume points", so you can see the expression arrived. Hold notes
+  stay as `+` in the file; merging happens at render time, not on save.
+- **Compatibility**: reading is always "ignore unknown fields, default missing ones". If an audio cache has
+  been cleared or the project came from another machine, only that audio track is skipped and counted while
+  the singing tracks still open; zero-length notes are dropped on read (the engine refuses them and keeping
+  them only breaks rendering).
+- **Export warning**: saving `.ustx` / `.vvproj` with vibrato or volume present first warns that those two
+  formats cannot store them and suggests saving a `.vvmproj` too.
+- **One serializer**: the draft and the project file now share `ProjectFile`. 0.26 already paid for having
+  two: the draft stored vibrato, the export format did not, and the field lists drifted apart.
 
 ## 7s-3. 0.27.0: `+` hold notes, the OpenUtau way
 

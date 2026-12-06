@@ -172,11 +172,17 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     private val saveUstx = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        uri?.let { writeText(it, UstxFile.build(project), "ustx") }
+        uri?.let {
+            warnLostExpression("USTX")
+            writeText(it, UstxFile.build(project), "ustx")
+        }
     }
 
     private val saveVvproj = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let { writeText(it, VvProjSong.buildProject(project), "vvproj") }
+        uri?.let {
+            warnLostExpression("VVPROJ")
+            writeText(it, VvProjSong.buildProject(project), "vvproj")
+        }
     }
 
     private val saveWav = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
@@ -185,6 +191,17 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private val saveMp3 = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/mpeg")) { uri ->
         uri?.let { exportSong(it, SongExporter.Format.MP3) }
+    }
+
+    /** `.vvmproj`（本项目自创的完整工程格式）：颤音、力度曲线、调音、多轨、音频轨都在里面。 */
+    private val openProject = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { readText(it) { raw -> importProject(raw) } }
+    }
+
+    private val saveProject = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let {
+            writeText(it, ProjectFile.build(project, "VOICEVOX Mobile " + versionText()), ProjectFile.EXTENSION)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1508,6 +1525,55 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
     }
 
+    /**
+     * 载入 `.vvmproj`：本 App 的完整工程，**颤音与力度曲线都在这**，这也是自创这个格式的唯一理由
+     * （`.ustx` / `.vvproj` 装不下它们，导出就只剩直音）。
+     */
+    private fun importProject(raw: String) {
+        val result = runCatching { ProjectFile.parse(raw) }
+        result.onSuccess { loaded ->
+            if (loaded.project.tracks.isEmpty()) {
+                status.setText(R.string.song_project_empty)
+                return@onSuccess
+            }
+            replaceProject(loaded.project)
+            // 工程里存了歌手：fillSingers 只会补「还没有歌手」的轨，不会把存好的换掉
+            if (singers.isNotEmpty()) fillSingers(singers)
+            status.text = getString(
+                R.string.song_imported_project,
+                loaded.project.tracks.size,
+                loaded.notes,
+                loaded.vibratoNotes,
+                loaded.volumePoints,
+            )
+            if (loaded.skippedAudio > 0) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.song_project_audio_missing, loaded.skippedAudio),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }.onFailure { error ->
+            LogStore.error("song", error)
+            Toast.makeText(this, R.string.song_project_bad, Toast.LENGTH_LONG).show()
+            status.text = getString(R.string.song_failed, error.message ?: "?")
+        }
+    }
+
+    private fun versionText(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    }.getOrDefault("?")
+
+    /**
+     * 导出 `.ustx` / `.vvproj` 前的提醒：这两种格式都没有「颤音 / 力度曲线」的容身之处，
+     * 有表情的工程导出去会变回直音。要么一起存一份 `.vvmproj`，要么用户自己认了这个损失。
+     */
+    private fun warnLostExpression(kind: String) {
+        val expression = project.tracks.any { !it.isAudio && (it.score.volumeEdit.isNotEmpty() || it.score.notes.any { n -> n.vibratoDepth != 0.0 }) }
+        if (!expression) return
+        Toast.makeText(this, getString(R.string.song_expression_not_saved, kind), Toast.LENGTH_LONG).show()
+    }
+
     private fun displayName(uri: Uri): String =
         runCatching {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -1579,11 +1645,13 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, M_IMPORT_USTX, 0, R.string.song_import_ustx)
-        menu.add(0, M_IMPORT_UST, 1, R.string.song_import_ust)
+        menu.add(0, M_IMPORT_PROJECT, 1, R.string.song_import_project)
+        menu.add(0, M_IMPORT_UST, 2, R.string.song_import_ust)
         menu.add(0, M_IMPORT_VVPROJ, 2, R.string.song_import_vvproj)
         menu.add(0, M_EXPORT_USTX, 2, R.string.song_export_ustx)
         menu.add(0, M_EXPORT_VVPROJ, 3, R.string.song_export_vvproj)
-        menu.add(0, M_EXPORT_WAV, 4, R.string.song_export_wav)
+        menu.add(0, M_EXPORT_PROJECT, 4, R.string.song_export_project)
+        menu.add(0, M_EXPORT_WAV, 5, R.string.song_export_wav)
         menu.add(0, M_ADD_AUDIO, 5, R.string.song_add_audio)
         menu.add(0, M_DEMO, 6, R.string.song_demo)
         menu.add(0, M_CLEAR_PITCH, 7, R.string.song_pitch_clear)
@@ -1624,6 +1692,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        M_IMPORT_PROJECT -> { openProject.launch(arrayOf("application/json", "application/octet-stream", "*/*")); true }
+        M_EXPORT_PROJECT -> { saveProject.launch("song-" + stamp() + "." + ProjectFile.EXTENSION); true }
         M_IMPORT_USTX -> { openUstx.launch(arrayOf("*/*")); true }
         M_IMPORT_UST -> { openUst.launch(arrayOf("*/*")); true }
         M_IMPORT_VVPROJ -> { openVvproj.launch(arrayOf("application/json", "*/*")); true }
@@ -1798,6 +1868,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         /** 内置的歌唱模型文件名（assets/models 里那份，也是官方 s0.vvm）。 */
         private const val SING_MODEL = "s0.vvm"
 
+        private const val M_IMPORT_PROJECT = 9327
+        private const val M_EXPORT_PROJECT = 9328
         private const val M_IMPORT_USTX = 9301
         private const val M_IMPORT_UST = 9314
         private const val M_IMPORT_VVPROJ = 9302

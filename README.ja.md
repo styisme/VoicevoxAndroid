@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.27.0）
+# VOICEVOX Mobile（Android 移植版 / 0.28.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,28 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-4. 0.28.0：独自形式 `.vvmproj`（ビブラートと音量の置き場所）
+
+`.ustx` と `.vvproj` は他者の形式で、このアプリが編集できる表情を入れられません。USTX の vibrato は
+OpenUtau の意味論、VVPROJ には音量カーブすら無く、どちらにも「点ごとの音量倍率」はありません。
+だからビブラートと強弱を詰めて書き出すと平板な直音になり、残る写しは自動保存の下書きだけ——
+マシンを変えれば消えます。今回、三つ目の形式を追加し、**既存の二形式は今まで通り読み書きできます**。
+
+- **中身**：git に入り手で直せる JSON テキスト（`format: "voicevox-mobile-project"`, `version: 1`）。
+  音符はオブジェクトで、`vibrato` は実際に揺れる時だけ書きます。カーブ点は
+  `{"position":0,"semitone":-0.5}` / `{"position":0,"gain":1.35}`、音声トラックはファイル名・長さ・
+  ピーク・パスのみで**音声本体は埋め込みません**（数百 KB が数十 MB になり diff も効かなくなります）。
+- **どこで**：歌唱画面のメニュー「プロジェクトを開く／保存」。読み込み後のステータス行に
+  「N トラック・N 音符・ビブラート N・音量 N 点」を出すので、表情が付いてきたか分かります。
+  延音 `+` はファイルにそのまま保存し、保存時に予め併合はしません（併合は描画時）。
+- **互換**：読み込みは常に「未知のフィールドは無視、欠けたフィールドは既定値」。音声キャッシュが消えた
+  ／別マシン由来なら、その音声トラックだけ飛ばして数え、歌唱トラックは開きます。長さ 0 の音符は
+  読み込み時に捨てます（エンジンが歌わず、残すと描画が壊れます）。
+- **書き出し時の警告**：`.ustx` / `.vvproj` に保存するとき、ビブラートや音量があれば
+  「この二形式には保存できないので `.vvmproj` も保存してください」と先に伝えます。
+- **シリアライザは一つ**：下書きとプロジェクトファイルは `ProjectFile` を共有します。0.26 では
+  下書きだけビブラートを保存し、フィールドが静かにずれていきました。
 
 ## 7s-3. 0.27.0：「＋」延音（OpenUtau と同じ）
 

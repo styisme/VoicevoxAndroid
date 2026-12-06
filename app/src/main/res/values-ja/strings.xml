@@ -294,6 +294,13 @@
     <string name="song_demo">デモを読み込む</string>
     <string name="song_clear">クリア</string>
     <string name="song_demo_loaded">デモ旋律を読み込みました</string>
+    <string name="song_import_project">プロジェクトを開く（.vvmproj）</string>
+    <string name="song_export_project">プロジェクトを保存（.vvmproj）</string>
+    <string name="song_imported_project">%1$d トラック / %2$d 音符（ビブラート %3$d、音量 %4$d 点）</string>
+    <string name="song_project_audio_missing">音声ファイルが見つからない音声トラック %1$d 件を飛ばしました</string>
+    <string name="song_project_empty">このプロジェクトにはトラックがありません</string>
+    <string name="song_project_bad">VOICEVOX Mobile のプロジェクトファイルではありません</string>
+    <string name="song_expression_not_saved">%1$s にはビブラートと音量カーブを保存できません。.vvmproj も保存しないと、この表情は失われます。</string>
     <string name="song_import_ustx">.ustx を読み込む</string>
     <string name="song_import_ust">.ust を読み込む（複数選択で結合）</string>
     <string name="song_imported_ust">.ust から %1$d トラックを読み込み（休符 %2$d 個をスキップ）</string>

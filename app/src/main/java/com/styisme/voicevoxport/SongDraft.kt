@@ -1,12 +1,7 @@
 package com.styisme.voicevoxport
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * 工程草稿（自动保存）。
@@ -18,6 +13,8 @@ import java.util.Locale
  * 这里每 1.5 秒（失焦/退到后台时立刻）把工程落到 `filesDir/drafts/song.json`，
  * 下次进唱歌页直接恢复。**不能**复用 `.vvproj` 序列化：`VvProjSong.buildSongSection`
  * 按 VVPROJ 规范只写歌唱轨，音频轨会被丢掉，而草稿必须原样恢复音频轨。
+ * 序列化本身交给 [ProjectFile]（`.vvmproj` 同一个实现）：草稿和工程文件必须是同一种数据，
+ * 否则「草稿能恢复、导出却丢表情」这类问题迟早再来一次。
  *
  * 写入用 tmp + rename：写到一半被杀不会留下半截 JSON。
  */
@@ -60,148 +57,19 @@ object SongDraft {
 
     // ------------------------------------------------------------------
 
-    private fun build(project: SongProject, context: Context): String {
-        val tracks = JSONArray()
-        project.tracks.forEach { track ->
-            val notes = JSONArray()
-            track.score.notes.sortedBy { it.position }.forEach { note ->
-                notes.put(
-                    JSONArray()
-                        .put(note.position)
-                        .put(note.duration)
-                        .put(note.tone)
-                        .put(note.lyric)
-                        // 0.26.0：颤音跟着音符一起存，否则重启草稿会「白调」
-                        .put(round(note.vibratoDepth))
-                        .put(round(note.vibratoRate))
-                        .put(round(note.vibratoDelay))
-                )
-            }
-            val pitch = JSONArray()
-            track.score.pitchEdit.sortedBy { it.position }.forEach { point ->
-                pitch.put(JSONArray().put(point.position).put(round(point.semitone)))
-            }
-            val volume = JSONArray()
-            track.score.volumeEdit.sortedBy { it.position }.forEach { point ->
-                volume.put(JSONArray().put(point.position).put(round(point.gain)))
-            }
-            val json = JSONObject()
-                .put("name", track.name)
-                .put("singer", track.singerStyleId)
-                .put("mute", track.mute)
-                .put("solo", track.solo)
-                .put("gain", round(track.gainDb))
-                .put("pan", round(track.pan))
-                .put("notes", notes)
-                .put("pitch", pitch)
-                .put("volume", volume)
-            if (track.isAudio) {
-                val peaks = JSONArray()
-                track.peaks.forEach { peaks.put(round(it.toDouble())) }
-                json.put(
-                    "audio",
-                    JSONObject()
-                        .put("path", track.audioPath)
-                        .put("seconds", round(track.audioSeconds))
-                        .put("peaks", peaks),
-                )
-            }
-            tracks.put(json)
-        }
-        return JSONObject()
-            .put("schema", SCHEMA)
-            .put("savedAt", now())
-            .put("version", versionName(context))
-            .put("title", project.title)
-            .put("tempo", round(project.tempo))
-            .put("tpq", project.tpq)
-            .put("active", project.activeIndex)
-            .put("tracks", tracks)
-            .toString()
-    }
+    /**
+     * 草稿就是「本 App 的工程格式」+ 一个固定落点：序列化统一交给 [ProjectFile]，
+     * 别再维护第二份 JSON 逻辑（0.26 就吃过一次亏：草稿存了颤音、导出格式没存，两边字段慢慢对不上）。
+     */
+    private fun build(project: SongProject, context: Context): String =
+        ProjectFile.build(project, "VOICEVOX Mobile ${versionName(context)}")
 
     private fun parse(raw: String): Loaded {
-        val root = JSONObject(raw)
-        val savedAt = root.optString("savedAt", "?")
-        val project = SongProject(
-            title = root.optString("title", "Song"),
-            tempo = root.optDouble("tempo", 120.0).coerceIn(20.0, 400.0),
-            tpq = root.optInt("tpq", 480).takeIf { it > 0 } ?: 480,
-        )
-        var skipped = 0
-        val tracks = root.optJSONArray("tracks") ?: JSONArray()
-        for (i in 0 until tracks.length()) {
-            val json = tracks.optJSONObject(i) ?: continue
-            val score = SongScore(tempo = project.tempo, tpq = project.tpq)
-            json.optJSONArray("notes")?.let { array ->
-                for (n in 0 until array.length()) {
-                    val note = array.optJSONArray(n) ?: continue
-                    score.notes.add(
-                        SongNote(
-                            position = note.optInt(0, 0),
-                            duration = note.optInt(1, 0),
-                            tone = note.optInt(2, 60),
-                            lyric = note.optString(3, "ら"),
-                            // 老草稿没有这三项：默认 0 = 不颤
-                            vibratoDepth = note.optDouble(4, 0.0),
-                            vibratoRate = note.optDouble(5, 5.5),
-                            vibratoDelay = note.optDouble(6, 0.2),
-                        )
-                    )
-                }
-            }
-            json.optJSONArray("pitch")?.let { array ->
-                for (n in 0 until array.length()) {
-                    val point = array.optJSONArray(n) ?: continue
-                    score.pitchEdit.add(PitchPoint(point.optInt(0, 0), point.optDouble(1, 0.0)))
-                }
-            }
-            json.optJSONArray("volume")?.let { array ->
-                for (n in 0 until array.length()) {
-                    val point = array.optJSONArray(n) ?: continue
-                    score.volumeEdit.add(VolumePoint(point.optInt(0, 0), point.optDouble(1, 1.0)))
-                }
-            }
-            val audio = json.optJSONObject("audio")
-            var audioPath: String? = null
-            var audioSeconds = 0.0
-            var peaks = FloatArray(0)
-            if (audio != null) {
-                val path = audio.optString("path", "")
-                // 缓存文件可能被系统清掉：找不到就跳过这条轨，而不是让整份草稿不可用
-                if (path.isNotEmpty() && File(path).isFile) {
-                    audioPath = path
-                    audioSeconds = audio.optDouble("seconds", 0.0)
-                    val array = audio.optJSONArray("peaks")
-                    peaks = FloatArray(array?.length() ?: 0) { array!!.optDouble(it, 0.0).toFloat() }
-                } else {
-                    skipped++
-                }
-            }
-            project.tracks.add(
-                SongTrack(
-                    name = json.optString("name", "Track"),
-                    score = score,
-                    singerStyleId = json.optInt("singer", 0),
-                    mute = json.optBoolean("mute", false),
-                    solo = json.optBoolean("solo", false),
-                    gainDb = json.optDouble("gain", 0.0).coerceIn(-60.0, 12.0),
-                    pan = json.optDouble("pan", 0.0).coerceIn(-100.0, 100.0),
-                    audioPath = audioPath,
-                    audioSeconds = audioSeconds,
-                    peaks = peaks,
-                )
-            )
-        }
-        project.activeIndex = root.optInt("active", 0).coerceIn(0, (project.tracks.size - 1).coerceAtLeast(0))
-        return Loaded(project, savedAt, skipped)
+        val loaded = ProjectFile.parse(raw)
+        return Loaded(loaded.project, loaded.savedAt, loaded.skippedAudio)
     }
 
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
-
-    private fun round(value: Double) = Math.round(value * 1000.0) / 1000.0
-
-    private fun now() = SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date())
 
     private fun versionName(context: Context): String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"

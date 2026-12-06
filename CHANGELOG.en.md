@@ -3,7 +3,50 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.26.0 = 34); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.28.0 = 36); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.28.0] - 2026-12-06
+
+The last missing piece: **vibrato and volume finally survive a save**.
+
+### Added
+
+- **`.vvmproj`, the app's own project format.** Until now there were only two exits, `.ustx` and `.vvproj`,
+  and both belong to someone else, so they cannot hold what this app can edit: USTX's vibrato is OpenUtau's
+  own semantics, VVPROJ has no volume curve at all, and neither has "per-point volume multiplier". So after
+  tuning vibrato and dynamics for half an hour you export and get a flat, expressionless take — the only
+  copy left was the auto-saved draft, which dies with the machine. A third format now owns that job, and
+  **both old formats still read and write as before**, so interoperability loses nothing.
+- The format is human-readable JSON you can commit and hand-edit (`format: "voicevox-mobile-project"`,
+  `version: 1`): notes as objects (`position` / `duration` / `tone` / `lyric`, with `vibrato` written only
+  when the note actually vibrates), curve points as `{"position":0,"semitone":-0.5}` /
+  `{"position":0,"gain":1.35}`, and audio tracks as metadata only — file name, length, peaks, path,
+  **never the audio itself**. Embedding it would turn a few hundred KB into tens of MB and still be
+  undiffable.
+- Two new menu items in the song screen ("Open project / Save project"), both for `.vvmproj`. After import
+  the status line reports "N tracks, N notes, N with vibrato, N volume points", so you can see at a glance
+  that the expression came along.
+- Exporting `.ustx` / `.vvproj` now warns first when the project contains vibrato or volume curves:
+  those two formats cannot store them, save a `.vvmproj` too if you want them kept.
+
+### Changed
+
+- **The draft and the project file share one serializer** (`ProjectFile`). The draft used to carry its own
+  JSON logic, and 0.26 already paid for it: the draft stored vibrato, the export format did not, and the
+  two field lists quietly drifted apart. Now one change applies to both, so they cannot diverge again.
+- Reading is always "ignore unknown fields, default missing ones": an old build opens a new file without
+  crashing, a new build reads an old file. If an audio cache has been cleared or the project comes from
+  another machine, only that audio track is skipped (and counted) while the singing tracks still open;
+  zero-length notes are dropped on read, because the engine refuses to sing them and keeping them only
+  makes rendering crash.
+
+### Tests
+
+- New `ProjectFileTest` with 10 cases (round trip, byte-stable re-save, `vibrato` omitted when flat, legacy
+  compact-array draft, unknown fields, zero-length notes, missing audio, foreign JSON rejected, volume
+  clamping, empty project) — **57 cases** in total, all green.
+- Unit tests need a real JSON implementation: the `org.json` in `android.jar` is mocked (`put`/`opt` throw
+  "not mocked"), so `org/json` was added to the test classpath only (`app/testlibs/`, never in the APK).
 
 ## [0.27.0] - 2026-12-06
 

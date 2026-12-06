@@ -295,6 +295,13 @@
     <string name="song_demo">Load demo</string>
     <string name="song_clear">Clear</string>
     <string name="song_demo_loaded">Demo melody loaded</string>
+    <string name="song_import_project">Open project (.vvmproj)</string>
+    <string name="song_export_project">Save project (.vvmproj)</string>
+    <string name="song_imported_project">%1$d track(s), %2$d note(s) — %3$d with vibrato, %4$d volume points</string>
+    <string name="song_project_audio_missing">%1$d audio track(s) skipped: the audio file is gone</string>
+    <string name="song_project_empty">This project has no track</string>
+    <string name="song_project_bad">Not a VOICEVOX Mobile project file</string>
+    <string name="song_expression_not_saved">Vibrato and volume curves are not part of %1$s. Save a .vvmproj too, or they are lost.</string>
     <string name="song_import_ustx">Import .ustx</string>
     <string name="song_import_ust">Import .ust (pick several to merge)</string>
     <string name="song_imported_ust">Imported %1$d tracks from .ust (%2$d rests skipped)</string>

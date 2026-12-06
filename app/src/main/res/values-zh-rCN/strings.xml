@@ -294,6 +294,13 @@
     <string name="song_demo">载入示例</string>
     <string name="song_clear">清空</string>
     <string name="song_demo_loaded">已载入示例旋律</string>
+    <string name="song_import_project">导入工程（.vvmproj）</string>
+    <string name="song_export_project">导出工程（.vvmproj）</string>
+    <string name="song_imported_project">已载入工程：%1$d 轨 / %2$d 个音符，颤音 %3$d 个、力度 %4$d 点</string>
+    <string name="song_project_audio_missing">有 %1$d 条音频轨找不到音频文件，已跳过</string>
+    <string name="song_project_empty">这个工程里没有轨道</string>
+    <string name="song_project_bad">不是 VOICEVOX Mobile 工程文件</string>
+    <string name="song_expression_not_saved">%1$s 存不下颤音与力度曲线。想要完整保存，请另外存一份 .vvmproj，否则这些表情就丢了。</string>
     <string name="song_import_ustx">导入 .ustx</string>
     <string name="song_import_ust">导入 .ust（可多选合并）</string>
     <string name="song_imported_ust">已从 .ust 导入 %1$d 条轨道（跳过 %2$d 个休止）</string>
