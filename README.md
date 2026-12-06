@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.28.0）
+# VOICEVOX Mobile（Android 移植版 / 0.29.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,27 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二五、0.29.0：三种格式绑在一起（一个入口 + `.vvproj` 自判说话/唱歌）
+
+0.28.0 之后手里有三种工程格式，但入口是三个菜单、各有各的导入函数，用户得先知道自己拿的是哪一种；
+`.vvproj` 更麻烦——VOICEVOX 编辑器**同一个扩展名装两种工程**，说话和唱歌只差顶层是 `talk` 还是 `song`，
+点错页面必然失败。这一版把判断从人脑搬到代码里。
+
+- **判定只看内容**：`ProjectBinder.detect` 先 trim BOM/空白，再看是不是 JSON；`format == voicevox-mobile-project`
+  是自家格式，`ustxVersion:` 开头是 USTX（**YAML，不是 JSON**），带 `[#VERSION]` 的是 UST，剩下按
+  `talk` / `song` 数内容量。扩展名只在内容判不出来时兜底——因为扩展名可以随手改。
+- **说话还是唱歌按内容量**：数 `talk.audioItems` 里能念的文本（空白不算，和 `VvProj.parse` 的跳过规则一致）、
+  数 `song.tracks` 里的音符。哪边有内容算哪边；两边都有就取多的一边，并在判定结果里写明
+  「两种都有（talk N 条 / song M 音）」，界面上照实说，不装作没这回事。
+- **判错也不出错**：唱歌页收到说话工程就把 URI 交给 `ChatActivity`，说话页收到唱歌工程就交回 `SongActivity`，
+  两边都用 `EXTRA_IMPORT_URI` 传参，落地后**等歌手/声库列表就绪再导**——早一秒导入，整轨就没有歌手，
+  导出来是静音。
+- **`.vvmproj` 绑定外壳**：`links` 段记下 `.ustx` / `.vvproj` 写到哪（名字 + URI），导出成功时
+  `takePersistableUriPermission` 拿长期写权限，菜单随即多出「同步到 xxx.ustx」，点一下直接写回。
+  写不进去（文件被删、权限被收）就清掉绑定并提示重选路径，不假装成功。
+- **老格式一字节没变**：绑定只活在 `.vvmproj` 里，`.ustx` / `.vvproj` 的写出内容与 0.28.0 完全一致，
+  别人的编辑器看不到也不受影响。
 
 ## 七之二四、0.28.0：自创第三种格式 `.vvmproj`（颤音与力度有地方存了）
 

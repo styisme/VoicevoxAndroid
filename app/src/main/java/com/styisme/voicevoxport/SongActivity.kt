@@ -119,6 +119,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     /** 每次导出 +1；取消导出就再 +1，导出线程发现 token 变了就停。 */
     private var exportToken = 0
 
+    /** 从说话页跳过来时带着的工程（URI 要在歌手列表就绪后再导，否则整轨没歌手）。 */
+    private var pendingImport: Uri? = null
+
     /** 自动保存草稿：改动后 1.5s 落盘一次，退到后台立刻落盘。 */
     private val autosaveTask = Runnable { autosaveNow() }
 
@@ -174,14 +177,14 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     private val saveUstx = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         uri?.let {
             warnLostExpression("USTX")
-            writeText(it, UstxFile.build(project), "ustx")
+            writeText(it, UstxFile.build(project), "ustx", linkKey = "ustx")
         }
     }
 
     private val saveVvproj = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let {
             warnLostExpression("VVPROJ")
-            writeText(it, VvProjSong.buildProject(project), "vvproj")
+            writeText(it, VvProjSong.buildProject(project), "vvproj", linkKey = "vvproj")
         }
     }
 
@@ -191,6 +194,14 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private val saveMp3 = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/mpeg")) { uri ->
         uri?.let { exportSong(it, SongExporter.Format.MP3) }
+    }
+
+    /**
+     * 一个入口开所有格式：`ProjectBinder` 先看内容判类型，再分派给对应的导入函数。
+     * 用户不必先知道自己手里是 `.ustx`、`.vvproj` 还是 `.vvmproj`。
+     */
+    private val openAny = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { readText(it) { raw -> dispatchAny(it, raw) } }
     }
 
     /** `.vvmproj`（本项目自创的完整工程格式）：颤音、力度曲线、调音、多轨、音频轨都在里面。 */
@@ -206,6 +217,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 从说话页「这个文件是唱歌工程」跳过来时，URI 先存着，等歌手列表就绪再导
+        @Suppress("DEPRECATION")
+        pendingImport = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? Uri
         binding = ActivitySongBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -349,6 +363,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         singerStyleIdOfActive()?.let { id ->
             singers.firstOrNull { it.styleId == id }?.let { singerInput.setText(it.label, false) }
         }
+        // 歌手就绪后再处理「从说话页带过来的工程」，否则整轨没有歌手
+        consumePendingImport()
     }
 
     private fun singerStyleIdOfActive(): Int? =
@@ -1526,6 +1542,84 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     /**
+     * 统一入口的分派。[ProjectBinder] 已经按内容判过类型，这里只管交给对应实现。
+     *
+     * 说话工程不进唱歌页：`.vvproj` 的 `talk` 段是逐句文本，落到钢琴帘上就是一堆没有音高的音符。
+     * 直接把它送去说话页，并把 URI 一起带过去（同一个 App，读权限还在）。
+     */
+    private fun dispatchAny(uri: Uri, raw: String) {
+        val name = displayName(uri)
+        val detected = ProjectBinder.detect(name, raw)
+        LogStore.add("song", "open $name -> ${detected.kind} (${detected.detail})")
+        when (detected.kind) {
+            ProjectBinder.Kind.VVM -> importProject(raw)
+            ProjectBinder.Kind.USTX -> importUstx(raw)
+            ProjectBinder.Kind.UST -> importUst(listOf(uri))
+            ProjectBinder.Kind.VVPROJ_SONG -> {
+                if (detected.detail.contains("两种都有")) {
+                    Toast.makeText(this, detected.detail, Toast.LENGTH_LONG).show()
+                }
+                importVvproj(raw)
+            }
+            ProjectBinder.Kind.VVPROJ_TALK -> {
+                Toast.makeText(this, getString(R.string.song_talk_forward, name), Toast.LENGTH_LONG).show()
+                startActivity(ChatActivity.intentForProject(this, uri))
+            }
+            ProjectBinder.Kind.UNKNOWN -> {
+                Toast.makeText(this, getString(R.string.song_unrecognized, name), Toast.LENGTH_LONG).show()
+                status.text = getString(R.string.song_unrecognized, name)
+            }
+        }
+    }
+
+    /** 记下「这份工程绑到了哪个文件」，并尽量拿到长期写权限，之后同步就不用再弹选择器。 */
+    private fun bindLink(key: String, uri: Uri) {
+        val name = displayName(uri)
+        project.links[key] = ProjectLink(name, uri.toString())
+        runCatching {
+            contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }.onFailure { LogStore.add("song", "no persistable grant for $key: ${it.message}") }
+        scheduleAutosave()
+        invalidateOptionsMenu()
+    }
+
+    /**
+     * 一键写回绑定的文件。文件被删、或权限被系统收回时不要装作成功：
+     * 清掉绑定并提示重新选路径，用户至少知道下一步该做什么。
+     */
+    private fun syncLink(key: String) {
+        val link = project.links[key] ?: return
+        val content = when (key) {
+            "ustx" -> {
+                warnLostExpression("USTX")
+                UstxFile.build(project)
+            }
+            "vvproj" -> {
+                warnLostExpression("VVPROJ")
+                VvProjSong.buildProject(project)
+            }
+            else -> return
+        }
+        val uri = Uri.parse(link.uri)
+        val writable = runCatching { contentResolver.openOutputStream(uri)?.close(); true }.getOrDefault(false)
+        if (!writable) {
+            project.links.remove(key)
+            scheduleAutosave()
+            invalidateOptionsMenu()
+            Toast.makeText(this, getString(R.string.song_sync_lost, link.name), Toast.LENGTH_LONG).show()
+            return
+        }
+        writeText(uri, content, key, linkKey = key)
+    }
+
+    /** 歌手列表就绪后再处理从别的页面带过来的工程，否则整整一轨没有歌手（导出就是静音）。 */
+    private fun consumePendingImport() {
+        val uri = pendingImport ?: return
+        pendingImport = null
+        readText(uri) { raw -> dispatchAny(uri, raw) }
+    }
+
+    /**
      * 载入 `.vvmproj`：本 App 的完整工程，**颤音与力度曲线都在这**，这也是自创这个格式的唯一理由
      * （`.ustx` / `.vvproj` 装不下它们，导出就只剩直音）。
      */
@@ -1618,7 +1712,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         scheduleAutosave()
     }
 
-    private fun writeText(uri: Uri, content: String, kind: String) {
+    /**
+     * 写文本到 SAF。[linkKey] 非空时写成功就把「工程绑到这个文件」记下来（`.vvmproj` 里持久化），
+     * 下次菜单直接给一项「同步到 xxx」，不用再挑一次路径。
+     */
+    private fun writeText(uri: Uri, content: String, kind: String, linkKey: String? = null) {
         progress.visibility = View.VISIBLE
         LogStore.add("song", "save $kind begin chars=${content.length} uri=$uri")
         worker.execute {
@@ -1631,6 +1729,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 progress.visibility = View.GONE
                 result.onSuccess {
                     status.text = getString(R.string.song_exported, project.tracks.size, kind)
+                    if (linkKey != null) bindLink(linkKey, uri)
                 }.onFailure { error ->
                     LogStore.error("song", error)
                     status.text = getString(R.string.song_failed, error.message ?: "?")
@@ -1644,12 +1743,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     // ------------------------------------------------------------------
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, M_OPEN_ANY, 0, R.string.song_open_any)
         menu.add(0, M_IMPORT_USTX, 0, R.string.song_import_ustx)
         menu.add(0, M_IMPORT_PROJECT, 1, R.string.song_import_project)
         menu.add(0, M_IMPORT_UST, 2, R.string.song_import_ust)
         menu.add(0, M_IMPORT_VVPROJ, 2, R.string.song_import_vvproj)
         menu.add(0, M_EXPORT_USTX, 2, R.string.song_export_ustx)
         menu.add(0, M_EXPORT_VVPROJ, 3, R.string.song_export_vvproj)
+        project.links["ustx"]?.let { menu.add(0, M_SYNC_USTX, 3, getString(R.string.song_sync_to, it.name)) }
+        project.links["vvproj"]?.let { menu.add(0, M_SYNC_VVPROJ, 4, getString(R.string.song_sync_to, it.name)) }
         menu.add(0, M_EXPORT_PROJECT, 4, R.string.song_export_project)
         menu.add(0, M_EXPORT_WAV, 5, R.string.song_export_wav)
         menu.add(0, M_ADD_AUDIO, 5, R.string.song_add_audio)
@@ -1692,6 +1794,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        M_OPEN_ANY -> { openAny.launch(ANY_MIME); true }
+        M_SYNC_USTX -> { syncLink("ustx"); true }
+        M_SYNC_VVPROJ -> { syncLink("vvproj"); true }
         M_IMPORT_PROJECT -> { openProject.launch(arrayOf("application/json", "application/octet-stream", "*/*")); true }
         M_EXPORT_PROJECT -> { saveProject.launch("song-" + stamp() + "." + ProjectFile.EXTENSION); true }
         M_IMPORT_USTX -> { openUstx.launch(arrayOf("*/*")); true }
@@ -1868,6 +1973,16 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         /** 内置的歌唱模型文件名（assets/models 里那份，也是官方 s0.vvm）。 */
         private const val SING_MODEL = "s0.vvm"
 
+        /** 别的页面（说话页）把工程 URI 交过来时用的 key。 */
+        const val EXTRA_IMPORT_URI = "com.styisme.voicevoxport.extra.SONG_IMPORT_URI"
+
+        fun intentForProject(context: android.content.Context, uri: Uri): android.content.Intent =
+            android.content.Intent(context, SongActivity::class.java).putExtra(EXTRA_IMPORT_URI, uri)
+
+        private val ANY_MIME = arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")
+        private const val M_OPEN_ANY = 9329
+        private const val M_SYNC_USTX = 9330
+        private const val M_SYNC_VVPROJ = 9331
         private const val M_IMPORT_PROJECT = 9327
         private const val M_EXPORT_PROJECT = 9328
         private const val M_IMPORT_USTX = 9301

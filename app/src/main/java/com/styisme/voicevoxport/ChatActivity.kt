@@ -110,6 +110,9 @@ class ChatActivity : AppCompatActivity() {
     // SAF：导入 / 导出 .vvproj
     // ------------------------------------------------------------------
 
+    /** 从唱歌页跳过来时带着的说话工程；引擎与声库列表就绪后再导，否则 styleId 对不上会落到默认声。 */
+    private var pendingImport: Uri? = null
+
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
@@ -237,6 +240,9 @@ class ChatActivity : AppCompatActivity() {
         buttonSend.setOnClickListener { submit() }
         buttonStop.setOnClickListener { stopAll() }
 
+        @Suppress("DEPRECATION")
+        pendingImport = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? Uri
+
         warmUpEngine()
     }
 
@@ -357,6 +363,11 @@ class ChatActivity : AppCompatActivity() {
                         else getString(R.string.draft_restored, cards.size)
                     )
                     buttonSend.isEnabled = true
+                    // 从唱歌页送过来的工程优先于草稿：它才是用户刚刚要打开的东西
+                    pendingImport?.let { uri ->
+                        pendingImport = null
+                        readProject(uri)
+                    }
                 }
             } catch (error: Throwable) {
                 LogStore.add("chat", "engine init failed: ${error.message}")
@@ -921,6 +932,13 @@ class ChatActivity : AppCompatActivity() {
         }
     }
 
+    /** SAF 里的显示名：判断扩展名、也用来在提示里说清是哪个文件。 */
+    private fun displayName(uri: Uri): String =
+        runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "project"
+
     /** 文件名里只留安全字符，避免 zip 条目名带路径分隔符或非法字符。 */
     private fun safeFileName(text: String): String =
         text.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_").take(16).ifEmpty { "line" }
@@ -997,6 +1015,19 @@ class ChatActivity : AppCompatActivity() {
                 val raw = contentResolver.openInputStream(uri)
                     ?.use { it.readBytes().toString(Charsets.UTF_8) }
                     ?: throw IllegalStateException("cannot open $uri")
+                // 同一个扩展名装两种工程：先判是说话还是唱歌，唱歌的就交回唱歌页，
+                // 别在这里当成「说话工程」解析出一堆没有音高的卡片
+                val detected = ProjectBinder.detect(displayName(uri), raw)
+                LogStore.add("vvproj", "import ${displayName(uri)} -> ${detected.kind} (${detected.detail})")
+                if (detected.isSongCapable) {
+                    ui.post {
+                        progress.visibility = View.GONE
+                        showStatus(getString(R.string.chat_song_forward, displayName(uri)))
+                        Toast.makeText(this, getString(R.string.chat_song_forward, displayName(uri)), Toast.LENGTH_LONG).show()
+                        startActivity(SongActivity.intentForProject(this, uri))
+                    }
+                    return@execute
+                }
                 document = VvProj.parse(raw)
             } catch (error: Throwable) {
                 failure = error.message ?: error.toString()
@@ -1176,5 +1207,12 @@ class ChatActivity : AppCompatActivity() {
         releasePlayer()
         worker.shutdownNow()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_IMPORT_URI = "com.styisme.voicevoxport.extra.CHAT_IMPORT_URI"
+
+        fun intentForProject(context: android.content.Context, uri: Uri): android.content.Intent =
+            android.content.Intent(context, ChatActivity::class.java).putExtra(EXTRA_IMPORT_URI, uri)
     }
 }

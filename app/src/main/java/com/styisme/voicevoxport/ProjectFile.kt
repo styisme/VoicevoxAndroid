@@ -35,7 +35,8 @@ import java.util.Locale
  *       "volume": [ { "position": 0, "gain": 1.0 } ]
  *     },
  *     { "name": "Audio", "kind": "audio", "audio": { "file": "voice.wav", "path": "...", "seconds": 12.3, "peaks": [..] } }
- *   ]
+ *   ],
+ *   "links": { "ustx": { "name": "song.ustx", "uri": "content://..." } }
  * }
  * ```
  *
@@ -108,8 +109,23 @@ object ProjectFile {
             .put("tempo", round(project.tempo))
             .put("tpq", project.tpq)
             .put("activeTrack", project.activeIndex)
+            .put("links", linksJson(project))
             .put("tracks", tracks)
             .toString(2)
+    }
+
+    /**
+     * 绑定表：`.vvmproj` ↔ 写出去的 `.ustx` / `.vvproj`。
+     * 只存名字与 URI，不存时间——文件改了没有靠 URI 直接写，不需要额外判断新旧。
+     */
+    private fun linksJson(project: SongProject): JSONObject {
+        val json = JSONObject()
+        project.links.forEach { (key, link) ->
+            if (link.uri.isNotEmpty()) {
+                json.put(key, JSONObject().put("name", link.name).put("uri", link.uri))
+            }
+        }
+        return json
     }
 
     /** 音符：`vibrato` 只在真的颤的时候写，文件里一眼能看出哪些音有表情。 */
@@ -218,6 +234,7 @@ object ProjectFile {
         }
         project.activeIndex = root.optInt("activeTrack", root.optInt("active", 0))
             .coerceIn(0, (project.tracks.size - 1).coerceAtLeast(0))
+        readLinks(root.optJSONObject("links"), project)
         return Loaded(project, skippedAudio, root.optString("savedAt", "?"))
     }
 
@@ -255,6 +272,18 @@ object ProjectFile {
             if (note.duration > 0) score.notes.add(note)
         }
         score.notes.sortBy { it.position }
+    }
+
+    /** 绑定表：只认 `ustx` / `vvproj` 两个键，别的键（未来格式）忽略。 */
+    private fun readLinks(array: JSONObject?, project: SongProject) {
+        if (array == null) return
+        listOf("ustx", "vvproj").forEach { key ->
+            val item = array.optJSONObject(key) ?: return@forEach
+            val uri = item.optString("uri", "")
+            if (uri.isNotEmpty()) {
+                project.links[key] = ProjectLink(item.optString("name", key), uri)
+            }
+        }
     }
 
     /** 曲线点：本格式 `{position, value}`，草稿 `[position, value]`。 */

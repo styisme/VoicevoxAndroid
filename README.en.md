@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.28.0)
+# VOICEVOX Mobile (Android port / 0.29.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,31 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-5. 0.29.0: the three formats bound together (one entry, `.vvproj` decides talk vs song itself)
+
+After 0.28.0 there were three project formats but three menu entries and three import functions, so you had to
+know in advance which one you were holding. `.vvproj` was worse: the VOICEVOX editor puts **two different
+projects behind one extension**, distinguished only by a top-level `talk` or `song` key, so picking the wrong
+screen was guaranteed to fail. This release moves that judgement into code.
+
+- **Content decides, not the name**: `ProjectBinder.detect` trims BOM/whitespace, then checks for JSON.
+  `format == voicevox-mobile-project` is ours, a file starting with `ustxVersion:` is USTX (**YAML, not JSON**),
+  `[#VERSION]` means UST, and the rest is judged by counting `talk` / `song` content. The extension is only a
+  fallback, because extensions can be renamed at will.
+- **Talk or song by content volume**: readable texts in `talk.audioItems` (blank ones do not count, matching
+  `VvProj.parse`'s skip rule) versus notes in `song.tracks`. Whichever has content wins; if both do, the
+  heavier side wins and the result says so — "both present: talk N / song M notes" — instead of hiding it.
+- **A wrong guess no longer breaks anything**: the song screen hands a talk project's URI to `ChatActivity`,
+  and the talk screen hands a song project back to `SongActivity`, both via `EXTRA_IMPORT_URI`. Each side
+  **waits for its singer/voice list before importing** — import a second early and every track has no singer,
+  which exports as silence.
+- **`.vvmproj` binds its shells**: a `links` section remembers where `.ustx` / `.vvproj` were written (name +
+  URI); a successful export takes a persistent write grant, and the menu then offers "Sync to xxx.ustx" that
+  writes straight back. If it cannot write (file deleted, grant revoked) the binding is cleared and you are
+  told to pick a new path instead of a fake success.
+- **Old formats are byte-identical**: bindings live only in `.vvmproj`; the bytes written to `.ustx` / `.vvproj`
+  are exactly what 0.28.0 produced.
 
 ## 7s-4. 0.28.0: `.vvmproj`, a third format of our own (vibrato and volume get a home)
 

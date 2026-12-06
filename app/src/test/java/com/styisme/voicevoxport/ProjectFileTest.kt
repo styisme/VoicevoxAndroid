@@ -233,6 +233,32 @@ class ProjectFileTest {
         assertEquals(4.0, points[1].gain, 1e-9)
     }
 
+    /** 绑定表：`.vvmproj` 记住写出去的 `.ustx` / `.vvproj`，重开工程后同步项还在。 */
+    @Test
+    fun `links survive a round trip`() {
+        val source = SongProject()
+        source.tracks.add(SongTrack())
+        source.links["ustx"] = ProjectLink("song.ustx", "content://doc/ustx-1")
+        source.links["vvproj"] = ProjectLink("song.vvproj", "content://doc/vvproj-1")
+
+        val loaded = ProjectFile.parse(ProjectFile.build(source, "test"))
+        assertEquals("song.ustx", loaded.project.links["ustx"]?.name)
+        assertEquals("content://doc/ustx-1", loaded.project.links["ustx"]?.uri)
+        assertEquals("song.vvproj", loaded.project.links["vvproj"]?.name)
+        assertEquals(2, loaded.project.links.size)
+    }
+
+    /** 没有 uri 的绑定不写进文件：空串会让下次同步去打开一个不存在的路径。 */
+    @Test
+    fun `links without uri are not written`() {
+        val source = SongProject()
+        source.tracks.add(SongTrack())
+        source.links["ustx"] = ProjectLink("song.ustx", "")
+        val raw = ProjectFile.build(source, "test")
+        assertEquals(false, raw.contains("song.ustx"))
+        assertEquals(0, ProjectFile.parse(raw).project.links.size)
+    }
+
     /** 空工程也要能存能读（用户新建就导出，不该崩）。 */
     @Test
     fun `empty project survives`() {

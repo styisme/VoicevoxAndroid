@@ -50,12 +50,23 @@ data class SongTrack(
 /** 时间窗（tick，左闭右开），「边渲染边播」的基本单位。 */
 data class TickWindow(val start: Int, val end: Int)
 
+/**
+ * 工程与某个外部文件的绑定：记住了名字和 URI，下次导出可以直接写回同一个文件（0.29.0）。
+ *
+ * 绑定的意义在于「一份工程三种外壳」：`.vvmproj` 是本体（含颤音与力度），`.ustx` / `.vvproj`
+ * 是拿去别家编辑器用的外壳。外壳写出去了就记下来，不再每次重新挑路径、也不再出现
+ * `song-20261206-2311.ustx`、`song-20261206-2345.ustx` 满地都是的情况。
+ */
+data class ProjectLink(val name: String, val uri: String)
+
 data class SongProject(
     var title: String = "Song",
     var tempo: Double = 120.0,
     var tpq: Int = 480,
     val tracks: MutableList<SongTrack> = mutableListOf(),
     var activeIndex: Int = 0,
+    /** 绑定表：键是格式（`ustx` / `vvproj`），值是写出去的那个文件。只在 `.vvmproj` 里持久化。 */
+    val links: MutableMap<String, ProjectLink> = mutableMapOf(),
 ) {
     val active: SongTrack?
         get() = tracks.getOrNull(activeIndex)

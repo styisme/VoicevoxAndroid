@@ -3,7 +3,41 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.28.0 = 36); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.29.0 = 37); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.29.0] - 2026-12-06
+
+The three project formats are now wired together: **one entry recognises them all, a `.vvproj` says whether it
+is talk or song, and a `.vvmproj` remembers the shells it handed out.**
+
+### Added
+
+- **A single "Open file… (auto-detect)" entry** for `.ustx` / `.ust` / `.vvproj` / `.vvmproj`. The decision is
+  made on **content** (the extension is only a fallback), because extensions can be renamed and `.vvproj` puts
+  two different projects behind one extension.
+- **`.vvproj` now decides talk vs song by itself**: it counts the readable texts in `talk.audioItems` and the
+  notes in `song.tracks`; whichever side has content wins, and when both do, the heavier side wins and the
+  result says so ("both present: talk N / song M notes"). Open a talk project from the song screen and the URI
+  is handed to the talk screen, and the other way round — no more guessing which menu to use.
+- **`.vvmproj` binds its `.ustx` / `.vvproj`**: the project gains a `links` section that records which file each
+  export went to (name + URI, with a long-lived write grant requested). The menu then offers "Sync to xxx.ustx"
+  and writes straight back, instead of prompting for a path every time and leaving `song-20261206-xxxx.ustx`
+  files all over. If the file was deleted or the grant is gone it says so and clears the binding instead of
+  pretending it worked.
+
+### Changed
+
+- `.vvmproj` only gained one optional section, so **old projects still open** (no `links` means no binding);
+  the draft shares the same serializer, so it carries the bindings too.
+- The bytes written to `.ustx` / `.vvproj` are unchanged: bindings live only in `.vvmproj`, invisible to other
+  editors and harmless to them.
+
+### Tests
+
+- New `ProjectBinderTest` with 11 cases (own format, USTX as YAML, talk/song detection, both sides present,
+  empty project fallback, blank texts ignored, UST sections, unknown JSON, extension only as fallback, routing
+  capability flags).
+- `ProjectFileTest` gained 2 cases (link round trip, empty URI not persisted) — **70 cases** in total.
 
 ## [0.28.0] - 2026-12-06
 

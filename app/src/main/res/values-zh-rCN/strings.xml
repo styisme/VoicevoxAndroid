@@ -294,6 +294,12 @@
     <string name="song_demo">载入示例</string>
     <string name="song_clear">清空</string>
     <string name="song_demo_loaded">已载入示例旋律</string>
+    <string name="song_open_any">打开文件…（自动识别）</string>
+    <string name="song_talk_forward">%1$s 是说话工程，正在打开说话页</string>
+    <string name="song_unrecognized">认不出 %1$s 是什么文件</string>
+    <string name="song_sync_to">同步到 %1$s</string>
+    <string name="song_sync_lost">%1$s 已经写不进去了（被删或权限失效），请重新选一个路径</string>
+    <string name="chat_song_forward">%1$s 是唱歌工程，正在打开唱歌页</string>
     <string name="song_import_project">导入工程（.vvmproj）</string>
     <string name="song_export_project">导出工程（.vvmproj）</string>
     <string name="song_imported_project">已载入工程：%1$d 轨 / %2$d 个音符，颤音 %3$d 个、力度 %4$d 点</string>

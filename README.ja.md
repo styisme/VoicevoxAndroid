@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.28.0）
+# VOICEVOX Mobile（Android 移植版 / 0.29.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.28.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,29 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-5. 0.29.0：三つの形式を結びつける（入口は一つ、`.vvproj` はトーク／歌唱を自分で判定）
+
+0.28.0 の後、プロジェクト形式は三つあるのに入口は三つのメニューと三つのインポート関数で、自分がどれを持って
+いるかを先に知る必要がありました。`.vvproj` はさらに面倒で、VOICEVOX エディタは**同じ拡張子で二種類の
+プロジェクト**を入れ、違いは最上位の `talk` か `song` だけ。画面を間違えれば必ず失敗します。今回その判断を
+コードに移しました。
+
+- **判断は中身だけ**：`ProjectBinder.detect` は BOM と空白を落としてから JSON かを見ます。
+  `format == voicevox-mobile-project` は自前形式、`ustxVersion:` で始まれば USTX（**YAML であって JSON
+  ではありません**）、`[#VERSION]` があれば UST、残りは `talk` / `song` の中身の量で判定。
+  拡張子は判別できない時の保険だけです（拡張子は自由に変えられるので）。
+- **トークか歌唱かは中身の量で**：`talk.audioItems` の読めるテキスト（空白は数えない、`VvProj.parse` の
+  スキップ規則と同じ）と `song.tracks` の音符数を比べ、中身がある側を採用。両方にあれば多い側を採り、
+  「両方あり（talk N 件 / song M 音）」と結果に明記します。隠しません。
+- **間違えても壊れない**：歌唱画面がトーク工程を受け取ったら URI を `ChatActivity` へ、トーク画面が歌唱工程を
+  受け取ったら `SongActivity` へ、どちらも `EXTRA_IMPORT_URI` で渡します。受け取った側は
+  **歌手／声庫リストが揃ってから読み込みます**——一秒早いと全トラックに歌手がおらず、書き出すと無音になります。
+- **`.vvmproj` が外側のファイルを覚える**：`links` に `.ustx` / `.vvproj` の書き出し先（名前と URI）を記録し、
+  書き出し成功時に永続的な書き込み権限を取得。メニューに「xxx.ustx に同期」が出て、そのまま書き戻せます。
+  書けない場合（削除・権限切れ）はバインドを消して選び直しを促し、成功したふりはしません。
+- **旧形式はバイト単位で不変**：バインドは `.vvmproj` の中だけ。`.ustx` / `.vvproj` へ書き出す内容は
+  0.28.0 と完全に同じです。
 
 ## 7s-4. 0.28.0：独自形式 `.vvmproj`（ビブラートと音量の置き場所）
 
