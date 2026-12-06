@@ -165,11 +165,13 @@ object SongRenderer {
         isCancelled: () -> Boolean = { false },
         onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
         cache: RenderCache? = null,
+        /** 从这一 tick 起渲染（0.23.1 「从钢琴帘左侧开始播放」）；0 = 整首。 */
+        startTick: Int = 0,
         onSegment: (Segment) -> Unit,
     ): Int {
         val audible = project.audibleTracks()
         require(audible.any { !it.isAudio }) { "no singing track to sing" }
-        val windows = project.windows(windowFrames)
+        val windows = project.windows(windowFrames, startTick)
         require(windows.isNotEmpty()) { "empty song" }
         outDir.mkdirs()
 

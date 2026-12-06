@@ -88,9 +88,11 @@ data class SongProject(
      *
      * 静默点 = 所有歌唱轨的音符区间取并集之后的空隙端点。每窗按帧预算 [maxFrames] 尽量装长。
      */
-    fun windows(maxFrames: Int): List<TickWindow> {
+    fun windows(maxFrames: Int, from: Int = 0): List<TickWindow> {
         val total = endTick()
         if (total <= 0) return emptyList()
+        // [from] 是「从中间某处起播」的起点：窗口从这里开始切，前面的整段不渲染（也就不会白算一遍）
+        val origin = from.coerceIn(0, total)
 
         val intervals = mutableListOf<Pair<Int, Int>>()
         tracks.filter { !it.isAudio }.forEach { track ->
@@ -126,22 +128,45 @@ data class SongProject(
             safe.add(total)
         }
 
+        val points = safe.filter { it >= origin }.ifEmpty { listOf(total) }
         val result = mutableListOf<TickWindow>()
-        var windowStart = 0
+        var windowStart = origin
         while (windowStart < total) {
             var best = 0
-            for (point in safe) {
+            for (point in points) {
                 if (point <= windowStart) continue
                 if (framesBetween(windowStart, point) <= maxFrames) best = point else break
             }
             if (best <= windowStart) {
                 // 找不到预算内的静默点（比如整首几乎没有停顿），退化成「下一个静默点」或整首
-                best = safe.firstOrNull { it > windowStart } ?: total
+                best = points.firstOrNull { it > windowStart } ?: total
             }
             result.add(TickWindow(windowStart, best))
             windowStart = best
         }
         return result
+    }
+
+    /**
+     * 起播点吸附：落在某个音符中间时退回该音符开头。
+     *
+     * 窗口切片只保留「完整落在窗内」的音符（`windowSlice`），要是从音符中间起播，
+     * 这个音就被整段丢掉了——听起来像是第一个字没唱。退回音头就永远不会缺音。
+     */
+    fun playbackStartAt(tick: Int): Int {
+        val total = endTick()
+        // 滚过了整首（右侧留白处）就当作「从头播」，否则会渲染出一个 0 长度的空窗口再报错
+        if (total <= 0 || tick >= total) return 0
+        val clamped = tick.coerceAtLeast(0)
+        var start = clamped
+        tracks.filter { !it.isAudio }.forEach { track ->
+            track.score.notes.forEach { note ->
+                if (clamped > note.position && clamped < note.position + note.duration) {
+                    start = minOf(start, note.position)
+                }
+            }
+        }
+        return start
     }
 
     /** 两个 tick 之间的帧数（按当前速度）。 */

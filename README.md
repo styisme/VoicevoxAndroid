@@ -1000,6 +1000,21 @@ ONNX Runtime 决定（CUDA / DirectML 等）。Android 上绝大多数机型的 
 CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/legal/` 三份文档、词典 `COPYING`、
 音源与 native 库是否都在包里，缺一个就拒绝上传——合法性靠脚本兜底，不靠记性。
 
+## 七之十九、0.24.0：从钢琴帘左侧起播
+
+之前点「播放」永远从 tick 0 开始。改完最后一个音想听一遍，得等前半首重新合成或干脆等整首；而长歌按 3 倍实时合成，前半首就是白等。
+
+0.24.0 把起点改成**画布当前左侧**：`PianoRollView.tickAtLeftEdge()` 取 `xToTick(keyboardWidth)`，也就是 `offsetX / pxPerTick`。滚到副歌按播放，就只有副歌进渲染队列。
+
+两个必须处理的坑：
+
+- **起点落在音符中间**：`Score.windowSlice(start, end)` 只保留完整落在窗内的音符，从音符中间切会把那个音整段丢掉（听起来像第一个字没唱）。所以 `SongProject.playbackStartAt(tick)` 先判断起点是否被某个音符覆盖，是就退回它的音头。
+- **起点滚过了整首**：`from >= endTick()` 时窗口循环一次都不进，`renderSegments` 的 `require(windows.isNotEmpty())` 会抛 `empty song`。这里直接回落到 0，等于从头播。
+
+`SongProject.windows(maxFrames, from)` 的安全点集合只取 `>= from` 的那些，窗口依旧首尾相接、边界仍只落在全轨静默点；`SongRenderer.renderSegments(startTick = ...)` 只是把 `from` 透传下去，其余逻辑（每窗缓存、按窗回调、`Segment(index, total, startTick, endTick, ...)`）一行没改。因此 `RenderCache` 的命中不受影响：同一个窗之前算过，中途起播直接拿缓存播。
+
+菜单另加「从头播放」，走同一函数（`playSong(fromStart = true)`），要整曲时不必先滚回最左。
+
 ## 十一、下一步可做
 
 - 唱歌分段之间用 `setNextMediaPlayer` 预挂，消掉切文件的那几毫秒（现在段间仍有一次 `prepare()`）。

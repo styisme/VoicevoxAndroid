@@ -3,7 +3,28 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.23.0 = 29），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.24.0 = 30），不套 `主*10000+次*100+修订` 那套。
+
+## [0.24.0] - 2026-12-06
+
+### 新增
+
+- **从钢琴帘左侧开始播放**：点「播放」不再总是从第 0 tick 起，而是以**画布当前左侧**（键盘右沿对应的
+  tick）为起点。改一个尾音、听一遍副歌，滚过去按下就播，不用把前半首重新合成一遍。
+  起点若落在某个音符中间，会先退回该音符的音头——窗口切片只保留完整落在窗内的音符，从音符中间切会把
+  第一个字整段丢掉。播放头同步跳到起点，状态栏提示「从 1:12.3 开始播放」。
+- **菜单「从头播放」**：保留原来的整曲播放，走同一套渲染；分段合成缓存（`RenderCache`）仍按窗命中，
+  中途起播能直接复用已经算过的窗。
+
+### 实现
+
+- `PianoRollView.tickAtLeftEdge()`：把私有 `xToTick` 在键盘右沿取值，即 `offsetX / pxPerTick`。
+- `SongProject.playbackStartAt(tick)`：起点吸附到音符音头；滚过整首则回落到 0（否则会渲染出一个
+  零长度空窗再报 `empty song`）。
+- `SongProject.windows(maxFrames, from)` / `SongRenderer.renderSegments(startTick = ...)`：切窗从
+  `from` 开始，安全点只取 `>= from` 的那些，窗口依旧首尾相接。
+- 测试 `PlaybackStartTest`（3 例）：音头吸附、滚过整曲回落 0、`windows(from)` 起点与接缝、
+  空工程不出空窗。
 
 ## [0.23.0] - 2026-12-06
 

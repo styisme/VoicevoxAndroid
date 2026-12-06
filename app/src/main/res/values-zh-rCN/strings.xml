@@ -282,6 +282,8 @@
     <string name="song_imported_ust">已从 .ust 导入 %1$d 条轨道（跳过 %2$d 个休止）</string>
     <string name="song_follow_on">跟随播放：开</string>
     <string name="song_follow_off">跟随播放：关</string>
+    <string name="song_play_from_start">从头播放</string>
+    <string name="song_playing_from">从 %1$s 开始播放</string>
     <string name="song_import_vvproj">导入 .vvproj</string>
     <string name="song_export_ustx">导出 .ustx</string>
     <string name="song_export_vvproj">导出 .vvproj</string>

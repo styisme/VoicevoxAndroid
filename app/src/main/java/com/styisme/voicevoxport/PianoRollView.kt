@@ -535,6 +535,14 @@ class PianoRollView @JvmOverloads constructor(
 
     fun tickOfPlayhead(): Int = playheadTick
 
+    /**
+     * 视口左侧（键盘右沿）对应的 tick —— 「从当前位置开始播」就是以它为起点。
+     *
+     * 之所以不用播放头或选中音符：用户滚到某一段再按播放是最自然的意图表达，
+     * 而播放头在停播后是 -1，选中音符也不一定存在。
+     */
+    fun tickAtLeftEdge(): Int = xToTick(keyboardWidth)
+
     private fun clampScroll() {
         offsetX = offsetX.coerceAtLeast(0f)
         // 上下各留两行的余量：滚到顶/底也不至于让目标音贴边看不见

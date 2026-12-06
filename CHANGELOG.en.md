@@ -3,7 +3,22 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.23.0 = 29); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.24.0 = 30); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.24.0] - 2026-12-06
+
+### Added
+
+- **Play from the left edge of the piano roll**: pressing Play no longer always starts at tick 0 —
+  it starts at whatever tick sits at the **current left edge** of the canvas (the right side of the
+  keyboard). Fix one trailing note or re-listen to a chorus by scrolling there and hitting Play, with
+  no need to re-synthesize the first half. If the start tick lands inside a note, it snaps back to that
+  note's head, because window slicing only keeps notes fully inside a window and a mid-note cut would
+  drop the syllable entirely. The playhead jumps to the start and the status line shows
+  "Playing from 1:12.3".
+- **Menu item "Play from the beginning"**: keeps whole-song playback on the same pipeline; the
+  segment cache (`RenderCache`) is still keyed per window, so starting mid-song reuses windows that
+  were already rendered.
 
 ## [0.23.0] - 2026-12-06
 

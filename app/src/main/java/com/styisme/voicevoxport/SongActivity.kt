@@ -557,7 +557,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     // 播放 / 导出
     // ------------------------------------------------------------------
 
-    private fun playSong() {
+    /**
+     * 播放。[fromStart] 为 false 时**从钢琴帘当前的左侧开始**（0.23.1）——
+     * 滚到哪就从哪唱，改一个尾音不用每次把前半首重新合成、重新等。
+     */
+    private fun playSong(fromStart: Boolean = false) {
         if (engine == null) return
         val hasSongTrack = project.tracks.any { !it.isAudio && it.score.notes.isNotEmpty() }
         if (!hasSongTrack) {
@@ -576,13 +580,20 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 .forEach { it.singerStyleId = preferred.styleId }
         }
         stopPlayback()
+        // 落在音符中间就退回音头：窗口切片只留完整音符，从音符中间切会把第一个字丢掉
+        val startTick = if (fromStart) 0 else project.playbackStartAt(roll.tickAtLeftEdge())
         renderCache.resetStats()
         val token = ++renderToken
         progress.visibility = View.VISIBLE
         progress.isIndeterminate = true
         btnPlay.isEnabled = false
         btnPitch.isEnabled = false
-        status.setText(R.string.song_synthesizing)
+        roll.playheadTick = startTick
+        status.text = if (startTick > 0) {
+            getString(R.string.song_playing_from, timeLabel(startTick))
+        } else {
+            getString(R.string.song_synthesizing)
+        }
         val snapshot = project
         val outDir = File(audioDir, "segments-${System.currentTimeMillis()}").apply { mkdirs() }
 
@@ -597,6 +608,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                     isCancelled = { token != renderToken },
                     onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
                     cache = renderCache,
+                    startTick = startTick,
                     onSegment = { segment -> ui.post { if (token == renderToken) onSegmentReady(segment) } },
                 )
             }
@@ -926,6 +938,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             13,
             if (roll.followPlayhead) R.string.song_follow_on else R.string.song_follow_off,
         )
+        menu.add(0, M_PLAY_START, 14, R.string.song_play_from_start)
         return true
     }
 
@@ -952,6 +965,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         M_ZOOM_Y_FIT -> {
             roll.fitNotesVertically()
+            true
+        }
+        M_PLAY_START -> {
+            playSong(fromStart = true)
             true
         }
         M_FOLLOW -> {
@@ -1031,6 +1048,13 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         return score
     }
 
+    /** tick → "1:23.4"，「从 X 开始播放」用。 */
+    private fun timeLabel(tick: Int): String {
+        val seconds = tick * 60.0 / project.tempo.coerceAtLeast(1.0) / project.tpq.coerceAtLeast(1)
+        val minutes = (seconds / 60).toInt()
+        return String.format(Locale.US, "%d:%04.1f", minutes, seconds - minutes * 60)
+    }
+
     private fun fmtTempo(value: Double): String =
         if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.2f", value)
 
@@ -1063,6 +1087,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_ZOOM_Y_FIT = 9312
         private const val M_CLEAR_CACHE = 9313
         private const val M_FOLLOW = 9315
+        private const val M_PLAY_START = 9316
 
         /** UST 的 Length 是 480/拍，导入时固定用这个分辨率，音符位置才能原样搬。 */
         private const val UST_TPQ = 480
