@@ -120,4 +120,33 @@ class ProjectBinderTest {
         assertEquals(true, song.isSongCapable)
         assertEquals(false, song.isTalkCapable)
     }
+
+    /**
+     * 系统「用其他应用打开」的第一道过滤靠扩展名（`pathPattern` 只认后缀），
+     * 所以这里钉死：认识的四种后缀都要放行、大小写不敏感、别的一律不放。
+     */
+    @Test
+    fun `extension allow-list matches the manifest filters`() {
+        for (ext in ProjectBinder.EXTENSIONS) {
+            assertEquals(true, ProjectBinder.isSupportedName("song.$ext"))
+            assertEquals(true, ProjectBinder.isSupportedName("SONG.${ext.uppercase()}"))
+            assertEquals(true, ProjectBinder.guessByName("a/b/c.$ext") != ProjectBinder.Kind.UNKNOWN)
+        }
+        assertEquals(false, ProjectBinder.isSupportedName("song.txt"))
+        assertEquals(false, ProjectBinder.isSupportedName("song.vvproj.bak"))
+        assertEquals(false, ProjectBinder.isSupportedName(null))
+        assertEquals(ProjectBinder.Kind.UNKNOWN, ProjectBinder.guessByName("song.wav"))
+    }
+
+    /**
+     * 内容被截断/被别的工具改坏时，`detect` 会给 UNKNOWN；外壳据此退回扩展名，
+     * 至少把文件送到对的页面，由页面自己去报解析失败。
+     */
+    @Test
+    fun `truncated json falls back to the extension`() {
+        val head = song(2).take(40)
+        assertEquals(ProjectBinder.Kind.UNKNOWN, ProjectBinder.detect("song.vvproj", head).kind)
+        assertEquals(ProjectBinder.Kind.VVPROJ_SONG, ProjectBinder.guessByName("song.vvproj"))
+        assertEquals(ProjectBinder.Kind.VVM, ProjectBinder.guessByName("song.vvmproj"))
+    }
 }

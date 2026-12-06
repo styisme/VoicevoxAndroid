@@ -295,6 +295,7 @@
     <string name="song_clear">クリア</string>
     <string name="song_demo_loaded">デモ旋律を読み込みました</string>
     <string name="song_open_any">ファイルを開く…（自動判別）</string>
+    <string name="open_with_unknown">認識できないプロジェクトファイルです：%1$s</string>
     <string name="song_talk_forward">%1$s はトークのプロジェクトです。トーク画面を開きます</string>
     <string name="song_unrecognized">%1$s の種類が判別できません</string>
     <string name="song_sync_to">%1$s に同期</string>

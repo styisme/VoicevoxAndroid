@@ -295,6 +295,7 @@
     <string name="song_clear">清空</string>
     <string name="song_demo_loaded">已载入示例旋律</string>
     <string name="song_open_any">打开文件…（自动识别）</string>
+    <string name="open_with_unknown">无法识别的工程文件：%1$s</string>
     <string name="song_talk_forward">%1$s 是说话工程，正在打开说话页</string>
     <string name="song_unrecognized">认不出 %1$s 是什么文件</string>
     <string name="song_sync_to">同步到 %1$s</string>

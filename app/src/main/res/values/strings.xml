@@ -296,6 +296,7 @@
     <string name="song_clear">Clear</string>
     <string name="song_demo_loaded">Demo melody loaded</string>
     <string name="song_open_any">Open file… (auto-detect)</string>
+    <string name="open_with_unknown">Unrecognised project file: %1$s</string>
     <string name="song_talk_forward">%1$s is a talk project — opening the talk page</string>
     <string name="song_unrecognized">Cannot tell what %1$s is</string>
     <string name="song_sync_to">Sync to %1$s</string>

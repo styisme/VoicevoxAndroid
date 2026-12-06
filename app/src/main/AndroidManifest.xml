@@ -66,6 +66,52 @@
             </intent-filter>
         </activity>
 
+        <!-- 0.30.0：系统级「用其他应用打开」的路由页。透明、无布局、不进最近任务，
+             只负责判类型并转交给说话页或唱歌页。文件关联都挂在它身上，界面上只出现一个图标。 -->
+        <activity
+            android:name=".OpenWithActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.VoicevoxPort.OpenWith">
+            <!-- VIEW：文件管理器里点文件。分两条——有 MIME 的（多数文件管理器按扩展名给
+                 application/octet-stream 或 application/json）和没有 MIME 的（部分 provider
+                 不报类型），Intent 的 type 为 null 时只有不带 mimeType 的过滤器才会命中。 -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <!-- host="*" 不是装饰：路径规则（pathPattern）要和 authority 一起才生效，
+                     少了它就只按 scheme 匹配、路径等于白写。host="*" 会被解析成「任意主机」，
+                     file:// （host 为空）与 content://media/... 都能命中。 -->
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.vvproj" />
+                <data android:pathPattern=".*\\.vvmproj" />
+                <data android:pathPattern=".*\\.ustx" />
+                <data android:pathPattern=".*\\.ust" />
+            </intent-filter>
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.vvproj" />
+                <data android:pathPattern=".*\\.vvmproj" />
+                <data android:pathPattern=".*\\.ustx" />
+                <data android:pathPattern=".*\\.ust" />
+            </intent-filter>
+            <!-- 注意：不声明 ACTION_SEND 的过滤器。SEND 的 data 是空的（URI 在 EXTRA_STREAM 里），
+                 pathPattern 无 scheme 可用、等于失效，写上去只会让本 App 出现在「分享」面板的每一项里。
+                 OpenWithActivity 仍然认 ACTION_SEND，只是不从系统分享面板注册入口。 -->
+        </activity>
+
         <!-- 声库管理页：按包下载 voicevox_vvm 的全部声库 -->
         <activity
             android:name=".VoicebankActivity"

@@ -22,4 +22,17 @@
         <item name="android:statusBarColor">@color/md_surface</item>
         <item name="android:navigationBarColor">@color/md_surface</item>
     </style>
+
+    <!-- 0.30.0：系统级「用其他应用打开」的透明路由页。没有布局、不进最近任务，
+         用户点完文件应当直接看到说话页或唱歌页，而不是先闪一下空白页。 -->
+    <style name="Theme.VoicevoxPort.OpenWith" parent="Theme.VoicevoxPort">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

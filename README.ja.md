@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.29.0）
+# VOICEVOX Mobile（Android 移植版 / 0.30.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.30.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,33 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-6. 0.30.0：Android にファイル関連付けを渡す(ファイルマネージャで開ける)
+
+0.29.0 で「どの形式か」は解決しましたが、入口はアプリ自身の選択器だけでした。ファイルマネージャで
+`.vvproj` をタップしても、システムはこのアプリが開けることを知らない——「他のアプリで開く」に出ません。
+この版でその能力をシステムに登録します。
+
+- **透明なルーター 1 枚**：`OpenWithActivity`(`Theme.VoicevoxPort.OpenWith`、レイアウトなし、`noHistory`、
+  `excludeFromRecents`)。`.vvproj` / `.vvmproj` / `.ustx` / `.ust` を登録。ランチャーのアイコンは 1 つのまま、
+  共有パネルにも項目は増えません。
+- **フィルターが 2 つある理由**：`content://` と `file://` の各スキーム、さらに **mimeType あり／なしを 1 つずつ**。
+  provider が型を報告しないことがあり、Intent の `type` が null のときは mimeType を宣言しないフィルターしか
+  一致しません。`*/*` のほうは、拡張子から `application/octet-stream` を渡してくるファイルマネージャを拾います。
+- **`<data android:host="*"/>` は飾りではない**：`pathPattern` は authority と一緒にしか照合に参加しません。
+  host が無いと scheme だけが効いて、パス規則は書いただけの文字列になります。`host="*"` は「任意のホスト」に
+  解析され、`file://`(host 空)も `content://media/...` も一致します。
+- **拡張子ではなく中身**：`.vvproj` は 1 つの拡張子にトークと歌唱の 2 種類が入るので、拡張子では「歌唱」と
+  しか推測できず、トーク工程を開いた人は空のロールを見ることになります。ルーターは先頭(上限 16 MB)を読んで
+  `ProjectBinder.detect` に渡し、トークはトーク画面、歌唱(`.ustx` / `.ust` / `.vvmproj` を含む)は歌唱画面へ。
+  中身が読めないときだけ拡張子に戻します。
+- **先走らない**：ルーターは種類を決めるだけで解析しません。解析は行き先の画面がエンジン／シンガー一覧の
+  準備後に実施します(0.29.0 の `EXTRA_IMPORT_URI`)。1 秒早いと styleId が既定音声に落ち、歌唱トラックは
+  シンガー不在で書き出しが無音になります。
+- **`ACTION_SEND` は登録しない**：SEND の data は空(URI は `EXTRA_STREAM`)で、`pathPattern` は scheme が
+  無いと効かないため、書いても共有パネルの全項目に並ぶだけです。ルーターは SEND も処理できます。
+- **あわせて**：サフィックス表を `ProjectBinder.EXTENSIONS` / `isSupportedName()` / `guessByName()` として公開し、
+  マニフェストの `pathPattern` と同じ一覧を共有(片方だけ直して食い違わないように)。
 
 ## 7s-5. 0.29.0：三つの形式を結びつける（入口は一つ、`.vvproj` はトーク／歌唱を自分で判定）
 

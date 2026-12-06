@@ -3,7 +3,36 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.29.0 = 37），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.30.0 = 38），不套 `主*10000+次*100+修订` 那套。
+
+## [0.30.0] - 2026-12-06
+
+让系统知道这个 App 能开这些文件：**文件管理器里点 `.vvproj` / `.ustx` / `.vvmproj` 直接进来，
+打开的是对的页面。**
+
+### 新增
+
+- **系统级文件关联（VIEW）**：新增透明路由页 `OpenWithActivity`，在清单里注册
+  `.vvproj` / `.vvmproj` / `.ustx` / `.ust` 四种后缀。文件管理器、下载通知、聊天软件里点「用其他应用打开」，
+  都能看到 VOICEVOX Mobile，界面上仍只有一个图标。带上 `content://` 和 `file://` 两种 scheme，
+  有 MIME 与无 MIME 各一条过滤器（部分 provider 不报类型，Intent type 为 null 时只有不带 mimeType 的才命中）。
+- **路由按内容判，不按扩展名**：`.vvproj` 一个扩展名装说话和唱歌两种工程，照扩展名只能猜「唱歌」，
+  于是打开说话工程的用户会看到一个空钢琴帘。路由页读文件头（上限 16 MB）交给 `ProjectBinder.detect`，
+  说话工程进说话页、唱歌工程（含 `.ustx` / `.ust` / `.vvmproj`）进唱歌页；内容判不出来（被截断、被改坏）
+  才退回扩展名，至少把文件送到对的页面，由页面自己报解析失败。
+- **不抢跑**：路由页只判类型，**不解析工程**。解析仍由目标页在引擎/歌手就绪后做（就是 0.29.0 那套
+  `EXTRA_IMPORT_URI`），否则 styleId 会落回默认声、歌唱轨会整轨没歌手，导出就是静音。
+
+### 变更
+
+- `ProjectBinder` 把后缀表公开成 `EXTENSIONS` / `isSupportedName()` / `guessByName()`，清单里的
+  `pathPattern` 与代码共用同一份后缀，免得日后各写一份走散。
+- 没有注册 `ACTION_SEND` 过滤器：SEND 的 data 是空的（URI 在 `EXTRA_STREAM` 里），`pathPattern` 无 scheme
+  可用、等于失效，写上去只会让本 App 出现在分享面板的每一项里。路由页仍然能处理 SEND，只是不从分享面板入口。
+
+### 测试
+
+- `ProjectBinderTest` 补 2 例（后缀白名单与清单过滤器一致、内容截断时退回扩展名），全量 **72 例**通过。
 
 ## [0.29.0] - 2026-12-06
 

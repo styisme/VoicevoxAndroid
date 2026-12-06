@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.29.0）
+# VOICEVOX Mobile（Android 移植版 / 0.30.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.30.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,30 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二六、0.30.0：把文件关联交给安卓（在文件管理器里双击就能开）
+
+0.29.0 把「认哪种格式」解决了，但入口还是 App 自己的选择器：文件管理器里点一个 `.vvproj`，
+系统压根不知道这个 App 能开它——「用其他应用打开」里没有它。这一版把能力登记给系统。
+
+- **一个透明路由页**：`OpenWithActivity`（`Theme.VoicevoxPort.OpenWith`，无布局、`noHistory`、
+  `excludeFromRecents`），清单里注册 `.vvproj` / `.vvmproj` / `.ustx` / `.ust` 四种后缀。界面上仍然只有一个图标，
+  分享面板也不会多出一堆入口。
+- **为什么是两条过滤器**：`content://` 与 `file://` 各一条 scheme，另外**有 mimeType 和没有 mimeType 各一份**。
+  部分 provider 不报类型，Intent 的 `type` 为 null 时只有「不声明 mimeType」的过滤器才命中；
+  而声明了 `*/*` 的那条负责接住「按扩展名给了 `application/octet-stream`」的文件管理器。
+- **`<data android:host="*"/>` 不是装饰**：`pathPattern` 要和 authority 一起才参与匹配，缺了 host
+  就只剩 scheme 生效、路径规则等于白写。`host="*"` 会被解析成「任意主机」，`file://`（host 为空）
+  与 `content://media/...` 都能命中。
+- **判内容，不判扩展名**：`.vvproj` 一个扩展名装说话和唱歌两种工程，照扩展名只能猜「唱歌」，
+  于是打开说话工程的人会看到一个空钢琴帘。路由页读文件头（上限 16 MB）交给 `ProjectBinder.detect`：
+  说话进说话页，唱歌（含 `.ustx` / `.ust` / `.vvmproj`）进唱歌页；内容读不出来才退回扩展名。
+- **不抢跑**：路由页只判类型，不解析。解析仍由目标页在引擎/歌手就绪后做（0.29.0 的 `EXTRA_IMPORT_URI`）——
+  早一步解析，styleId 会落回默认声、歌唱轨会没歌手，导出就是静音。
+- **不注册 `ACTION_SEND`**：SEND 的 data 是空的（URI 在 `EXTRA_STREAM`），`pathPattern` 没有 scheme 可用、
+  等于失效，写上只会让这个 App 出现在每一个分享面板里。路由页仍然能处理 SEND，只是不从分享面板入口。
+- **顺带**：后缀表公开成 `ProjectBinder.EXTENSIONS` / `isSupportedName()` / `guessByName()`，
+  清单里的 `pathPattern` 与代码共用同一份，日后改一处不会走散。
 
 ## 七之二五、0.29.0：三种格式绑在一起（一个入口 + `.vvproj` 自判说话/唱歌）
 

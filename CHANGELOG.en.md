@@ -3,7 +3,42 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.29.0 = 37); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.30.0 = 38); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.30.0] - 2026-12-06
+
+Teach the system that this app opens these files: **tapping a `.vvproj` / `.ustx` / `.vvmproj` in a file
+manager now lands on the right screen.**
+
+### Added
+
+- **System-wide file association (VIEW)**: a transparent router, `OpenWithActivity`, registered for
+  `.vvproj` / `.vvmproj` / `.ustx` / `.ust`. File managers, download notifications and "open with" from chat
+  apps now list VOICEVOX Mobile — still one icon in the launcher. Both `content://` and `file://` schemes, and
+  two filters (with and without a MIME type: some providers report no type, and an intent whose type is null
+  only matches a filter that declares no mimeType).
+- **Routing reads the content, not the extension**: one `.vvproj` extension holds two kinds of project, so an
+  extension can only guess "song" — and then people opening a talk project stare at an empty piano roll. The
+  router reads the head of the file (16 MB cap) and asks `ProjectBinder.detect`: talk projects go to the talk
+  screen, singing ones (`.ustx` / `.ust` / `.vvmproj` included) to the sing screen. Only when the content is
+  unreadable (truncated, mangled) does it fall back to the extension — still the right page, which then reports
+  the parse failure itself.
+- **No skipping the warm-up**: the router only decides the type, it never parses the project. Parsing stays in
+  the destination screen after the engine/singer list is ready (the same `EXTRA_IMPORT_URI` hand-off as 0.29.0),
+  otherwise styleIds fall back to the default voice and singing tracks end up with no singer — silent exports.
+
+### Changed
+
+- `ProjectBinder` exposes its suffix table as `EXTENSIONS` / `isSupportedName()` / `guessByName()`, shared with
+  the manifest's `pathPattern` so the two can't drift apart.
+- No `ACTION_SEND` filter: a SEND intent has no data URI (it's in `EXTRA_STREAM`), so `pathPattern` has no
+  scheme to work with and would match nothing — declaring it only puts this app in every share sheet. The
+  router still handles SEND if something sends one explicitly.
+
+### Tests
+
+- `ProjectBinderTest` +2 (the extension allow-list matches the manifest filters; truncated content falls back to
+  the extension), **72 tests** green.
 
 ## [0.29.0] - 2026-12-06
 

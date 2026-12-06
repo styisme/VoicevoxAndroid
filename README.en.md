@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.29.0)
+# VOICEVOX Mobile (Android port / 0.30.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.29.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.30.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,34 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-6. 0.30.0: letting Android know (double-click a project in a file manager)
+
+0.29.0 solved "which format is this", but the only way in was the app's own picker: tap a `.vvproj` in a file
+manager and the system had no idea this app could open it — it wasn't in "open with". This release registers
+the capability system-wide.
+
+- **One transparent router**: `OpenWithActivity` (`Theme.VoicevoxPort.OpenWith`, no layout, `noHistory`,
+  `excludeFromRecents`), registered for `.vvproj` / `.vvmproj` / `.ustx` / `.ust`. The launcher still shows one
+  icon and the share sheet doesn't gain a pile of entries.
+- **Why two filters**: one each for `content://` and `file://`, and **one with a mimeType, one without**. Some
+  providers report no type, and an intent whose `type` is null only matches a filter that declares no mimeType;
+  the `*/*` one catches file managers that hand over `application/octet-stream` by extension.
+- **`<data android:host="*"/>` is not decoration**: `pathPattern` only takes part in matching together with an
+  authority. Without a host, only the scheme applies and the path rule is dead text. `host="*"` parses to "any
+  host", so `file://` (empty host) and `content://media/...` both match.
+- **Content, not extension**: one `.vvproj` extension holds talk and singing projects; an extension can only
+  guess "song", so people opening a talk project would stare at an empty roll. The router reads the head
+  (16 MB cap) and asks `ProjectBinder.detect`: talk to the talk screen, singing (`.ustx` / `.ust` / `.vvmproj`
+  included) to the sing screen; the extension is only the fallback when the content can't be read.
+- **No skipping the warm-up**: the router decides, it doesn't parse. Parsing stays in the destination screen
+  after the engine/singer list is ready (`EXTRA_IMPORT_URI` from 0.29.0) — parse a second early and styleIds
+  fall back to the default voice, singing tracks end up with no singer, exports come out silent.
+- **No `ACTION_SEND` filter**: a SEND intent has no data URI (it's in `EXTRA_STREAM`), so `pathPattern` has no
+  scheme and matches nothing; declaring it would only put this app in every share sheet. The router still
+  handles SEND if something targets it explicitly.
+- **Also**: the suffix table is now `ProjectBinder.EXTENSIONS` / `isSupportedName()` / `guessByName()`, shared
+  with the manifest's `pathPattern` so the two can't drift.
 
 ## 7s-5. 0.29.0: the three formats bound together (one entry, `.vvproj` decides talk vs song itself)
 

@@ -137,7 +137,24 @@ object ProjectBinder {
         return notes
     }
 
-    private fun byExtension(fileName: String?): Kind {
+    /**
+     * 认识的后缀（小写、不带点）。系统级「用其他应用打开」的 `pathPattern` 与
+     * [OpenWithActivity] 的第一道判断都用它，免得清单和代码各写一份、日后走散。
+     */
+    val EXTENSIONS: List<String> = listOf("vvproj", "vvmproj", "ustx", "ust")
+
+    /** 文件名是不是我们认识的后缀（大小写不敏感，允许带路径）。 */
+    fun isSupportedName(fileName: String?): Boolean = byExtensionOrUnknown(fileName) != Kind.UNKNOWN
+
+    /**
+     * 只看扩展名的猜测。内容判不出来时（被截断、被别的工具改坏）用它兜底——
+     * 至少把文件送到对的页面，由页面自己报解析失败，比「认不出来，什么都不做」强。
+     */
+    fun guessByName(fileName: String?): Kind = byExtensionOrUnknown(fileName)
+
+    private fun byExtension(fileName: String?): Kind = byExtensionOrUnknown(fileName)
+
+    private fun byExtensionOrUnknown(fileName: String?): Kind {
         val name = fileName?.lowercase() ?: return Kind.UNKNOWN
         return when {
             name.endsWith(".vvmproj") -> Kind.VVM
