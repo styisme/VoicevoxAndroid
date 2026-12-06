@@ -30,6 +30,7 @@ object VoicevoxRuntime {
                 context = context.applicationContext,
                 dictDir = paths.dictDir,
                 modelDir = paths.modelDir,
+                acceleration = EnginePrefs.acceleration(context),
                 onLog = { LogStore.add("engine", it) },
             )
             lastInitMillis = System.currentTimeMillis() - started
@@ -37,6 +38,20 @@ object VoicevoxRuntime {
             LogStore.add("engine", "init done ${lastInitMillis}ms")
             return created
         }
+    }
+
+    /**
+     * 按偏好切换加速后端（0.22.0）。
+     *
+     * 引擎对象身份不变，只是内部 `Synthesizer` 被换掉，所以已经持有引用的界面/服务
+     * 立刻就用上新后端，不需要重启，也不需要各自刷新引用。
+     * 必须放在后台线程调用：要重建会话并把所有 .vvm 重新装回去，几秒钟。
+     *
+     * @return 实际生效的方式（请求 GPU 但设备不支持时会是 CPU）
+     */
+    fun switchAcceleration(context: Context, mode: Acceleration): Acceleration {
+        val engine = get(context)
+        return engine.switchAcceleration(mode) { LogStore.add("engine", it) }
     }
 
     /** 已经初始化过就直接返回，不触发加载。TTS 服务查声库列表时用。 */

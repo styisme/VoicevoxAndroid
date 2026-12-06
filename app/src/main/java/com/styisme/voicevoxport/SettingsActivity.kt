@@ -16,6 +16,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.styisme.voicevoxport.databinding.ActivitySettingsBinding
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -73,16 +74,158 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         setupApi()
+        setupAcceleration()
+        setupCache()
     }
 
     override fun onResume() {
         super.onResume()
         refreshApiStatus()
+        refreshAccelStatus()
+        refreshCacheStatus()
         // 声库数量会随着下载变化，语言也可能刚被改过，刷新一下入口文案
         binding.btnLanguage.text = getString(
             R.string.settings_language_value,
             languageName(LocaleUtil.current()),
         )
+    }
+
+    // ------------------------------------------------------------------
+    // 合成加速（0.22.0）
+    // ------------------------------------------------------------------
+
+    /** 切换回调里改勾选会再次触发监听，用这个标志挡掉，避免「回退 CPU」时又去重建一遍。 */
+    private var suppressAccelCallback = false
+    private var accelBusy = false
+
+    private fun setupAcceleration() {
+        // 引擎可能在上次会话里已经把 GPU 试崩并回退了：此时偏好仍是 GPU，进页面就顺手纠正，
+        // 不然勾选显示 GPU、状态写着 CPU，用户会以为开关坏了。
+        val requested = EnginePrefs.acceleration(this)
+        val engine = VoicevoxRuntime.peek()
+        val effective = if (
+            engine != null &&
+            requested == Acceleration.GPU &&
+            engine.activeAcceleration == Acceleration.CPU &&
+            engine.gpuFallbackReason != null
+        ) {
+            EnginePrefs.setAcceleration(this, Acceleration.CPU)
+            Acceleration.CPU
+        } else {
+            requested
+        }
+
+        suppressAccelCallback = true
+        if (effective == Acceleration.GPU) {
+            binding.accelGpu.isChecked = true
+        } else {
+            binding.accelCpu.isChecked = true
+        }
+        suppressAccelCallback = false
+        refreshAccelStatus()
+
+        binding.accelGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (suppressAccelCallback) return@setOnCheckedChangeListener
+            val mode = if (checkedId == R.id.accelGpu) Acceleration.GPU else Acceleration.CPU
+            switchAcceleration(mode)
+        }
+    }
+
+    /**
+     * 状态文案要如实反映**实际**后端：请求 GPU 但 native 层不支持时，
+     * 引擎已经回退到 CPU，这里必须显示 CPU 和回退原因，而不是继续显示用户选的那个。
+     */
+    private fun refreshAccelStatus() {
+        val engine = VoicevoxRuntime.peek()
+        val actual = engine?.activeAcceleration
+        binding.accelStatus.text = when {
+            engine == null -> getString(R.string.accel_status_pending)
+            actual == Acceleration.GPU -> getString(R.string.accel_status, "GPU")
+            EnginePrefs.acceleration(this) == Acceleration.GPU && engine.gpuFallbackReason != null ->
+                getString(R.string.accel_gpu_fallback, engine.gpuFallbackReason)
+            else -> getString(R.string.accel_status, "CPU")
+        }
+    }
+
+    private fun switchAcceleration(mode: Acceleration) {
+        if (accelBusy) return
+        accelBusy = true
+        EnginePrefs.setAcceleration(this, mode)
+        binding.accelCpu.isEnabled = false
+        binding.accelGpu.isEnabled = false
+        binding.accelStatus.text = getString(R.string.accel_switching)
+
+        // 重建会话 + 重新装所有 .vvm 是重活，必须离开主线程
+        worker.execute {
+            val started = System.currentTimeMillis()
+            val result = runCatching { VoicevoxRuntime.switchAcceleration(applicationContext, mode) }
+            val actual = result.getOrNull()
+            val error = result.exceptionOrNull()
+            LogStore.add(
+                "engine",
+                "accel switch -> ${actual?.label ?: "failed"} (${System.currentTimeMillis() - started}ms)" +
+                    (error?.let { " ${it.javaClass.simpleName}: ${it.message}" } ?: ""),
+            )
+            ui.post {
+                accelBusy = false
+                binding.accelCpu.isEnabled = true
+                binding.accelGpu.isEnabled = true
+                if (actual == null) {
+                    // 连 CPU 都建不起来：把偏好退回 CPU，让下一次启动走已知可用的路径
+                    EnginePrefs.setAcceleration(this, Acceleration.CPU)
+                    suppressAccelCallback = true
+                    binding.accelCpu.isChecked = true
+                    suppressAccelCallback = false
+                    LogStore.error("engine", error ?: IllegalStateException("acceleration switch failed"))
+                } else if (actual != mode) {
+                    // 要 GPU 但设备没有：偏好落回 CPU，勾选同步，界面与实际一致
+                    EnginePrefs.setAcceleration(this, Acceleration.CPU)
+                    suppressAccelCallback = true
+                    binding.accelCpu.isChecked = true
+                    suppressAccelCallback = false
+                }
+                refreshAccelStatus()
+                refreshCacheStatus()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 句子缓存（0.22.0）
+    // ------------------------------------------------------------------
+
+    private fun setupCache() {
+        refreshCacheStatus()
+        binding.btnCacheClear.setOnClickListener {
+            binding.btnCacheClear.isEnabled = false
+            worker.execute {
+                val cache = RenderCache.sentences(applicationContext)
+                val freed = runCatching { cache.sizeBytes() }.getOrDefault(0L)
+                runCatching { cache.clear() }
+                ui.post {
+                    binding.btnCacheClear.isEnabled = true
+                    refreshCacheStatus()
+                    Toast.makeText(
+                        this,
+                        getString(R.string.cache_cleared, formatSize(freed)),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun refreshCacheStatus() {
+        val size = runCatching { RenderCache.sentences(this).sizeBytes() }.getOrDefault(0L)
+        binding.cacheStatus.text = getString(R.string.cache_status, formatSize(size))
+    }
+
+    /** 手写而不是用 Formatter：同一个页面里缓存体积跨 KB/MB，统一的十进制小数更直观。 */
+    private fun formatSize(bytes: Long): String = when {
+        bytes >= 1024L * 1024 * 1024 -> String.format(Locale.US, "%.2f GB", bytes / 1073741824.0)
+        bytes >= 1024L * 1024 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
+        bytes >= 1024L -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+        else -> "$bytes B"
     }
 
     // ------------------------------------------------------------------

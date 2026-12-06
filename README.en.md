@@ -1052,6 +1052,41 @@ Verification:
   synthesis output 60416 samples (= 236 frames × 256, zero error), first note sounding at 1.997 s (expected 2.005 s),
   proving the rest became an equally long silence (the engine leaves ~−50 dB noise floor rather than digital zero).
 
+## 7r. 0.22.0: GPU / CPU backends + sentence synthesis cache
+
+**Switchable acceleration.** `Synthesizer.Builder.accelerationMode` exposes only CPU / GPU; which execution provider
+actually runs (CUDA / DirectML / …) is decided by the native ONNX Runtime. On Android, most devices ship an ONNX Runtime
+without those EPs, so building a GPU session throws `GpuSupportException`. The feature is therefore best-effort:
+
+- Settings gained a "Synthesis acceleration" card: CPU / GPU radio plus the current backend; the preference lives in
+  `engine_prefs` (`cpu` / `gpu` strings, CPU by default);
+- `VoicevoxEngine.switchAcceleration()` rebuilds `Synthesizer` in place: drop the old handle (`System.gc()` so native
+  memory is reclaimed early), build for the target mode, then reload every loaded `.vvm` and refresh metas. Engine object
+  identity is unchanged, so references held by `ChatActivity` / `MainActivity` / `TtsService` need no refresh;
+- when GPU construction fails, `catch (Throwable)` falls back to CPU, the error text goes into `gpuFallbackReason`,
+  Settings shows "Current backend: CPU (GPU unavailable: …)" and reverts both the preference and the radio to CPU —
+  otherwise every launch would wait once more for a session that cannot be built;
+- once GPU is known to be unsupported, `switchAcceleration()` returns immediately instead of rebuilding.
+
+**Sentence-level cache.** It reuses `RenderCache` (LRU, trims to 80% when over) in a separate `filesDir/sentencecache`
+directory with a 256 MB cap:
+
+- the three text→WAV entry points (`synthesizeWav` / `synthesizeEdited` / `synthesizeForTts`) check the cache first and
+  return bytes without entering native code; `synthesizeQuery` (AudioQuery input) is not cached — the same text can have
+  unbounded query shapes, so a stable key is not worth it;
+- key = entry point + **actual backend** + style + every parameter + text; edited synthesis also carries the whole
+  `VoiceEdit` (maps serialized in key order), TTS carries all of `TtsPrefs.Conf` plus the rate/pitch multipliers, so any
+  change produces a new key;
+- the backend is part of the key: GPU and CPU floats may differ slightly, and switching should not hit stale files;
+- Settings gained a "Synthesis cache" row: current size plus a clear button, with the freed amount in a toast.
+
+Verification and limits:
+
+- `./gradlew assembleRelease` passes; there is no Android device here, so **whether a real GPU session can be built is
+  unverified** — the "fail → fall back" path is closed in code;
+- cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
+  the most gain.
+
 ## 8. Verification status (honest)
 
 Done:

@@ -134,6 +134,20 @@
     <string name="settings_language">Interface language</string>
     <string name="settings_language_value">Interface language: %1$s</string>
     <string name="settings_synth">Single sentence synthesis</string>
+    <!-- 0.22.0：合成加速（GPU/CPU 切换）与句子合成缓存 -->
+    <string name="settings_accel_title">Synthesis acceleration</string>
+    <string name="settings_accel_hint">GPU uses the hardware backend of ONNX Runtime. Android devices rarely expose one, so unsupported hardware falls back to CPU automatically. Switching rebuilds the engine (a few seconds); the synthesis cache is kept.</string>
+    <string name="accel_cpu">CPU (works on every device)</string>
+    <string name="accel_gpu">GPU (hardware acceleration)</string>
+    <string name="accel_status">Current backend: %1$s</string>
+    <string name="accel_status_pending">Current backend: not loaded yet (decided at the first synthesis)</string>
+    <string name="accel_switching">Rebuilding the engine…</string>
+    <string name="accel_gpu_fallback">Current backend: CPU (GPU unavailable: %1$s)</string>
+    <string name="settings_cache_title">Synthesis cache</string>
+    <string name="settings_cache_hint">Sentences are cached on disk and reused when the text, voice and settings are unchanged.</string>
+    <string name="cache_status">Used: %1$s</string>
+    <string name="cache_clear">Clear</string>
+    <string name="cache_cleared">Cache cleared, %1$s freed.</string>
     <!-- 0.11.0：系统朗读设置（照 UtauTTS 的 TTS 设置页移植） -->
     <string name="tts_title">System speech</string>
     <string name="tts_section">Android TTS</string>

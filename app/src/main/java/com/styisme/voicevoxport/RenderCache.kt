@@ -95,6 +95,16 @@ class RenderCache(
         fun default(context: android.content.Context): RenderCache =
             RenderCache(File(context.filesDir, "rendercache"))
 
+        /**
+         * 句子合成缓存（0.22.0）。
+         *
+         * 与唱歌的分段缓存分开目录：唱歌一段几 MB、句子几十 KB，两者的淘汰节奏完全不同，
+         * 混在一起时「清空唱歌缓存」会把刚缓好的句子也带走。
+         * 上限 256MB：按 24kHz/16bit/单声道算，约合 1.5 小时的连续语音，日常朗读足够。
+         */
+        fun sentences(context: android.content.Context): RenderCache =
+            RenderCache(File(context.filesDir, "sentencecache"), 256L * 1024 * 1024)
+
         /** 把「一段乐谱 + 音色」压成缓存键用的字符串。 */
         fun material(
             tempo: Double,

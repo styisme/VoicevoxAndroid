@@ -16,15 +16,41 @@ import jp.hiroshiba.voicevoxcore.blocking.OpenJtalk
 import jp.hiroshiba.voicevoxcore.blocking.Synthesizer
 import jp.hiroshiba.voicevoxcore.blocking.VoiceModelFile
 import java.io.File
+import java.util.Locale
+
+/**
+ * 推理加速方式（0.22.0）。
+ *
+ * VOICEVOX CORE 只暴露 CPU / GPU 两个枚举（`Synthesizer.Builder.accelerationMode`），
+ * 具体落到哪个后端由 native 层的 ONNX Runtime 决定（CUDA / DirectML / …）；
+ * Android 上绝大多数设备没有这些 EP，构建会抛 `GpuSupportException`。
+ * 所以这里把 GPU 当成**尽力而为**：请求 GPU，失败就自动回退 CPU，并把原因记下来给设置页显示。
+ */
+enum class Acceleration(val coreMode: AccelerationMode, val label: String) {
+    CPU(AccelerationMode.CPU, "CPU"),
+    GPU(AccelerationMode.GPU, "GPU"),
+}
 
 /**
  * VOICEVOX CORE 的 Android 封装。
  *
  * 调用链：ONNX Runtime -> Open JTalk(词典) -> Synthesizer -> .vvm 音声模型。
  * 四个对象里 Synthesizer 是有状态的、且**非线程安全**，所有合成调用必须串行。
+ *
+ * 0.22.0 起多做了两件事：
+ * 1. **可切换加速方式**：`switchAcceleration()` 在原地重建 `Synthesizer`（引擎对象身份不变，
+ *    界面/服务持有的引用无需刷新），并把已加载的模型重新装回去。
+ * 2. **句子级合成缓存**：文本 → WAV 这条路径命中的结果直接读盘，不再跑一遍推理。
  */
 class VoicevoxEngine private constructor(
-    private val synthesizer: Synthesizer,
+    private val context: Context,
+    private val dictDir: File,
+    private val modelDir: File,
+    private val ort: Onnxruntime,
+    private val openJtalk: OpenJtalk,
+    private val threads: Int,
+    private val cache: RenderCache?,
+    requested: Acceleration,
 ) {
 
     data class VoiceStyle(val label: String, val styleId: Int)
@@ -33,6 +59,36 @@ class VoicevoxEngine private constructor(
     @Volatile
     var characters: List<CharacterMeta> = emptyList()
         private set
+
+    /**
+     * 底层句柄。切换加速方式期间会被置空（先放掉旧 native 内存再建新的），
+     * 此时对它的访问只可能发生在已持有同一把锁的线程之后，不会读到半初始化状态。
+     */
+    @Volatile
+    private var synth: Synthesizer? = null
+
+    /** 实际生效的加速方式（请求 GPU 但设备不支持时这里是 CPU）。 */
+    @Volatile
+    var activeAcceleration: Acceleration = Acceleration.CPU
+        private set
+
+    /** 请求 GPU 但被回退时的原因，设置页展示用；正常为 null。 */
+    @Volatile
+    var gpuFallbackReason: String? = null
+        private set
+
+    /** 启动时请求的方式，用于设置页判断「用户要的是 GPU，实际是 CPU」。 */
+    val requestedAcceleration: Acceleration = requested
+
+    /** 已装进引擎的 .vvm，重建时必须原样装回，否则运行中下载的声库会凭空消失。 */
+    private val loadedModels = mutableListOf<File>()
+
+    /** 最近一次建 synthesizer 的失败原因（GPU 回退时转写进 [gpuFallbackReason]）。 */
+    @Volatile
+    private var lastBuildError: String? = null
+
+    private val synthesizer: Synthesizer
+        get() = synth ?: throw IllegalStateException("engine is rebuilding")
 
     /**
      * 下拉框用的 角色/スタイル 列表，按角色顺序展开所有 style。
@@ -117,12 +173,6 @@ class VoicevoxEngine private constructor(
         VoiceStyle(VoiceCatalog.labelOfStyleId(style.styleId, lang) ?: style.label, style.styleId)
     }
 
-    /** 只把 metas 记下来，不加载模型（启动路径已逐个 load 过）。 */
-    @Synchronized
-    private fun adoptMetas(metas: List<CharacterMeta>) {
-        characters = metas
-    }
-
     /**
      * 运行中加载一个 `.vvm`（新下载的声库）。
      *
@@ -132,11 +182,17 @@ class VoicevoxEngine private constructor(
      */
     @Synchronized
     fun loadModel(file: File): Int {
+        loadModelInternal(file)
+        characters = synthesizer.metas().toList()
+        return characters.size
+    }
+
+    /** 真正装模型的私有版本：不重置 characters，重建时批量用。 */
+    private fun loadModelInternal(file: File) {
         VoiceModelFile(file.absolutePath).use { model ->
             synthesizer.loadVoiceModel(model).perform()
         }
-        characters = synthesizer.metas().toList()
-        return characters.size
+        if (file !in loadedModels) loadedModels.add(file)
     }
 
     /**
@@ -147,6 +203,8 @@ class VoicevoxEngine private constructor(
      *
      * @Synchronized：Synthesizer 的句柄是有状态的，界面与系统 TTS 服务会并发调用，
      * 不做串行会直接把 native 层踩崩。
+     *
+     * 0.22.0：命中句子缓存时完全不进 native，同一句话重复朗读/导出直接读盘。
      */
     @Synchronized
     fun synthesizeWav(
@@ -157,14 +215,21 @@ class VoicevoxEngine private constructor(
         intonation: Double,
         volume: Double = 1.0,
     ): ByteArray {
-        val query: AudioQuery = synthesizer.createAudioQuery(text, styleId)
-        query.speedScale = speed
-        query.pitchScale = pitch
-        query.intonationScale = intonation
-        query.volumeScale = volume
-        query.outputSamplingRate = 24000
-        query.outputStereo = false
-        return synthesizer.synthesis(query, styleId).perform()
+        val material = buildString {
+            append("wav|").append(activeAcceleration.name).append('|').append(styleId).append('|')
+            append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
+            append(fmt(intonation)).append('|').append(fmt(volume)).append('|').append(text)
+        }
+        return cached("sentence", material) {
+            val query: AudioQuery = synthesizer.createAudioQuery(text, styleId)
+            query.speedScale = speed
+            query.pitchScale = pitch
+            query.intonationScale = intonation
+            query.volumeScale = volume
+            query.outputSamplingRate = 24000
+            query.outputStereo = false
+            synthesizer.synthesis(query, styleId).perform()
+        }
     }
 
     // ------------------------------------------------------------------
@@ -246,6 +311,8 @@ class VoicevoxEngine private constructor(
      * 音高偏移以**半音**为单位，换算成比例 `2^(n/12)` 直接乘到每个 `mora.pitch`；
      * 时长偏移是倍率，乘到 `vowelLength`（`consonantLength` 同比）。
      * 这些改动发生在 `createAudioQuery` 之后、`synthesis` 之前，所以与自动韵律是叠加关系。
+     *
+     * 缓存键里必须带上整份 [VoiceEdit]，否则「改了音高还听到旧音频」。
      */
     @Synchronized
     fun synthesizeEdited(
@@ -257,15 +324,23 @@ class VoicevoxEngine private constructor(
         edit: VoiceEdit,
         volume: Double = 1.0,
     ): ByteArray {
-        val query = synthesizer.createAudioQuery(text, styleId)
-        applyEdit(query, edit)
-        query.speedScale = speed
-        query.pitchScale = pitch
-        query.intonationScale = intonation
-        query.volumeScale = volume
-        query.outputSamplingRate = 24000
-        query.outputStereo = false
-        return synthesizer.synthesis(query, styleId).perform()
+        val material = buildString {
+            append("edited|").append(activeAcceleration.name).append('|').append(styleId).append('|')
+            append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
+            append(fmt(intonation)).append('|').append(fmt(volume)).append('|')
+            append(edit.material()).append('|').append(text)
+        }
+        return cached("sentence", material) {
+            val query = synthesizer.createAudioQuery(text, styleId)
+            applyEdit(query, edit)
+            query.speedScale = speed
+            query.pitchScale = pitch
+            query.intonationScale = intonation
+            query.volumeScale = volume
+            query.outputSamplingRate = 24000
+            query.outputStereo = false
+            synthesizer.synthesis(query, styleId).perform()
+        }
     }
 
     /**
@@ -340,6 +415,8 @@ class VoicevoxEngine private constructor(
      *
      * @param speedMul 系统语速倍数（`speechRate / 100`），1.0 为原速
      * @param pitchScale 系统音高，VOICEVOX 的 `pitchScale` 是 2 的指数（±0.5 ≈ 1.37×/0.71×）
+     *
+     * 缓存键带上整套 [TtsPrefs.Conf]：任何一项改动都会换键，不会读出旧参数的音频。
      */
     @Synchronized
     fun synthesizeForTts(
@@ -349,27 +426,152 @@ class VoicevoxEngine private constructor(
         speedMul: Double,
         pitchScale: Double = 0.0,
     ): ByteArray {
-        val query = synthesizer.createAudioQuery(text, styleId)
-        query.outputSamplingRate = 24000
-        query.outputStereo = false
-        // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2
-        query.intonationScale = (conf.intonation / 4.0).coerceIn(0.0, 2.0)
-        query.pitchScale = pitchScale.coerceIn(-1.0, 1.0)
-        // 前置静音（第一个音节之前的空白）
-        query.prePhonemeLength = (conf.lead / 1000.0).coerceIn(0.0, 0.5)
-
-        // 语速：开启「拉伸适配」时由我们改 mora 时长；关闭时交给 speedScale，保留自然节奏
-        if (conf.stretch) {
-            applyMoraTiming(query, conf, speedMul)
-            query.speedScale = 1.0
-        } else {
-            query.speedScale = speedMul.coerceIn(0.3, 2.0)
+        val material = buildString {
+            append("tts|").append(activeAcceleration.name).append('|').append(styleId).append('|')
+            append(fmt(speedMul)).append('|').append(fmt(pitchScale)).append('|')
+            append(fmt(conf.mora)).append('|').append(fmt(conf.pause)).append('|')
+            append(fmt(conf.lead)).append('|').append(fmt(conf.intonation)).append('|')
+            append(conf.boundary).append('|').append(conf.stretch).append('|')
+            append(conf.pauseContext).append('|').append(conf.timingWarp).append('|')
+            append(conf.microProsody).append('|').append(text)
         }
-        applyPause(query, conf, speedMul)
-        if (conf.microProsody) applyMicroProsody(query)
-        if (!conf.boundary) applyFlatEnding(query)
+        return cached("tts", material) {
+            val query = synthesizer.createAudioQuery(text, styleId)
+            query.outputSamplingRate = 24000
+            query.outputStereo = false
+            // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2
+            query.intonationScale = (conf.intonation / 4.0).coerceIn(0.0, 2.0)
+            query.pitchScale = pitchScale.coerceIn(-1.0, 1.0)
+            // 前置静音（第一个音节之前的空白）
+            query.prePhonemeLength = (conf.lead / 1000.0).coerceIn(0.0, 0.5)
 
-        return synthesizer.synthesis(query, styleId).perform()
+            // 语速：开启「拉伸适配」时由我们改 mora 时长；关闭时交给 speedScale，保留自然节奏
+            if (conf.stretch) {
+                applyMoraTiming(query, conf, speedMul)
+                query.speedScale = 1.0
+            } else {
+                query.speedScale = speedMul.coerceIn(0.3, 2.0)
+            }
+            applyPause(query, conf, speedMul)
+            if (conf.microProsody) applyMicroProsody(query)
+            if (!conf.boundary) applyFlatEnding(query)
+
+            synthesizer.synthesis(query, styleId).perform()
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 加速方式切换（0.22.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 原地切换加速方式：放掉旧 synthesizer（让 native 内存能回收），按新模式重建，
+     * 再把已加载的模型逐个装回去。
+     *
+     * 返回实际生效的方式。引擎对象本身不变，所以各界面/服务持有的引用不用刷新。
+     * @Synchronized：重建期间其它合成调用会阻塞（而不是读到 null 句柄）。
+     */
+    @Synchronized
+    fun switchAcceleration(mode: Acceleration, onLog: (String) -> Unit = {}): Acceleration {
+        if (synth != null && activeAcceleration == mode) {
+            onLog("acceleration already ${mode.label}")
+            return activeAcceleration
+        }
+        // 已经试过 GPU 且确认不支持：不要每次切换都再建一次必然失败的大会话
+        if (synth != null && mode == Acceleration.GPU && gpuFallbackReason != null) {
+            onLog("skip GPU retry: $gpuFallbackReason")
+            return activeAcceleration
+        }
+
+        onLog("switching acceleration ${activeAcceleration.label} -> ${mode.label}")
+        val models = loadedModels.toList()
+        // 先丢掉引用：Synthesizer 的 native 内存由 finalizer 释放，尽早让 GC 看到它
+        synth = null
+        System.gc()
+        Thread.sleep(120)
+        System.gc()
+
+        switchAccelerationInternal(mode, onLog)
+
+        models.forEach { file ->
+            if (file.isFile) {
+                runCatching { loadModelInternal(file) }
+                    .onFailure { LogStore.add("engine", "reload ${file.name} failed: ${it.message}") }
+            }
+        }
+        characters = synthesizer.metas().toList()
+        onLog("acceleration now ${activeAcceleration.label}, models=${models.size}, characters=${characters.size}")
+        return activeAcceleration
+    }
+
+    /**
+     * 按请求的方式建 synthesizer；GPU 失败就退到 CPU。
+     * 这里的 try/catch 是必须的：Android 上建 GPU 会话通常直接抛 `GpuSupportException`
+     * （甚至 `InitInferenceRuntimeException`），不兜住会让整个应用在设置页闪退。
+     */
+    private fun switchAccelerationInternal(mode: Acceleration, onLog: (String) -> Unit) {
+        if (mode == Acceleration.GPU) {
+            val gpu = build(Acceleration.GPU)
+            if (gpu != null) {
+                activeAcceleration = Acceleration.GPU
+                gpuFallbackReason = null
+                onLog("GPU synthesizer built, isGpuMode=${runCatching { synthesizer.isGpuMode() }.getOrDefault(false)}")
+                return
+            }
+            gpuFallbackReason = lastBuildError ?: "GPU not supported on this device"
+            onLog("GPU unavailable: $gpuFallbackReason")
+        }
+        build(Acceleration.CPU) ?: throw IllegalStateException("cannot build CPU synthesizer: $lastBuildError")
+        activeAcceleration = Acceleration.CPU
+    }
+
+    /** 真正建一个 synthesizer；失败返回 null，原因留在 [lastBuildError]。 */
+    private fun build(mode: Acceleration): Synthesizer? {
+        lastBuildError = null
+        val created = runCatching {
+            Synthesizer.builder(ort, openJtalk)
+                .accelerationMode(mode.coreMode)
+                .cpuNumThreads(threads)
+                .build()
+        }.onFailure { error ->
+            lastBuildError = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+            LogStore.add("engine", "build ${mode.label} failed: ${error.javaClass.simpleName}: ${error.message}")
+        }.getOrNull()
+        if (created != null) synth = created
+        return created
+    }
+
+    // ------------------------------------------------------------------
+    // 句子缓存（0.22.0）
+    // ------------------------------------------------------------------
+
+    /** 统一入口：查缓存 → 未命中才算 → 落盘。缓存目录不可用时退化为直通。 */
+    private fun cached(kind: String, material: String, block: () -> ByteArray): ByteArray {
+        val cache = cache ?: return block()
+        val key = cache.key("$kind|$material")
+        cache.get(key)?.let { bytes ->
+            LogStore.add("cache", "$kind hit ${key.take(8)} ${bytes.size}B")
+            return bytes
+        }
+        val started = System.currentTimeMillis()
+        val bytes = block()
+        cache.put(key, bytes)
+        LogStore.add("cache", "$kind miss ${key.take(8)} ${bytes.size}B ${System.currentTimeMillis() - started}ms")
+        return bytes
+    }
+
+    private fun fmt(value: Double): String = String.format(Locale.US, "%.5f", value)
+
+    /** 整份编辑结果的稳定序列化：map 必须按 key 排序，否则同一次编辑会算出不同的缓存键。 */
+    private fun VoiceEdit.material(): String = buildString {
+        append("edit").append(fmt(pitchSemitones)).append(',').append(fmt(lengthScale)).append(',')
+        moraPitch.entries.sortedBy { it.key }.forEach { (index, value) ->
+            append(index).append(':').append(fmt(value)).append(';')
+        }
+        append(',')
+        moraLength.entries.sortedBy { it.key }.forEach { (index, value) ->
+            append(index).append(':').append(fmt(value)).append(';')
+        }
     }
 
     /** 把每个 mora 拉/压到目标时长，并在末句写 postPhonemeLength。 */
@@ -448,6 +650,7 @@ class VoicevoxEngine private constructor(
             context: Context,
             dictDir: File,
             modelDir: File,
+            acceleration: Acceleration = Acceleration.CPU,
             onLog: (String) -> Unit = {},
         ): VoicevoxEngine {
             // OpenJtalk.useUserDict() 在 Android 上要求 TMPDIR 可写，提前设好，避免用到用户词典时炸掉。
@@ -460,28 +663,19 @@ class VoicevoxEngine private constructor(
             val openJtalk = OpenJtalk(dictDir.absolutePath)
 
             val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
-            onLog("building synthesizer (threads=$threads)")
-            val synthesizer = Synthesizer.builder(ort, openJtalk)
-                .accelerationMode(AccelerationMode.CPU)
-                .cpuNumThreads(threads)
-                .build()
+            onLog("building synthesizer (threads=$threads, acceleration=${acceleration.label})")
 
-            val models = modelDir.listFiles { f -> f.extension.equals("vvm", ignoreCase = true) }
-                .orEmpty()
-                .sortedBy { it.name }
-            require(models.isNotEmpty()) { "no .vvm in ${modelDir.absolutePath}" }
-
-            models.forEach { file ->
-                onLog("loading voice model: ${file.name}")
-                // VoiceModelFile 只负责解析文件头，loadVoiceModel 之后即可关闭
-                VoiceModelFile(file.absolutePath).use { model ->
-                    synthesizer.loadVoiceModel(model).perform()
-                }
-            }
-
-            // 模型在上面已经全部 load 完，这里只把 metas 填进引擎（不再重复加载）
-            val engine = VoicevoxEngine(synthesizer).apply { adoptMetas(synthesizer.metas().toList()) }
-            onLog("characters=${engine.characters.size} styles=${engine.styles.size}")
+            val engine = VoicevoxEngine(
+                context = context.applicationContext,
+                dictDir = dictDir,
+                modelDir = modelDir,
+                ort = ort,
+                openJtalk = openJtalk,
+                threads = threads,
+                cache = RenderCache.sentences(context.applicationContext),
+                requested = acceleration,
+            )
+            engine.init(acceleration, onLog)
             return engine
         }
 
@@ -515,5 +709,29 @@ class VoicevoxEngine private constructor(
             Log.i(TAG, "dlopen by soname: $libName")
             return Onnxruntime.loadOnce().filename(libName).perform()
         }
+    }
+
+    /**
+     * 首次构建：按请求的加速方式建 synthesizer，逐个装模型。
+     * 单独抽成 @Synchronized 私有方法，避免构造器里就调外部可观察的方法。
+     */
+    @Synchronized
+    private fun init(acceleration: Acceleration, onLog: (String) -> Unit) {
+        activeAcceleration = Acceleration.CPU
+        switchAccelerationInternal(acceleration, onLog)
+
+        val models = modelDir.listFiles { f -> f.extension.equals("vvm", ignoreCase = true) }
+            .orEmpty()
+            .sortedBy { it.name }
+        require(models.isNotEmpty()) { "no .vvm in ${modelDir.absolutePath}" }
+
+        models.forEach { file ->
+            onLog("loading voice model: ${file.name}")
+            // VoiceModelFile 只负责解析文件头，loadVoiceModel 之后即可关闭
+            loadModelInternal(file)
+        }
+
+        characters = synthesizer.metas().toList()
+        onLog("characters=${characters.size} styles=${styles.size} accel=${activeAcceleration.label}")
     }
 }

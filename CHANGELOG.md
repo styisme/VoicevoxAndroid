@@ -3,7 +3,32 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.21.0 = 26），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.22.0 = 27），不套 `主*10000+次*100+修订` 那套。
+
+## [0.22.0] - 2026-12-06
+
+### 新增
+
+- **合成加速可切换（CPU / GPU）**：设置页新增「合成加速」卡片，单选 CPU / GPU，偏好存 `engine_prefs`（默认 CPU）。
+  `VoicevoxEngine.switchAcceleration()` 原地重建底层 `Synthesizer`（放掉旧句柄 → 按目标模式重建 → 把已加载的 `.vvm`
+  逐个装回并重取 metas），引擎对象身份不变，各界面与服务持有的引用立即生效，不需要重启。
+- **GPU 不可用时自动回退**：Android 上 ONNX Runtime 通常不带 CUDA / DirectML，构建 GPU 会话会抛
+  `GpuSupportException`；捕获后回落到 CPU，把异常信息写进 `gpuFallbackReason`，设置页如实显示
+  「当前后端：CPU（GPU 不可用：…）」，并把偏好与勾选一起退回 CPU，避免每次启动重复一次必然失败的尝试。
+- **句子合成缓存**：`synthesizeWav` / `synthesizeEdited` / `synthesizeForTts` 三个文本→WAV 入口先查缓存，命中直接读盘、
+  不再进 native。新目录 `filesDir/sentencecache`，上限 256 MB，复用 `RenderCache` 的 LRU（超限删到 80%）。
+  缓存键含入口类型、实际后端、style、全部参数与文本；编辑带整份 `VoiceEdit`（map 排序后序列化），TTS 带 `TtsPrefs.Conf`
+  全部字段。设置页新增「合成缓存」行：显示占用体积 + 清理按钮（清理后提示释放量）。
+
+### 变更
+
+- `VoicevoxEngine` 从「构造时 build synthesizer」改为「先建对象再 init」，字段 `synth` 可为空，切换期间其它合成调用
+  在同一把锁上排队，不会读到半初始化句柄。
+- `switchAcceleration()` 在已知 GPU 不支持时直接返回，不再重复构建必然失败的会话。
+
+### 说明
+
+- 本机没有 Android 设备，GPU 会话能否真正建立未做真机验证；「失败 → 回退」链路在代码上闭环。
 
 ## [0.21.0] - 2026-12-06
 

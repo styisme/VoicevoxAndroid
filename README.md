@@ -871,6 +871,34 @@ SongProject(title, tempo, tpq, tracks[], activeIndex)
 - 新增单元测试 `ChunkTimelineTest`（4 例）：首段 `startTick=0` 且首音位置保留、后续段起点 = 上段终点、相邻段首尾相接且末段终点 = 全曲终点、`windowSlice` 保留窗内空白；`framesOf` 断言 1920 tick = 188 帧、7200 tick = 703 帧。
 - 桌面用真引擎跑 `LeadingRestTest`：谱面 = 188 帧休止 + 47 帧「ラ」+ 1 帧休止，合成结果 60416 采样（= 236 帧 × 256，误差 0），第一个音符在 1.997 秒处起声（期望 2.005 秒），说明休止真的变成了等长空白。
 
+## 七之十八、0.22.0：GPU / CPU 双后端 + 句子合成缓存
+
+**加速后端可切换**。`Synthesizer.Builder.accelerationMode` 只有 CPU / GPU 两档，具体落到哪个执行后端由 native 的
+ONNX Runtime 决定（CUDA / DirectML 等）。Android 上绝大多数机型的 ONNX Runtime 不带这些 EP，构建 GPU 会话会抛
+`GpuSupportException`，所以这里是**尽力而为**：
+
+- 设置页新增「合成加速」卡片：CPU / GPU 单选 + 当前后端状态；偏好存 `engine_prefs`（字符串 `cpu` / `gpu`，默认 CPU）；
+- `VoicevoxEngine.switchAcceleration()` 原地重建 `Synthesizer`：先放掉旧句柄（`System.gc()` 让 native 内存尽早回收），
+  按目标模式重建，再把已加载的 `.vvm` 逐个装回、重取 metas。引擎对象身份不变，`ChatActivity` / `MainActivity` /
+  `TtsService` 持有的引用无需刷新，切完立刻生效；
+- GPU 构建失败时 `catch (Throwable)` 回落 CPU，异常信息记进 `gpuFallbackReason`，设置页如实显示
+  「当前后端：CPU（GPU 不可用：…）」，并把偏好与勾选一起退回 CPU —— 否则每次启动都会再白等一次必然失败的会话；
+- 已确认不支持时 `switchAcceleration()` 直接返回，不重复构建。
+
+**句子级合成缓存**。复用唱歌分段用的 `RenderCache`（LRU，超限删到 80%），另开目录 `filesDir/sentencecache`、上限 256 MB：
+
+- `synthesizeWav` / `synthesizeEdited` / `synthesizeForTts` 三个「文本 → WAV」入口先查缓存，命中直接返回字节，不再进 native；
+  `synthesizeQuery`（入参是 AudioQuery）不缓存 —— 同一个文本在 query 层可以有无数种形态，序列化成稳定键不划算；
+- 键 = 入口类型 + **实际后端** + style + 全部参数 + 文本；编辑额外带整份 `VoiceEdit`（map 按 key 排序后序列化），
+  TTS 额外带 `TtsPrefs.Conf` 全部字段与语速/音高倍数，任何一项改动都会换键；
+- 后端也进键：GPU 与 CPU 的浮点结果可能有微小差异，换后端不该命中旧文件；
+- 设置页新增「合成缓存」行：显示占用体积 + 清理按钮，清理后 toast 报释放量。
+
+验证与限制：
+
+- `./gradlew assembleRelease` 通过；本机无 Android 设备，**GPU 会话能否真正建立未做真机验证**，「失败 → 回退」链路在代码上闭环；
+- 缓存的收益取决于文本重复度：连续播放、导出全部音频、系统朗读重复同一句时最明显。
+
 ## 八、验证情况（如实说明）
 
 已做：

@@ -133,6 +133,20 @@
     <string name="settings_language">界面语言</string>
     <string name="settings_language_value">界面语言：%1$s</string>
     <string name="settings_synth">单句合成</string>
+    <!-- 0.22.0：合成加速（GPU/CPU 切换）与句子合成缓存 -->
+    <string name="settings_accel_title">合成加速</string>
+    <string name="settings_accel_hint">GPU 走 ONNX Runtime 的硬件后端；安卓设备大多不提供，不支持的机型会自动回退 CPU。切换会重建引擎（几秒），句子缓存保留。</string>
+    <string name="accel_cpu">CPU（所有设备可用）</string>
+    <string name="accel_gpu">GPU（硬件加速）</string>
+    <string name="accel_status">当前后端：%1$s</string>
+    <string name="accel_status_pending">当前后端：尚未加载（首次合成时确定）</string>
+    <string name="accel_switching">正在重建引擎…</string>
+    <string name="accel_gpu_fallback">当前后端：CPU（GPU 不可用：%1$s）</string>
+    <string name="settings_cache_title">合成缓存</string>
+    <string name="settings_cache_hint">文本、声库与参数都没变时，直接复用磁盘上的合成结果。</string>
+    <string name="cache_status">已用：%1$s</string>
+    <string name="cache_clear">清理</string>
+    <string name="cache_cleared">已清理缓存，释放 %1$s。</string>
     <!-- 0.11.0：系统朗读设置 -->
     <string name="tts_title">系统朗读</string>
     <string name="tts_section">安卓 TTS</string>

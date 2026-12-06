@@ -3,7 +3,40 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.21.0 = 26); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.22.0 = 27); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.22.0] - 2026-12-06
+
+### Added
+
+- **Switchable synthesis acceleration (CPU / GPU)**: a new "Synthesis acceleration" card in Settings with a CPU / GPU
+  radio group, persisted in `engine_prefs` (CPU by default). `VoicevoxEngine.switchAcceleration()` rebuilds the underlying
+  `Synthesizer` in place (drop the old handle → build for the target mode → reload every loaded `.vvm` and refresh metas).
+  The engine object identity is unchanged, so references held by activities and the TTS service pick up the new backend
+  immediately, with no restart.
+- **Automatic fallback when GPU is unavailable**: on Android, ONNX Runtime usually ships without CUDA / DirectML, so
+  building a GPU session throws `GpuSupportException`. It is caught and the engine falls back to CPU; the error text goes
+  into `gpuFallbackReason`, Settings honestly shows "Current backend: CPU (GPU unavailable: …)", and both the preference
+  and the radio selection revert to CPU so the app does not retry a doomed session on every launch.
+- **Sentence-level synthesis cache**: the three text→WAV entry points (`synthesizeWav` / `synthesizeEdited` /
+  `synthesizeForTts`) consult a cache first and return bytes from disk without entering native code. New directory
+  `filesDir/sentencecache`, 256 MB cap, reusing the LRU in `RenderCache` (trims to 80% when over). Keys cover the entry
+  point, the actual backend, the style, every parameter and the text; edited synthesis includes the whole `VoiceEdit`
+  (maps serialized in key order) and TTS includes all of `TtsPrefs.Conf`. Settings gained a "Synthesis cache" row showing
+  the size plus a clear button (with the freed amount in a toast).
+
+### Changed
+
+- `VoicevoxEngine` now builds its object first and initialises afterwards instead of constructing the synthesizer in the
+  constructor; the `synth` field can be null, and concurrent synthesis calls queue on the same lock while switching, so no
+  half-initialised handle is ever observed.
+- `switchAcceleration()` returns immediately when GPU is already known to be unsupported, instead of rebuilding a session
+  that is bound to fail.
+
+### Notes
+
+- No Android device is available here, so whether a real GPU session can be created is unverified; the "fail → fall back"
+  path is closed in code.
 
 ## [0.21.0] - 2026-12-06
 
