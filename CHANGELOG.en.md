@@ -3,7 +3,15 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.30.0 = 38); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.30.1 = 39); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.30.1] - 2026-12-06
+
+Repack of 0.30.0: no functional change, just the version number moved one step so this site gets a proper
+release note (the previous upload went through the resource API, which created the version but never stored
+the changelog). Upgrading from 0.30.0 changes nothing.
+
+`versionCode` 39.
 
 ## [0.30.0] - 2026-12-06
 
