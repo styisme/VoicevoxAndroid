@@ -3,7 +3,21 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.25.1 = 32); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.25.2 = 33); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.25.2] - 2026-12-06
+
+### Fixed
+
+- **Chinese character names now follow Moegirlpedia**: the old table was home-made transliteration
+  that disagreed with how the community actually names these characters. It is rewritten from the
+  Moegirlpedia "VOICEVOX" entry and the per-character pages: `四国玫碳`, `春日部䌷`, `九州宇宙`,
+  `模型娘饼子`, `NurseRobot TypeT`, `樱歌Miko`, `冥鸣Himari`, `小夜`, `猫使R` / `猫使B`,
+  `春歌Nana`, `栗田栗子`, `IL碳`, `满别花丸`, `琴咏Nia`, `夜语帷`, `里石Yuka`, `安可萌`,
+  `VV·Cobaco`, `玄武` (Kurono Takehiro), `东北切蒲英`, `东北伊达子` and more.
+- **Characters that Moegirlpedia leaves untranslated keep their Japanese name** (`ちび式じい`,
+  `ぞん子`, `中部つるぎ`, `暁記ミタマ`, `ユーレイちゃん`) instead of inventing a transliteration.
+- English names, style names and the rest of the UI text are untouched.
 
 ## [0.25.1] - 2026-12-06
 

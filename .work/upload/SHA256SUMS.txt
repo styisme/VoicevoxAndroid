@@ -1,2 +1,2 @@
-f7ff3e9823202414bc94ec02509840d5f25abb557ced9ff3d753252c4ceb39cf  VoicevoxAndroid-v0.25.0-arm64-v8a.apk
-1212f39383bd18e59a350f53e6ece76291de26fa72e0e2132c310a89a5274555  VoicevoxAndroid-v0.25.0-x86_64.apk
+5d25e30bda55efa2f6eb69551d643c32d739fb07cc1b2615483bb0b5a9548dde  VoicevoxAndroid-v0.25.1-arm64-v8a.apk
+0f9ad04ce0f09fdb27b1694c910bde81da4be31b9e3ff0af3df333ace359f2d1  VoicevoxAndroid-v0.25.1-x86_64.apk
