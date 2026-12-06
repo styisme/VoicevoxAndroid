@@ -262,6 +262,11 @@
     <string name="song_note_edit">音符（MIDI %1$d）</string>
     <string name="song_auto_split">自动拆音</string>
     <string name="song_split_added">已新增 %1$d 个音符</string>
+    <string name="song_hold">延音（＋）</string>
+    <string name="song_hold_off">取消延音</string>
+    <string name="song_hold_set">已把 %1$d 个音符设为延音</string>
+    <string name="song_hold_cleared">已取消 %1$d 个延音</string>
+    <string name="song_hold_pick">先选一个要延长的音符</string>
     <string name="song_split_none">没有可拆的音符（用空格分隔音节，或写连串假名）</string>
     <string name="song_split_too_short">音符太短，放不下 %1$d 个音节，先拉长音符</string>
     <string name="song_save">保存</string>
@@ -277,6 +282,14 @@
     <string name="song_imported_vvproj">已从 .vvproj 导入 %1$d 条轨道</string>
     <string name="song_exported">已导出 %1$d 条轨道到 .%2$s</string>
     <string name="song_wav_exported">WAV 已写入（%1$d KB）</string>
+        <string name="song_cancel_export">取消导出</string>
+<string name="song_export_mp3">导出 MP3</string>
+    <string name="song_exporting">正在导出…（菜单里可以取消）</string>
+    <string name="song_export_cancelling">正在取消导出…</string>
+    <string name="song_export_cancelled">已取消导出</string>
+    <string name="song_export_progress">正在渲染第 %1$d/%2$d 窗…</string>
+    <string name="song_exported_media">%1$s 已写入（%2$d KB）</string>
+    <string name="song_exported_partial">%1$s 已写入（%2$d KB），有 %3$d 个窗口合成失败已用静音顶上（详见日志）</string>
     <string name="song_state">%1$d 个音符 · %2$s</string>
     <string name="song_demo">载入示例</string>
     <string name="song_clear">清空</string>
@@ -377,6 +390,7 @@
     <string name="license_doc_char">音源（ずんだもん・ずん子系）— 利用规约</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
     <string name="license_doc_dict">Open JTalk 词典 · 修改 BSD</string>
+    <string name="license_doc_lgpl">jump3r（MP3 编码器）· LGPL-2.1</string>
     <string name="settings_license">许可与署名</string>
     <string name="settings_license_desc">随包条款原文、第三方组件清单，以及发布音频时该用的署名串。</string>
 

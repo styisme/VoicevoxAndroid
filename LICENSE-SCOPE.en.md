@@ -32,6 +32,7 @@ You may use, modify, redistribute and sell it, as long as the copyright and lice
 | Voice models `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX voice model terms of use + per-character terms | **No** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) + [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | No | Inside the Maven Central artifact |
 | AndroidX / Material Components | — | Apache-2.0 | No | Inside Google Maven artifacts |
+| jump3r (MP3 encoder, `app/libs/jump3r-1.0.5.jar`) | 1.0.5 | **LGPL-2.1** (pure-Java port of LAME 3.98.4) | **No** | [`licenses/JUMP3R-LGPL-2.1.txt`](./licenses/JUMP3R-LGPL-2.1.txt) |
 
 > ONNX Runtime is easy to mislabel: upstream `microsoft/onnxruntime` is MIT, but VOICEVOX's own `voicevox_onnxruntime`
 > release page carries its own "terms of use". Both apply, hence "not MIT" here.

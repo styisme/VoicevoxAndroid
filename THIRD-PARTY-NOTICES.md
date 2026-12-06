@@ -21,6 +21,12 @@
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin 标准库 / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |
+| jump3r（MP3 编码器） | 1.0.5 | **LGPL-2.1**（LAME 3.98.4 的纯 Java 移植） | `app/libs/jump3r-1.0.5.jar`，[Sciss/jump3r](https://github.com/Sciss/jump3r) / [Maven Central](https://repo1.maven.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5.jar)，条款原文 `licenses/JUMP3R-LGPL-2.1.txt`（包内 `assets/legal/licenses/`） |
+
+> `jump3r` 是**唯一一个 LGPL 组件**。用法是把官方 jar 原样列进 `app/libs/` 编译进 APK，
+> **没有改过一行字节码**；jar 与源码都能从上面两个地址原样取得，任何人都可以用同版本 jar
+> 重新构建、替换后重新打包。App 内「许可与署名」页有 LGPL-2.1 全文。
+> 它只出现在「唱歌 → 导出 MP3」这条路径上；导出 WAV 不经过它。
 
 > `0.vvm` / `s0.vvm` 是**音源**。VOICEVOX 音声モデル利用規約允许「組み込んで再配布」——
 > 把音源打进 APK 分发是被许可的，但必须保留条款原文、并在公开音频时署名 `VOICEVOX:角色名`。

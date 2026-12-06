@@ -51,6 +51,13 @@ val copyZunkoTerms by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("generated/legalDocs/licenses"))
 }
 
+// jump3r 的 LGPL-2.1 全文。LGPL 要求「随二进制提供许可副本」，所以正文必须进包；
+// 落点是 assets/legal/licenses/（LicenseActivity 的 Doc 表按这个路径读）。
+val copyJump3rLicense by tasks.registering(Copy::class) {
+    from(rootProject.file("licenses/JUMP3R-LGPL-2.1.txt"))
+    into(layout.buildDirectory.dir("generated/legalDocs/legal/licenses"))
+}
+
 android {
     namespace = "com.styisme.voicevoxport"
     compileSdk = 34
@@ -59,8 +66,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 34
-        versionName = "0.26.0"
+        versionCode = 35
+        versionName = "0.27.0"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -103,7 +110,7 @@ android {
     }
 
     // 生成目录必须在打包前就绪
-    tasks.named("preBuild") { dependsOn(copyLegalDocs, copyZunkoTerms) }
+    tasks.named("preBuild") { dependsOn(copyLegalDocs, copyZunkoTerms, copyJump3rLicense) }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -144,6 +151,10 @@ android {
 dependencies {
     // VOICEVOX CORE 官方 Android 绑定（JNI 层已内置 libvoicevox_core）
     implementation("jp.hiroshiba.voicevoxcore:voicevoxcore-android:0.17.1@aar")
+
+    // MP3 导出：LAME 3.98.4 的纯 Java 移植（LGPL-2.1），见 THIRD-PARTY-NOTICES.md。
+    // 不进 Maven 依赖而是放 app/libs：CI 是 --offline 构建，外部仓库拉不到就会直接失败。
+    implementation(files("libs/jump3r-1.0.5.jar"))
 
     // AAR 的运行时依赖（flatDir 拿不到 pom，必须手写）
     implementation("com.google.code.gson:gson:2.10.1")

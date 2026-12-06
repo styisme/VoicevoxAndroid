@@ -8,15 +8,17 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * 渲染器（0.14.0 起；0.16.0 多轨混音；0.17.0 边渲染边播）。
+ * 渲染器（0.14.0 起；0.16.0 多轨混音；0.17.0 边渲染边播；0.27.0 导出改流式）。
  *
- * 三种用法：
+ * 四种用法：
  * 1. [render]：单条歌唱轨 → 24k 单声道 WAV（按帧预算切段，避免 O(n²) 注意力爆内存）；
- * 2. [renderProject]：整首渲染，多轨按 gain/pan 混成**立体声**（导出用）；
- * 3. [renderSegments]：按「全轨静默点」切时间窗，一窗一窗渲染并回调，播放器第一窗就能开声。
+ * 2. [renderSegments]：按「全轨静默点」切时间窗，一窗一窗渲染并回调，播放器第一窗就能开声；
+ * 3. [mixTo]：把若干 [Source] 混成 24k 立体声 PCM，一块一块交给调用方（导出喂编码器用）；
+ * 4. [applyPitch] / [applyVolume]：把调音、颤音、力度作用到引擎的逐帧查询上。
  *
  * 帧预算的依据：`frameSynthesis` 的注意力是 O(n²)，36000 帧时 ORT 要 11 GB 直接失败；
  * 2048 帧（≈21.9s）约 35 MB；4096 帧（≈43.7s）要约 140 MB，低内存机导出多轨时容易失败，所以默认取 2048。
+ * 导出走 [SongExporter]，窗口更小（512 帧 ≈ 5.5s），单次原生分配只有几 MB。
  */
 object SongRenderer {
 
@@ -58,6 +60,21 @@ object SongRenderer {
             raf.setLength(0)
             raf.write(header(0, false))
             chunks.forEachIndexed { index, chunk ->
+                // 纯休止段（长间奏被 chunks() 按预算切开的那部分）：没有音符，不进引擎，
+                // 直接写等长 16bit 静音。让引擎去「唱一段很长很长的休止」正是旧实现闪退的原因。
+                if (chunk.score.notes.isEmpty()) {
+                    // 长度按「绝对时间」算，再减掉已经写出去的帧数：逐段 round 会让每段都丢半帧，
+                    // 十几段下来整首会短几十毫秒。这样每个「写完的位置」都对齐到时间轴。
+                    val absoluteFrames = Math.round(
+                        chunk.endTick * score.secondsOf(1) / SongScore.SECONDS_PER_FRAME,
+                    ).toInt()
+                    val frames = (absoluteFrames - dataBytes / 512).coerceAtLeast(0)
+                    val silent = frames * 256 * 2
+                    writeZeros(raf, silent)
+                    dataBytes += silent
+                    onProgress(Progress(index + 1, chunks.size, dataBytes / 2))
+                    return@forEachIndexed
+                }
                 // 缓存键覆盖这一段的所有输入：改音符、改调音、换歌手都会换成新键
                 val key = cache?.key(
                     RenderCache.material(score.tempo, score.tpq, singerStyleId, teacherStyleId, chunk.score),
@@ -95,54 +112,6 @@ object SongRenderer {
             raf.write(intLe(dataBytes))
         }
         return dataBytes / 2
-    }
-
-    // ------------------------------------------------------------------
-    // 多轨：整首渲染（导出）
-    // ------------------------------------------------------------------
-
-    fun renderProject(
-        engine: VoicevoxEngine,
-        project: SongProject,
-        teacherStyleId: Int,
-        outFile: File,
-        maxFrames: Int = DEFAULT_MAX_FRAMES,
-        onProgress: (Progress) -> Unit = {},
-        onPitch: ((FrameAudioQuery, SongChunk) -> Unit)? = null,
-        cache: RenderCache? = null,
-    ): Int {
-        val audible = project.audibleTracks()
-        require(audible.isNotEmpty()) { "all tracks are muted" }
-        require(audible.any { !it.isAudio }) { "no singing track to sing" }
-
-        val tempDir = File(outFile.parentFile, "tracks").apply { mkdirs() }
-        val sources = mutableListOf<Source>()
-        audible.forEachIndexed { index, track ->
-            val file: File
-            val samples: Int
-            if (track.isAudio) {
-                file = File(track.audioPath!!)
-                require(file.isFile) { "audio file missing: ${track.audioPath}" }
-                samples = ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
-            } else {
-                file = File(tempDir, "track-${track.id}.wav")
-                val singer = track.singerStyleId.takeIf { it > 0 }
-                    ?: audible.firstOrNull { it.singerStyleId > 0 }?.singerStyleId
-                    ?: throw IllegalStateException("no singer selected")
-                samples = render(
-                    engine, track.score, singer, teacherStyleId, file, maxFrames,
-                    onPitch = onPitch, cache = cache,
-                )
-            }
-            sources.add(Source(file, 0, samples, track.gainLinear(), track.pan / 100.0))
-            onProgress(Progress(index + 1, audible.size + 1, sources.sumOf { it.samples }))
-        }
-
-        val length = sources.maxOfOrNull { it.samples } ?: 0
-        mix(sources, length, outFile)
-        sources.forEach { it.close() }
-        onProgress(Progress(audible.size + 1, audible.size + 1, length))
-        return length
     }
 
     // ------------------------------------------------------------------
@@ -220,6 +189,17 @@ object SongRenderer {
         return totalSamples
     }
 
+    /** 写 [bytes] 个 0（16bit 静音），分块写避免一次开大数组。 */
+    private fun writeZeros(raf: RandomAccessFile, bytes: Int) {
+        val block = ByteArray(64 * 1024)
+        var left = bytes
+        while (left > 0) {
+            val count = minOf(left, block.size)
+            raf.write(block, 0, count)
+            left -= count
+        }
+    }
+
     private fun secondsOf(tick: Int, project: SongProject): Double =
         tick * (60.0 / project.tempo / project.tpq)
 
@@ -227,7 +207,12 @@ object SongRenderer {
     // 混音
     // ------------------------------------------------------------------
 
-    private class Source(
+    /**
+     * 一条混音输入：一个 24k 单声道 WAV + 起点偏移 + 可用采样数 + gain/pan。
+     *
+     * 导出（0.27.0）也用它，所以从 private 放出来；[close] 必须显式调，别靠 GC。
+     */
+    class Source internal constructor(
         val file: File,
         val offset: Int,
         val samples: Int,
@@ -241,61 +226,80 @@ object SongRenderer {
         fun close() = runCatching { raf.close() }
     }
 
+    /** 打开一条 24k 单声道 WAV 作为混音输入（[offset]/[samples] 是采样数，不是字节）。 */
+    fun openSource(file: File, offset: Int, samples: Int, gainDb: Double, pan: Double): Source =
+        Source(file, offset, samples, Math.pow(10.0, gainDb / 20.0), pan.coerceIn(-1.0, 1.0))
+
+    /** 一个 24k 单声道 WAV 里的采样数；文件不存在或不足一个头时返回 0。 */
+    fun samplesOf(file: File): Int =
+        if (!file.isFile) 0 else ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
+
+
+
     /** 读每条源（从 [Source.offset] 起），按 gain/pan 叠加成 24k 立体声。 */
     private fun mix(sources: List<Source>, length: Int, outFile: File) {
         outFile.parentFile?.mkdirs()
-        val block = 4096
-        val left = FloatArray(block)
-        val right = FloatArray(block)
-        val buffer = ByteArray(block * 2)
-        // 一整块先拼好再一次性写出：以前每个采样点调 4 次 RandomAccessFile.write(int)，
-        // 3 分钟立体声就是 3000 万次系统调用，导出要等好几分钟，看起来像卡死。
-        val packed = ByteArray(block * 4)
-
         RandomAccessFile(outFile, "rw").use { raf ->
             raf.setLength(0)
             raf.write(header(length * 4, true))
-
-            var position = 0
-            while (position < length) {
-                val count = minOf(block, length - position)
-                left.fill(0f, 0, count)
-                right.fill(0f, 0, count)
-                sources.forEach { source ->
-                    if (position >= source.samples) return@forEach
-                    val available = minOf(count, source.samples - position)
-                    source.raf.seek(44L + (source.offset + position) * 2L)
-                    val read = source.raf.read(buffer, 0, available * 2)
-                    if (read <= 0) return@forEach
-                    var i = 0
-                    var sampleIndex = 0
-                    while (i + 1 < read && sampleIndex < available) {
-                        val value = (((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)) / 32768.0f) * source.gain
-                        left[sampleIndex] += (value * source.leftGain).toFloat()
-                        right[sampleIndex] += (value * source.rightGain).toFloat()
-                        i += 2
-                        sampleIndex++
-                    }
-                }
-                var cursor = 0
-                for (i in 0 until count) {
-                    val l = (left[i].coerceIn(-1f, 1f) * 32767f).toInt()
-                    val r = (right[i].coerceIn(-1f, 1f) * 32767f).toInt()
-                    packed[cursor] = (l and 0xFF).toByte()
-                    packed[cursor + 1] = ((l shr 8) and 0xFF).toByte()
-                    packed[cursor + 2] = (r and 0xFF).toByte()
-                    packed[cursor + 3] = ((r shr 8) and 0xFF).toByte()
-                    cursor += 4
-                }
-                raf.write(packed, 0, count * 4)
-                position += count
-            }
+            mixTo(sources, length) { pcm, count -> raf.write(pcm, 0, count * 4) }
             raf.seek(4)
             raf.write(intLe(36 + length * 4))
             raf.seek(40)
             raf.write(intLe(length * 4))
         }
     }
+
+    /**
+     * 逐块混音，交织成 16bit LE 立体声 PCM 后交给 [consume]（`count` = 每声道采样数）。
+     *
+     * 导出（0.27.0）直接用它把音频喂给 WAV/MP3 编码器：不再先落一个整轨临时文件、
+     * 再回头读一遍，峰值内存只有一块 4096 采样。
+     */
+    fun mixTo(sources: List<Source>, length: Int, consume: (ByteArray, Int) -> Unit) {
+        val block = 4096
+        val left = FloatArray(block)
+        val right = FloatArray(block)
+        val buffer = ByteArray(block * 2)
+        // 一整块先拼好再一次性吐出：以前每个采样点调 4 次 RandomAccessFile.write(int)，
+        // 3 分钟立体声就是 3000 万次系统调用，导出要等好几分钟，看起来像卡死。
+        val packed = ByteArray(block * 4)
+        var position = 0
+        while (position < length) {
+            val count = minOf(block, length - position)
+            left.fill(0f, 0, count)
+            right.fill(0f, 0, count)
+            sources.forEach { source ->
+                if (position >= source.samples) return@forEach
+                val available = minOf(count, source.samples - position)
+                source.raf.seek(44L + (source.offset + position) * 2L)
+                val read = source.raf.read(buffer, 0, available * 2)
+                if (read <= 0) return@forEach
+                var i = 0
+                var sampleIndex = 0
+                while (i + 1 < read && sampleIndex < available) {
+                    val value = (((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)) / 32768.0f) * source.gain
+                    left[sampleIndex] += (value * source.leftGain).toFloat()
+                    right[sampleIndex] += (value * source.rightGain).toFloat()
+                    i += 2
+                    sampleIndex++
+                }
+            }
+            var cursor = 0
+            for (i in 0 until count) {
+                val l = (left[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                val r = (right[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                packed[cursor] = (l and 0xFF).toByte()
+                packed[cursor + 1] = ((l shr 8) and 0xFF).toByte()
+                packed[cursor + 2] = (r and 0xFF).toByte()
+                packed[cursor + 3] = ((r shr 8) and 0xFF).toByte()
+                cursor += 4
+            }
+            consume(packed, count)
+            position += count
+        }
+    }
+
 
     /**
      * 把调音曲线 + 颤音应用到某一帧：f0 是 Hz，升 n 个半音就乘 `2^(n/12)`。
@@ -333,7 +337,10 @@ object SongRenderer {
             if (f0[i] <= 0f) continue
             val semitone = semitones[i]
             if (semitone == 0f) continue
-            f0[i] = (f0[i] * 2.0.pow(semitone / 12.0)).toFloat()
+            // 夹一次再交给原生：曲线里出现 NaN/Inf（旧草稿、手工改坏的 JSON）或离谱倍率时，
+            // 解码器会直接 abort 整个进程（闪退），而这里本来只是一次「调音」。
+            val hz = f0[i] * 2.0.pow(semitone.coerceIn(-24f, 24f) / 12.0)
+            f0[i] = if (hz.isFinite() && hz in 40.0..2000.0) hz.toFloat() else 0f
         }
     }
 
@@ -357,7 +364,9 @@ object SongRenderer {
         for (i in volume.indices) {
             val gain = gains[i]
             if (gain == 1f) continue
-            volume[i] = (volume[i] * gain).toFloat()
+            // 同上：NaN/负数/几十倍的增益会让原生侧拿到非法查询，夹到 0..4 倍。
+            val scaled = if (gain.isFinite()) volume[i] * gain.coerceIn(0f, 4f) else volume[i]
+            volume[i] = scaled
         }
     }
 
@@ -445,6 +454,15 @@ object SongRenderer {
         }
         return null
     }
+
+    /**
+     * 44 字节 RIFF 头（24 kHz / 16bit）。导出时先写一份 [dataBytes] = 0 的占位头，
+     * 声音全写完再回填长度——不这么做就得先把整首歌攒在内存里。
+     */
+    fun wavHeader(dataBytes: Int, stereo: Boolean = true): ByteArray = header(dataBytes, stereo)
+
+    /** 小端 4 字节，回填 RIFF/data 长度用。 */
+    fun intLeBytes(value: Int): ByteArray = intLe(value)
 
     private fun header(dataBytes: Int, stereo: Boolean): ByteArray {
         val channels = if (stereo) 2 else 1

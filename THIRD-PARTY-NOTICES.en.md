@@ -22,6 +22,13 @@ License boundaries (which part is MIT, which is not) are in [LICENSE-SCOPE.en.md
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin standard library / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |
+| jump3r (MP3 encoder) | 1.0.5 | **LGPL-2.1** (pure-Java port of LAME 3.98.4) | `app/libs/jump3r-1.0.5.jar`, [Sciss/jump3r](https://github.com/Sciss/jump3r) / [Maven Central](https://repo1.maven.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5.jar); license text in `licenses/JUMP3R-LGPL-2.1.txt` (in-APK at `assets/legal/licenses/`) |
+
+> `jump3r` is the **only LGPL component**. It is used by putting the official jar into `app/libs/` and compiling it
+> into the APK, **without modifying a single byte of bytecode**. Both jar and source are available unchanged from the
+> two links above, so anyone can rebuild against the same version, swap it and repackage. The in-app
+> "Licenses & credits" page carries the full LGPL-2.1 text. It is only on the "Sing → Export MP3" path;
+> exporting WAV never touches it.
 
 > `0.vvm` / `s0.vvm` are **voice models**. The VOICEVOX voice model terms allow "組み込んで再配布" — shipping them inside an APK is
 > permitted, but the term text must be kept and published audio must credit `VOICEVOX:character`. Character-specific

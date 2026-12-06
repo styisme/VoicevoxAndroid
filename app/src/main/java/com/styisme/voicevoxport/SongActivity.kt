@@ -113,6 +113,12 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private val audioDir: File by lazy { File(cacheDir, "song").apply { mkdirs() } }
 
+    /** 导出进行中：禁止播放（会抢引擎），也用来决定菜单里要不要出现「取消导出」。 */
+    private var exporting = false
+
+    /** 每次导出 +1；取消导出就再 +1，导出线程发现 token 变了就停。 */
+    private var exportToken = 0
+
     /** 自动保存草稿：改动后 1.5s 落盘一次，退到后台立刻落盘。 */
     private val autosaveTask = Runnable { autosaveNow() }
 
@@ -174,7 +180,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     private val saveWav = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
-        uri?.let { exportWav(it) }
+        uri?.let { exportSong(it, SongExporter.Format.WAV) }
+    }
+
+    private val saveMp3 = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/mpeg")) { uri ->
+        uri?.let { exportSong(it, SongExporter.Format.MP3) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -699,6 +709,15 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         pushUndo()
         val pasted = clipboard.map { it.copy(position = it.position + snapped) }
         score.notes.addAll(pasted)
+        // 延音只能贴在「它的」前一个音后面；粘到别处就该变成可唱的音，不能继续当延音
+        val orphans = pasted.filter { it.isContinuation }
+        if (orphans.isNotEmpty()) {
+            orphans.forEach { note ->
+                val index = score.notes.indexOfFirst { it === note }
+                if (index <= 0) note.lyric = "ー"
+            }
+            score.normalizeContinuations()
+        }
         score.notes.sortBy { it.position }
         val indices = score.notes.indices.filter { i -> pasted.any { it === score.notes[i] } }
         roll.selectNotes(indices)
@@ -822,6 +841,52 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             .show()
     }
 
+    /**
+     * 「+」延音（OpenUtau 同款）。
+     *
+     * 延音音符自己不发音，只把前一个音拉长——UST/USTX 里就写 `+`，OpenUtau 的钢琴帘也是浅色块加一个 `+`。
+     * 设成延音时顺手把它贴到前一个音的末尾、音高改成前一个音的：延音的音高不参与合成，留着不同的
+     * 音高只会在钢琴帘上骗人。
+     *
+     * 反向操作（选中里已经有延音）不是变回原来的字——那个字已经没了——而是改写成可唱的「ー」，
+     * 听感上还是同一个元音拖长，用户再改词即可。
+     */
+    private fun toggleContinuation() {
+        val active = project.active
+        if (active == null || active.isAudio) {
+            Toast.makeText(this, R.string.song_lyric_bad, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val picked = selectedNotes()
+        if (picked.isEmpty()) {
+            Toast.makeText(this, R.string.song_hold_pick, Toast.LENGTH_SHORT).show()
+            return
+        }
+        pushUndo()
+        if (picked.any { !it.isContinuation }) {
+            val notes = active.score.notes
+            var marked = 0
+            picked.sortedBy { it.position }.forEach { note ->
+                if (note.isContinuation) return@forEach
+                // 整轨的第一个音没有前音可延，跳过（normalizeContinuations 会把它退回「ー」）
+                if (notes.indexOfFirst { it === note } <= 0) return@forEach
+                note.lyric = "+"
+                // 延音自己不再起颤：颤音是按音符起点算的，套在延音上会从接缝处重新起颤
+                note.vibratoDepth = 0.0
+                marked++
+            }
+            // 贴合到前音末尾 + 音高跟随前音（延音的 tone 不参与合成，但钢琴帘按它画行）
+            active.score.normalizeContinuations()
+            onScoreChanged()
+            status.text = getString(R.string.song_hold_set, marked)
+        } else {
+            picked.forEach { it.lyric = "ー" }
+            roll.invalidate()
+            status.text = getString(R.string.song_hold_cleared, picked.size)
+            scheduleAutosave()
+        }
+    }
+
     // ------------------------------------------------------------------
     // 卷帘回调
     // ------------------------------------------------------------------
@@ -893,7 +958,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     override fun onNoteSelected(index: Int) {
         val note = score.notes.getOrNull(index) ?: return
-        if (note.lyric.isNotEmpty()) lastLyric = note.lyric
+        if (note.lyric.isNotEmpty() && !note.isContinuation) lastLyric = note.lyric
         updateStatus()
     }
 
@@ -1021,7 +1086,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
-                if (text.isNotEmpty()) lastLyric = pieces.last().lyric
+                if (text.isNotEmpty() && !pieces.last().isContinuation) lastLyric = pieces.last().lyric
+                // 手打「+」也是延音：贴到前音末尾、音高跟随前音
+                score.normalizeContinuations()
                 roll.invalidate()
                 updateStatus()
                 scheduleAutosave()
@@ -1047,6 +1114,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
      */
     private fun playSong(fromStart: Boolean = false) {
         if (engine == null) return
+        // 导出时不要开播：两拨合成同时压原生内存，正是上一版导出闪退的温床
+        if (exporting) {
+            Toast.makeText(this, R.string.song_exporting, Toast.LENGTH_SHORT).show()
+            return
+        }
         val hasSongTrack = project.tracks.any { !it.isAudio && it.score.notes.isNotEmpty() }
         if (!hasSongTrack) {
             Toast.makeText(this, R.string.song_empty, Toast.LENGTH_SHORT).show()
@@ -1217,46 +1289,90 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         ui.post(ticker)
     }
 
-    private fun exportWav(uri: Uri) {
+    /**
+     * 导出整首（0.27.0 重写）。
+     *
+     * 关键点：**不是**把每条轨整轨渲染完再混，而是按播放同一条窗口流水线
+     * （`windows()` → 每窗渲染 → 每窗混音 → 直接进编码器）。这样：
+     * - 单次原生合成的帧数被窗口卡住（512 帧），不会再出现「谱面很长的一段把注意力撑爆」；
+     * - 内存只有一块 PCM，磁盘只有最终产物；
+     * - 哪一窗失败只丢那一窗，导出不会整体失败。
+     */
+    private fun exportSong(uri: Uri, format: SongExporter.Format) {
+        if (exporting) return
         val teacher = engine?.singingTeacherStyleId() ?: return
-        // 正在播放时导出会让 MediaPlayer 和合成线程抢同一个引擎、也抢内存，先停掉
-        if (player != null) stopPlayback()
-        progress.visibility = View.VISIBLE
-        status.setText(R.string.song_synthesizing)
-        // 内存水位一起记：模拟器/低内存机上导出被杀（不是 Java 崩溃，抓不到堆栈）时，
-        // 只有这行能说明「开始导出时堆已经快满了」。
-        val runtime = Runtime.getRuntime()
-        LogStore.add(
-            "song",
-            "export start tracks=${project.tracks.size} audible=${project.audibleTracks().size} " +
-                "notes/track=${project.tracks.joinToString { it.score.notes.size.toString() }} " +
-                "heap=${(runtime.totalMemory() - runtime.freeMemory()) / 1048576}MB/" +
-                "${runtime.maxMemory() / 1048576}MB",
-        )
         val snapshot = project
+        if (snapshot.audibleTracks().none { !it.isAudio }) {
+            Toast.makeText(this, R.string.song_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 播放和导出共用引擎：同时跑会有两拨合成在抢原生内存
+        if (player != null) stopPlayback()
+        exporting = true
+        val token = ++exportToken
+        progress.visibility = View.VISIBLE
+        progress.isIndeterminate = true
+        progress.progress = 0
+        btnPlay.isEnabled = false
+        btnPitch.isEnabled = false
+        status.setText(R.string.song_exporting)
+        invalidateOptionsMenu()
+
+        val stamp = System.currentTimeMillis()
+        val target = File(audioDir, "export-$stamp.${format.extension}")
+        val work = File(audioDir, "exportwork-$stamp")
+        CrashLog.trace(
+            this,
+            "==== export ${format.name} begin tracks=${snapshot.tracks.size} " +
+                "notes=${snapshot.tracks.sumOf { it.score.notes.size }}",
+        )
+
         worker.execute {
             val result = runCatching {
-                val cache = File(audioDir, "export-${System.currentTimeMillis()}.wav")
-                val samples = SongRenderer.renderProject(
+                val report = SongExporter.export(
                     engine = engine!!,
                     project = snapshot,
                     teacherStyleId = teacher,
-                    outFile = cache,
-                    onProgress = { p -> reportProgress(p.done, p.total) },
-                    onPitch = { query, chunk -> SongRenderer.applyPitch(query, chunk.score.toEngineScore(), chunk) },
+                    target = target,
+                    format = format,
+                    workDir = work,
                     cache = renderCache,
+                    onPitch = { query, chunk ->
+                        val engineScore = chunk.score.toEngineScore()
+                        SongRenderer.applyPitch(query, engineScore, chunk)
+                        SongRenderer.applyVolume(query, engineScore, chunk)
+                    },
+                    onProgress = { done, total -> reportProgress(done, total) },
+                    isCancelled = { token != exportToken },
+                    trace = { line -> CrashLog.trace(this@SongActivity, line) },
                 )
-                LogStore.add("song", "wav copy begin bytes=${cache.length()}")
+                if (token != exportToken) throw SongExporter.CancelledException()
                 contentResolver.openOutputStream(uri)?.use { out ->
-                    cache.inputStream().use { it.copyTo(out) }
+                    target.inputStream().use { it.copyTo(out, 256 * 1024) }
                 } ?: throw IllegalStateException("cannot open $uri")
-                LogStore.add("song", "wav copy end")
-                cache.length().also { cache.delete() }.also { LogStore.add("song", "exported $samples samples") }
+                report
             }
+            target.delete()
+            work.deleteRecursively()
+            LogStore.add("song", "export ${format.name} result=${result.isSuccess}")
             ui.post {
-                endProgress()
-                result.onSuccess { bytes ->
-                    status.text = getString(R.string.song_wav_exported, bytes / 1024)
+                if (token != exportToken && result.exceptionOrNull() is SongExporter.CancelledException) {
+                    finishExport()
+                    status.setText(R.string.song_export_cancelled)
+                    return@post
+                }
+                finishExport()
+                result.onSuccess { report ->
+                    status.text = if (report.failedWindows > 0) {
+                        getString(
+                            R.string.song_exported_partial,
+                            format.extension.uppercase(),
+                            report.bytes / 1024,
+                            report.failedWindows,
+                        )
+                    } else {
+                        getString(R.string.song_exported_media, format.extension.uppercase(), report.bytes / 1024)
+                    }
                 }.onFailure { error ->
                     LogStore.error("song", error)
                     status.text = getString(R.string.song_failed, error.message ?: "?")
@@ -1265,12 +1381,26 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
     }
 
+    private fun finishExport() {
+        exporting = false
+        endProgress()
+        btnPlay.isEnabled = true
+        btnPitch.isEnabled = project.active?.isAudio != true
+        invalidateOptionsMenu()
+    }
+
+    private fun cancelExport() {
+        if (!exporting) return
+        exportToken++
+        status.setText(R.string.song_export_cancelling)
+    }
+
     private fun reportProgress(done: Int, total: Int) {
         ui.post {
             progress.isIndeterminate = false
             progress.max = total
             progress.progress = done
-            status.text = getString(R.string.song_chunk, done, total)
+            status.text = getString(R.string.song_export_progress, done, total)
         }
     }
 
@@ -1416,6 +1546,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             project.addTrack(SongTrack(name = "Track 1", score = SongScore(tempo = project.tempo, tpq = project.tpq)))
         }
         project.activeIndex = project.activeIndex.coerceIn(0, project.tracks.size - 1)
+        // 导入的 UST/USTX 里「+」是独立音符：贴到前音末尾、音高跟随前音，钢琴帘才不会错行
+        project.tracks.forEach { it.score.normalizeContinuations() }
         refreshAll()
         scheduleAutosave()
     }
@@ -1474,7 +1606,21 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         menu.add(0, M_TRANSPOSE, 19, R.string.song_transpose)
         menu.add(0, M_VIBRATO, 20, R.string.song_vibrato)
         menu.add(0, M_CLEAR_VOLUME, 21, R.string.song_volume_clear)
+        menu.add(0, M_HOLD, 22, R.string.song_hold)
+        menu.add(0, M_EXPORT_MP3, 23, R.string.song_export_mp3)
+        menu.add(0, M_CANCEL_EXPORT, 24, R.string.song_cancel_export)
         return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(M_CANCEL_EXPORT)?.isVisible = exporting
+        menu.findItem(M_EXPORT_MP3)?.isEnabled = !exporting
+        menu.findItem(M_EXPORT_WAV)?.isEnabled = !exporting
+        // 选中的里头已经有延音时，这一项变成「取消延音」——同一个按钮双向用
+        menu.findItem(M_HOLD)?.title = getString(
+            if (selectedNotes().any { it.isContinuation }) R.string.song_hold_off else R.string.song_hold,
+        )
+        return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
@@ -1484,6 +1630,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         M_EXPORT_USTX -> { saveUstx.launch("song-" + stamp() + ".ustx"); true }
         M_EXPORT_VVPROJ -> { saveVvproj.launch("song-" + stamp() + ".vvproj"); true }
         M_EXPORT_WAV -> { saveWav.launch("song-" + stamp() + ".wav"); true }
+        M_EXPORT_MP3 -> { saveMp3.launch("song-" + stamp() + ".mp3"); true }
+        M_CANCEL_EXPORT -> { cancelExport(); true }
         M_ADD_AUDIO -> { openAudio.launch(arrayOf("audio/*")); true }
         M_DEMO -> {
             replaceProject(SongProject.single(demoScore()))
@@ -1528,6 +1676,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         M_VIBRATO -> {
             applyVibrato()
+            true
+        }
+        M_HOLD -> {
+            toggleContinuation()
             true
         }
         M_CLEAR_VOLUME -> {
@@ -1652,6 +1804,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_EXPORT_USTX = 9303
         private const val M_EXPORT_VVPROJ = 9304
         private const val M_EXPORT_WAV = 9305
+        private const val M_EXPORT_MP3 = 9324
+        private const val M_CANCEL_EXPORT = 9325
         private const val M_DEMO = 9306
         private const val M_CLEAR = 9307
         private const val M_CLEAR_PITCH = 9308
@@ -1669,6 +1823,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_TRANSPOSE = 9321
         private const val M_VIBRATO = 9322
         private const val M_CLEAR_VOLUME = 9323
+        private const val M_HOLD = 9326
 
         /** 撤销栈上限：一首 900 音符的轨，一份快照约 60KB，60 步 ≈ 4MB，可控。 */
         private const val UNDO_LIMIT = 60

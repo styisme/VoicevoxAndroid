@@ -263,6 +263,11 @@
     <string name="song_note_edit">Note (MIDI %1$d)</string>
     <string name="song_auto_split">Auto-split syllables</string>
     <string name="song_split_added">%1$d note(s) added</string>
+    <string name="song_hold">Hold (＋)</string>
+    <string name="song_hold_off">Cancel hold</string>
+    <string name="song_hold_set">%1$d note(s) set to hold</string>
+    <string name="song_hold_cleared">%1$d hold(s) removed</string>
+    <string name="song_hold_pick">Select a note to hold first</string>
     <string name="song_split_none">Nothing to split (separate syllables with spaces, or type a kana run)</string>
     <string name="song_split_too_short">Note too short for %1$d syllables — lengthen it first</string>
     <string name="song_save">Save</string>
@@ -278,6 +283,14 @@
     <string name="song_imported_vvproj">Imported %1$d tracks from .vvproj</string>
     <string name="song_exported">Exported %1$d tracks as .%2$s</string>
     <string name="song_wav_exported">WAV written (%1$d KB)</string>
+        <string name="song_cancel_export">Cancel export</string>
+<string name="song_export_mp3">Export MP3</string>
+    <string name="song_exporting">Exporting… (you can cancel from the menu)</string>
+    <string name="song_export_cancelling">Cancelling export…</string>
+    <string name="song_export_cancelled">Export cancelled</string>
+    <string name="song_export_progress">Rendering %1$d/%2$d windows…</string>
+    <string name="song_exported_media">%1$s written (%2$d KB)</string>
+    <string name="song_exported_partial">%1$s written (%2$d KB), %3$d windows skipped — see the log</string>
     <string name="song_state">%1$d notes · %2$s</string>
     <string name="song_demo">Load demo</string>
     <string name="song_clear">Clear</string>
@@ -378,6 +391,7 @@
     <string name="license_doc_char">Voice sources (Zundamon, Zunko family) — terms of use</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime — terms of use</string>
     <string name="license_doc_dict">Open JTalk dictionary — modified BSD</string>
+    <string name="license_doc_lgpl">jump3r (MP3 encoder) — LGPL-2.1</string>
     <string name="settings_license">Licenses &amp; credits</string>
     <string name="settings_license_desc">Bundled terms of use, third-party notices and the credit line to use when publishing audio.</string>
 

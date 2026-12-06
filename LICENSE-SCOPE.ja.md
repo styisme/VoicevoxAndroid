@@ -32,6 +32,7 @@ MIT、[LICENSE](./LICENSE) 参照（日本語参考訳：[LICENSE.ja.md](./LICEN
 | 音声モデル `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各キャラの規約 | **いいえ** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) ＋ [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | いいえ | Maven Central のパッケージ内 |
 | AndroidX / Material Components | — | Apache-2.0 | いいえ | Google Maven のパッケージ内 |
+| jump3r（MP3 エンコーダ、`app/libs/jump3r-1.0.5.jar`） | 1.0.5 | **LGPL-2.1**（LAME 3.98.4 の純 Java 移植） | **いいえ** | [`licenses/JUMP3R-LGPL-2.1.txt`](./licenses/JUMP3R-LGPL-2.1.txt) |
 
 > ONNX Runtime は誤記しやすい項目です：上流の `microsoft/onnxruntime` は MIT ですが、VOICEVOX がビルドした
 > `voicevox_onnxruntime` の公開ページには独自の「利用規約」が付いており、両方に従う必要があるため本表では「MIT ではない」と

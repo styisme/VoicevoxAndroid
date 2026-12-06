@@ -22,6 +22,13 @@
 | Gson | 2.10.1 | Apache-2.0 | Maven Central |
 | AndroidX / Material Components | core-ktx 1.13.1 / appcompat 1.7.0 / material 1.12.0 / constraintlayout 2.1.4 | Apache-2.0 | Google Maven |
 | Kotlin 標準ライブラリ / kotlinx-coroutines | 1.9.24 / 1.8.1 | Apache-2.0 | Maven Central |
+| jump3r（MP3 エンコーダ） | 1.0.5 | **LGPL-2.1**（LAME 3.98.4 の純 Java 移植） | `app/libs/jump3r-1.0.5.jar`、[Sciss/jump3r](https://github.com/Sciss/jump3r) / [Maven Central](https://repo1.maven.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5.jar)、規約原文は `licenses/JUMP3R-LGPL-2.1.txt`（APK 内 `assets/legal/licenses/`） |
+
+> `jump3r` は**唯一の LGPL コンポーネント**です。公式 jar を `app/libs/` に置いてそのまま APK に
+> コンパイルしており、**バイトコードは一行も改変していません**。jar もソースも上記の URL から
+> そのまま取得できるため、同じバージョンで再ビルド・差し替え・再パッケージが可能です。
+> アプリ内の「ライセンスとクレジット」に LGPL-2.1 全文を収録しています。
+> 使われるのは「歌唱 → MP3 書き出し」の経路だけで、WAV 書き出しでは通りません。
 
 > `0.vvm` / `s0.vvm` は**音声モデル**です。VOICEVOX 音声モデル利用規約は「組み込んで再配布」を認めており、APK に同梱して
 > 配布することは許されていますが、規約原文の保持と、音声公開時の `VOICEVOX:キャラ名` 表記が必要です。キャラごとの追加制限

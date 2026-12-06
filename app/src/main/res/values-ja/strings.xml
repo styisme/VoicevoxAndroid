@@ -262,6 +262,11 @@
     <string name="song_note_edit">音符（MIDI %1$d）</string>
     <string name="song_auto_split">自動分割</string>
     <string name="song_split_added">%1$d 個の音符を追加しました</string>
+    <string name="song_hold">延音（＋）</string>
+    <string name="song_hold_off">延音を解除</string>
+    <string name="song_hold_set">%1$d 個の音符を延音にしました</string>
+    <string name="song_hold_cleared">%1$d 個の延音を解除しました</string>
+    <string name="song_hold_pick">先に伸ばす音符を選んでください</string>
     <string name="song_split_none">分割できる音符がありません（音節を空白で区切るか、かなを続けて入力）</string>
     <string name="song_split_too_short">音符が短すぎて %1$d 音節に分割できません</string>
     <string name="song_save">保存</string>
@@ -277,6 +282,14 @@
     <string name="song_imported_vvproj">.vvproj から %1$d トラックを読み込み</string>
     <string name="song_exported">%1$d トラックを .%2$s に書き出しました</string>
     <string name="song_wav_exported">WAV を書き出しました（%1$d KB）</string>
+        <string name="song_cancel_export">書き出しを中止</string>
+<string name="song_export_mp3">MP3 を書き出す</string>
+    <string name="song_exporting">書き出し中…（メニューから中止できます）</string>
+    <string name="song_export_cancelling">書き出しを中止しています…</string>
+    <string name="song_export_cancelled">書き出しを中止しました</string>
+    <string name="song_export_progress">ウィンドウ %1$d/%2$d をレンダリング中…</string>
+    <string name="song_exported_media">%1$s を書き出しました（%2$d KB）</string>
+    <string name="song_exported_partial">%1$s を書き出しました（%2$d KB）。%3$d 個のウィンドウは合成に失敗し無音で埋めました（ログ参照）</string>
     <string name="song_state">%1$d 音符 · %2$s</string>
     <string name="song_demo">デモを読み込む</string>
     <string name="song_clear">クリア</string>
@@ -377,6 +390,7 @@
     <string name="license_doc_char">音源（ずんだもん・ずん子系）— 利用規約</string>
     <string name="license_doc_ort">VOICEVOX ONNX Runtime · 利用規約</string>
     <string name="license_doc_dict">Open JTalk 辞書 · 修正 BSD</string>
+    <string name="license_doc_lgpl">jump3r（MP3 エンコーダ）· LGPL-2.1</string>
     <string name="settings_license">ライセンスとクレジット</string>
     <string name="settings_license_desc">同梱規約の原文、サードパーティ表記、音声公開時のクレジット表記。</string>
 

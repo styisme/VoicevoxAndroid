@@ -41,14 +41,21 @@ class ChunkTimelineTest {
             SongNote(7680, 480, 62, "り"),
         )
         val chunks = score.chunks(60)
-        assertEquals(2, chunks.size)
+        assertTrue("预算这么小，必然切成多段", chunks.size > 2)
+        // 相邻段首尾相接、无重叠、无跳变（0.27.0：中间的长休止被切成若干纯静音段）
+        chunks.zipWithNext { a, b -> assertEquals(a.endTick, b.startTick) }
+        assertEquals(0, chunks.first().startTick)
+        assertEquals(score.endTick, chunks.last().endTick)
 
-        val firstEnd = chunks[0].score.notes.maxOf { it.position + it.duration }
-        assertEquals("第二段从上一段终点起", firstEnd, chunks[1].startTick)
-        assertEquals("段内局部坐标 = 原位置 - 段起点", 7680 - firstEnd, chunks[1].score.notes.single().position)
-
-        // 段间的空拍按帧算下来还是一大段（7200 tick = 7.5 秒 ≈ 703 帧），要被补成休止而不是压掉
-        assertEquals(703, score.framesOf(7680 - firstEnd))
+        // 休止没有被压缩：第二个音仍然落在 7680，两个音之间仍然是 703 帧
+        val firstNoteChunk = chunks.first { it.score.notes.isNotEmpty() }
+        val secondNoteChunk = chunks.last { it.score.notes.isNotEmpty() }
+        assertEquals(7680, secondNoteChunk.startTick + secondNoteChunk.score.notes.single().position)
+        assertEquals(703, score.framesOf(7680 - firstNoteChunk.endTick))
+        // 两个音之间的休止原样保留（7200 tick ≈ 703 帧），没有被压掉
+        val secondAbs = secondNoteChunk.startTick + secondNoteChunk.score.notes.single().position
+        assertEquals(7200, secondAbs - firstNoteChunk.endTick)
+        assertEquals(703, score.framesOf(7200))
     }
 
     @Test
@@ -56,14 +63,14 @@ class ChunkTimelineTest {
         val score = score(SongNote(0, 480, 60, "ら"), SongNote(3840, 480, 62, "り"))
         val chunks = score.chunks(60)
         // 相邻两段首尾相接、无重叠、无跳变
-        chunks.zipWithNext { a, b ->
-            val aEnd = a.score.notes.maxOf { it.position + it.duration }
-            assertEquals(aEnd, b.startTick)
-        }
+        chunks.zipWithNext { a, b -> assertEquals(a.endTick, b.startTick) }
         // 最后一段的终点 = 全曲终点，说明时间轴没被压缩
-        val last = chunks.last()
-        val lastEnd = last.startTick + last.score.notes.maxOf { it.position + it.duration }
-        assertEquals(score.endTick, lastEnd)
+        assertEquals(score.endTick, chunks.last().endTick)
+        // 每个音都还在，且位置没被平移错
+        val sung = chunks.flatMap { chunk ->
+            chunk.score.notes.map { it.position + chunk.startTick }
+        }
+        assertEquals(listOf(0, 3840), sung.sorted())
     }
 
     @Test
@@ -72,5 +79,30 @@ class ChunkTimelineTest {
         val slice = score.windowSlice(0, 1920)
         assertEquals("窗口内的空白要保留成局部位置", 960, slice.notes.single().position)
         assertTrue("窗口首音前的 1 秒（≈94 帧）不能丢", slice.framesOf(960) >= 90)
+    }
+
+    @Test
+    fun chunksBudgetCountsRestsNotJustNoteLengths() {
+        // 回归 0.27.0：预算只看音符时长时，这条「音符很短、间隔很长」的轨会被切成一整段
+        // 长达好几分钟的谱面（休止由 toEngineScore 补齐），frameSynthesis 直接 abort。
+        val score = score(
+            SongNote(0, 240, 60, "ら"),
+            SongNote(24000, 240, 62, "り"), // 中间空了 50 拍
+            SongNote(48000, 240, 64, "る"),
+        )
+        val chunks = score.chunks(512)
+        chunks.forEach { chunk ->
+            val span = score.framesOf(chunk.endTick - chunk.startTick)
+            assertTrue("每段跨度必须不超过预算，实际 $span", span <= 512)
+            if (chunk.score.notes.isNotEmpty()) {
+                assertEquals("有音符的段最多一个音（预算放不下第二个）", 1, chunk.score.notes.size)
+            }
+        }
+        assertEquals("三个音各一段，加上长休止被切成的纯静音段", 3, chunks.count { it.score.notes.isNotEmpty() })
+        assertEquals("段落必须首尾相接，不能把时间轴压短", score.endTick, chunks.last().endTick)
+        chunks.zipWithNext().forEach { (a, b) ->
+            assertEquals("段与段之间不能留缝也不能重叠", a.endTick, b.startTick)
+        }
+        assertTrue("长休止确实被切成了多段", chunks.count { it.score.notes.isEmpty() } > 1)
     }
 }

@@ -3,6 +3,7 @@ package com.styisme.voicevoxport
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -276,16 +277,36 @@ class PianoRollView @JvmOverloads constructor(
 
     private fun drawNotes(canvas: Canvas) {
         val pxPerTick = beatWidth / score.tpq
+        // 「+」延音的音高不生效（它只是把前一个音拉长），所以一律画在**前一个非延音音符**的行上：
+        // 用户把它拖到别的音高时，看上去也会立刻跳回前音那行，不会被误解成「变调了」。
+        var carrier: SongNote? = null
         score.notes.forEachIndexed { index, note ->
+            val continuation = note.isContinuation
+            val tone = if (continuation) (carrier?.tone ?: note.tone) else note.tone
+            if (!continuation) carrier = note
             val x = keyboardWidth + note.position * pxPerTick - offsetX
             val w = note.duration * pxPerTick
             if (x + w < keyboardWidth || x > width) return@forEachIndexed
-            val top = (offsetTone - note.tone) * keyHeight
+            val top = (offsetTone - tone) * keyHeight
             if (top < -keyHeight || top > height) return@forEachIndexed
             val rect = RectF(x + 1f, top + 2f, x + w - 1f, top + keyHeight - 2f)
             val selected = index in this@PianoRollView.selected
-            notePaint.color = if (selected) primary else primaryContainer
-            canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+            if (continuation) {
+                // 延音：灰底 + 虚线边框，左边缘切平，看得出「接着上一个音」
+                notePaint.style = Paint.Style.FILL
+                notePaint.color = if (selected) primary else surfaceVariant
+                canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+                notePaint.style = Paint.Style.STROKE
+                notePaint.strokeWidth = dp(1f)
+                notePaint.pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(2f)), 0f)
+                notePaint.color = if (selected) Color.WHITE else outline
+                canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+                notePaint.pathEffect = null
+                notePaint.style = Paint.Style.FILL
+            } else {
+                notePaint.color = if (selected) primary else primaryContainer
+                canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
+            }
             // 颤音音标记一个「~」角标，否则看不出来它和普通音的区别
             if (note.vibratoDepth != 0.0 && w > dp(22f)) {
                 textPaint.color = if (selected) Color.WHITE else onPrimaryContainer
@@ -294,9 +315,13 @@ class PianoRollView @JvmOverloads constructor(
             }
             // 歌词：假名很短，一格内放得下；太窄就省略
             if (w > dp(14f)) {
-                textPaint.color = if (selected) Color.WHITE else onPrimaryContainer
+                textPaint.color = when {
+                    selected -> Color.WHITE
+                    continuation -> outline
+                    else -> onPrimaryContainer
+                }
                 textPaint.textSize = min(dp(13f), keyHeight - dp(10f))
-                val label = note.lyric.ifEmpty { "ー" }
+                val label = if (continuation) "＋" else note.lyric.ifEmpty { "ー" }
                 val textWidth = textPaint.measureText(label)
                 canvas.drawText(label, rect.centerX() - textWidth / 2, rect.centerY() + textPaint.textSize / 3, textPaint)
             }

@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.26.0）
+# VOICEVOX Mobile（Android 移植版 / 0.27.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,40 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-3. 0.27.0：「＋」延音（OpenUtau と同じ）
+
+UST/USTX では、伸ばしたい音を「歌詞 `+` の音符」として書きます。歌い直さず、直前の音を伸ばすだけで、
+OpenUtau のピアノロールでも薄いブロックに `+` として表示されます。
+
+- `SongScore.effectiveNotes()` が延音を前音へマージし、区間分割・ウィンドウ分割・書き出し・エンジン譜面は
+  すべてそのビューを読みます。マージは**ウィンドウを切る前**でなければいけません（延音と前音は一つの音で、
+  間に境界が入ると音節を歌い直してしまう）。
+- 延音自身の音高は無視（合成に参加しない）、複数の `+` は同じ音へ順に接続、長さは足し算ではなく終点の差で計算。
+- 前に音がない `+` は歌える「ー」に退避。マージ後の 1 音は 30 秒でクランプ（`frameSynthesis` は O(n²) で、
+  誤って数分に伸ばすとネイティブ層が abort）。
+- メニュー「延音（＋）」で選択音符を延音に（前音の末尾へ吸着、音高追従、自身のビブラート解除）。延音が選択に
+  含まれるときは同じ項目が「延音を解除」になり「ー」へ書き戻します。
+- 延音は**伸ばしている音の行**に、灰色＋破線＋`＋` で描きます（別の音高へ動かしても行が戻るので誤解しない）。
+
+## 7s-2. 0.27.0：書き出しの作り直し（途中で落ちる問題の修正と MP3 対応）
+
+「書き出しが途中で落ちる」はメモリ不足ではなく、区間分割の計算違いでした。
+
+- `SongScore.chunks()` は 1 区間のフレームを**音符の長さの合計だけ**で見積もり、休符を数えていませんでした。
+  前奏・間奏・ブレスのある曲では「音符は少ないのに譜面は数分」の区間が生まれ、休符を埋めると数万フレームを
+  要求します。`frameSynthesis` の attention は O(n²) で、ネイティブ層が確保できず abort。Java に例外は届かず
+  クラッシュログも残りません。再生が無事なのは `SongProject.windows()` が実時間で切り、2048 フレームを
+  超えないからです。
+- 予算は区間の**実スパン**に変更。長い休符は純無音の区間に分かれ、`render()` はエンジンを呼ばず 16bit の
+  ゼロを書きます。無音区間は絶対 tick で揃えるので、区間ごとの丸めで曲が短くなることもありません。
+- 新しい `SongExporter`：512 フレーム（約 5.5 秒）ごとに レンダリング → `mixTo` → sink。ピークメモリは
+  4096 サンプル、トラックごとの一時 WAV は廃止。失敗した区間は無音で埋めて数え、書き出し自体は中止可能。
+- MP3 は jump3r（LAME 3.98.4 の純 Java 移植）上の `Mp3Writer`。24 kHz / ステレオ / 128 kbps CBR。
+  jump3r の `lowlevel.LameEncoder` は `javax.sound.sampled` を要求し Android にはないため、低レベルな
+  `mp3.Lame` API を使い、全モジュールを `setModules` で接続しています。
+- `diag/export.log` に 1 区間 1 行を記録し、共有されるクラッシュレポートに添付します。ネイティブ abort では
+  プロセス内ログも消えるためです。
 
 ## 7s. 0.26.0：編集の手触りを埋める（取り消し / 複数選択 / スナップ / 強弱 / ビブラート / ループ）
 

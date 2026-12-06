@@ -37,6 +37,8 @@ class EngineScoreSanityTest {
                 if (chunks.isEmpty()) problems += "${file.name} 轨$ti 切段为空"
                 chunks.forEachIndexed { ci, chunk ->
                     if (chunk.startTick > chunk.endTick) problems += "${file.name} 轨$ti 段$ci 起止颠倒"
+                    // 0.27.0：长休止会被切成「纯静音段」，它们没有音符、不进引擎，帧数为 0 是正常的
+                    if (chunk.score.notes.isEmpty()) return@forEachIndexed
                     val frames = chunk.score.notes.sumOf { score.framesOf(it.duration).toLong() }
                     if (frames <= 0L) problems += "${file.name} 轨$ti 段$ci 总帧数为 0"
                 }

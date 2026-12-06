@@ -28,6 +28,19 @@ data class PitchPoint(
     var semitone: Double,
 )
 
+/**
+ * 延音记号（OpenUtau 同款的 `+`）。
+ *
+ * 歌词写成 `+`（半角或全角 `＋`）的音符**不重新发音**，只把前一个音的时长拉长——UST/USTX 里
+ * 一直这么写，OpenUtau 的钢琴帘也是这么显示的。判断放成扩展属性，省得每处都 trim 一遍。
+ */
+val SongNote.isContinuation: Boolean
+    get() {
+        val text = lyric.trim()
+        return text == "+" || text == "＋"
+    }
+
+
 /** 力度曲线上的一个点：[position] 是绝对 tick，[gain] 是相对原音量的倍率（1.0 = 原样）。 */
 data class VolumePoint(
     var position: Int,
@@ -100,6 +113,81 @@ data class SongScore(
         pitchEdit.isNotEmpty() || volumeEdit.isNotEmpty() || notes.any { it.vibratoDepth != 0.0 }
 
     /**
+     * 把「+」延音并进前一个音之后的**有效音符**——渲染、切段、导出、切窗口全都该看这份。
+     *
+     * 规则（对齐 OpenUtau 的 continuation note）：
+     * - `+` 自己**不发音**，也不看它自己的音高；只把前一个音的时长拉到它的终点
+     *   （用「终点差」而不是「时长相加」，这样 `+` 被拖开一点也不会把前音撑过头）；
+     * - 连续写几个 `+` 就依次接到同一个音上，全都并进去；
+     * - 第一个音就是 `+`（没有前音可延）时，把它当成「ー」长音处理，不吞掉用户画的音符；
+     * - 单个音合并后最长 [MAX_HOLD_SECONDS] 秒：`frameSynthesis` 的注意力是 O(n²)，
+     *   一次误操作把音拉到几分钟，原生层会直接 abort（那正是 0.19 时代导出闪退的形态）。
+     *
+     * 没有 `+` 时直接返回原列表（不复制），调用方在只读路径上用没问题。
+     */
+    fun effectiveNotes(): List<SongNote> {
+        if (notes.none { it.isContinuation }) return notes
+        val limit = Math.round(MAX_HOLD_SECONDS / secondsOf(1)).toInt().coerceAtLeast(1)
+        val merged = mutableListOf<SongNote>()
+        notes.sortedBy { it.position }.forEach { note ->
+            if (!note.isContinuation) {
+                merged.add(note.copy())
+                return@forEach
+            }
+            val previous = merged.lastOrNull()
+            if (previous == null) {
+                // 没有前音可延：退化成可唱的长音符号，别把用户画出来的音符悄悄抹掉
+                merged.add(note.copy(lyric = "ー"))
+                return@forEach
+            }
+            val end = maxOf(previous.position + previous.duration, note.position + note.duration)
+            val cap = maxOf(limit, previous.duration)
+            previous.duration = (end - previous.position).coerceAtMost(cap)
+        }
+        return merged
+    }
+
+    /**
+     * 就地整理延音音符（编辑操作后用）：`+` 必须贴在前一个音的末尾、音高跟着前一个音走。
+     *
+     * 和 [effectiveNotes] 的区别是这里会**改数据**——只应该在用户明确操作时调用
+     * （「设为延音」按钮、导入、粘贴），不要在拖动过程中偷偷挪位置。
+     *
+     * @return 处理掉的问题数量（贴合、改音高、退化成「ー」都算一条），用来给状态栏报数。
+     */
+    fun normalizeContinuations(): Int {
+        var fixed = 0
+        var previous: SongNote? = null
+        var cursorEnd = 0
+        notes.sortBy { it.position }
+        notes.forEach { note ->
+            if (!note.isContinuation) {
+                previous = note
+                cursorEnd = note.position + note.duration
+                return@forEach
+            }
+            val head = previous
+            if (head == null) {
+                if (note.lyric != "ー") {
+                    note.lyric = "ー"
+                    fixed++
+                }
+                return@forEach
+            }
+            if (note.position != cursorEnd) {
+                note.position = cursorEnd
+                fixed++
+            }
+            if (note.tone != head.tone) {
+                note.tone = head.tone
+                fixed++
+            }
+            cursorEnd = note.position + note.duration
+        }
+        return fixed
+    }
+
+    /**
      * 颤音：在音符内叠加一条逐渐加深的正弦。
      *
      * 真正作用在 f0 上（见 `SongRenderer.applyPitch`），所以不需要给引擎传任何额外参数；
@@ -138,51 +226,65 @@ data class SongScore(
     fun tickOfSeconds(seconds: Double): Double = seconds / (60.0 / tempo / tpq)
 
     /**
-     * 按帧预算切段。切点只落在音符边界上，所以不会把一个音节切成两半。
+     * 按帧预算切段。
+     *
+     * 两条硬约束：
+     * 1. **不把一个音节切成两半**——音符之间的切点只落在音符边界上；
+     * 2. **每段在时间轴上的跨度不超过 [maxFrames]**——预算按「段的真实长度」算，
+     *    而不是把音符时长加起来。
+     *
+     * 第 2 条是 0.27.0 修的导出闪退根因：旧算法只累加 `note.duration`，音符之间的休止
+     * 完全不计数，于是「音符不多、但谱面长达几分钟」的段会被整段丢给
+     * `frameSynthesis`——它内部注意力是 O(n²)，原生层申请不到内存直接 abort 整个进程。
+     * 现在长休止（不包含任何音符，切在哪儿都不影响发音）会被切成若干**纯休止段**，
+     * [SongRenderer.render] 对这类段直接写静音，根本不进引擎。
      *
      * 每段重新以 0 为起点（`toEngineScore()` 会自己补首尾休止），
      * 调音曲线也随段平移，并在段两端各补一个「切点处插值」的点，跨段才不会断音。
      */
     fun chunks(maxFrames: Int, grid: Int = (tpq / 16).coerceAtLeast(1)): List<SongChunk> {
         if (notes.isEmpty()) return emptyList()
-        val sorted = notes.sortedBy { it.position }
-        val groups = mutableListOf<MutableList<SongNote>>()
-        var current = mutableListOf<SongNote>()
-        var frames = 0
-        sorted.forEach { note ->
-            val cost = framesOf(note.duration)
-            if (current.isNotEmpty() && frames + cost > maxFrames) {
-                groups.add(current)
-                current = mutableListOf()
-                frames = 0
-            }
-            current.add(note)
-            frames += cost
-        }
-        if (current.isNotEmpty()) groups.add(current)
+        val sorted = effectiveNotes().sortedBy { it.position }
+        val budget = maxFrames.coerceAtLeast(1)
+        val framesToTicks = SECONDS_PER_FRAME / secondsOf(1)
 
-        // 每段的起点不是「第一个音」，而是「上一段的终点」（第一段就是 0）。
-        // 这样段首的空白会作为谱面休止被 toEngineScore 补进去（`gap` 那段），
-        // render() 把各段首尾相接时空白还在——以前直接从第一个音起算，
-        // 前奏空白和段落之间的长空拍都被吃掉了（导出 WAV 听感上就是「一开头就唱」）。
-        var previousEnd = 0
-        return groups.map { group ->
-            val start = previousEnd
-            val end = group.maxOf { it.position + it.duration }
-            previousEnd = end
-            val local = group.map { it.copy(position = it.position - start) }
+        val out = mutableListOf<SongChunk>()
+        var start = 0
+        var current = mutableListOf<SongNote>()
+        var lastEnd = 0
+
+        fun flush(end: Int) {
+            if (end <= start) return
+            val local = current.map { it.copy(position = it.position - start) }
             val chunk = SongScore(
                 tempo = tempo,
                 tpq = tpq,
                 notes = local.toMutableList(),
                 title = title,
-                leadRest = 0.011,
-                tailRest = 0.011,
+                leadRest = if (local.isEmpty()) 0.0 else 0.011,
+                tailRest = if (local.isEmpty()) 0.0 else 0.011,
             )
             chunk.pitchEdit.addAll(slicePitch(start, end))
             chunk.volumeEdit.addAll(sliceVolume(start, end))
-            SongChunk(chunk, start, end)
+            out.add(SongChunk(chunk, start, end))
+            start = end
+            current = mutableListOf()
         }
+
+        val step = Math.ceil(budget * framesToTicks).toInt().coerceAtLeast(1)
+
+        sorted.forEach { note ->
+            val end = note.position + note.duration
+            // 1) 手上这段装不下这个音：先按「上一个音的终点」收掉（绝不切进音符里）
+            if (current.isNotEmpty() && framesOf(end - start) > budget) flush(lastEnd)
+            // 2) 此时段里没有音符，从段首到本音全是休止：按预算切成纯静音段
+            //    （render() 对这些段直接写静音，不进引擎——正是它们以前把原生层撑爆的）
+            while (framesOf(note.position - start) > budget) flush(start + step)
+            current.add(note)
+            lastEnd = maxOf(lastEnd, end)
+        }
+        if (current.isNotEmpty()) flush(lastEnd)
+        return out
     }
 
     /**
@@ -190,7 +292,7 @@ data class SongScore(
      * 只保留完整落在窗内的音符——窗口边界由 `SongProject.windows()` 保证落在「全体静默点」上。
      */
     fun windowSlice(start: Int, end: Int): SongScore {
-        val local = notes
+        val local = effectiveNotes()
             .filter { it.position >= start && it.position + it.duration <= end }
             .map { it.copy(position = it.position - start) }
         val window = SongScore(
@@ -243,19 +345,11 @@ data class SongScore(
      * 转成引擎的 [Score]。
      *
      * 引擎的硬性校验（`Score.validate()`）：**首尾都必须是休止**，且音符按顺序首尾相接。
-     * 所以这里做三件事：补齐前后休止、把空隙补成休止、把 `+`（延长记号）并进前一个音符。
+     * 所以这里做三件事：照 [effectiveNotes] 把 `+` 延音并进前一个音（引擎不认识 `+`，
+     * 直接丢过去会被当成一个假名去唱）、补齐前后休止、把空隙补成休止。
      */
     fun toEngineScore(): Score {
-        val merged = mutableListOf<SongNote>()
-        notes.sortedBy { it.position }.forEach { note ->
-            val last = merged.lastOrNull()
-            if (note.lyric.trim() == "+" && last != null && last.tone == note.tone) {
-                // USTX 里的「+」表示延续上一音，不另起音
-                last.duration += note.duration
-            } else {
-                merged.add(note.copy())
-            }
-        }
+        val merged = effectiveNotes()
 
         val engineNotes = mutableListOf<Note>()
         var cursorSec = 0.0
@@ -284,5 +378,8 @@ data class SongScore(
         /** 1 帧 = 256 采样 / 24000Hz（实测 s0.vvm：4200 帧输出 44.8 秒）。 */
         const val SECONDS_PER_FRAME = 256.0 / 24000.0
         const val FRAMES_PER_SECOND = 24000.0 / 256.0
+
+        /** 一个音（含延音）最长 30 秒：再长注意力 O(n²) 就要把原生层拖垮了。 */
+        const val MAX_HOLD_SECONDS = 30.0
     }
 }

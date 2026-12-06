@@ -24,6 +24,31 @@ object CrashLog {
     private const val CRASH = "last-crash.txt"
     private const val RUNNING = "last-run.txt"
 
+    /**
+     * 导出进度落盘（0.27.0）。
+     *
+     * 导出跑到一半被原生层 abort 时，进程内的 [LogStore] 会随进程一起消失，
+     * `last-crash.txt` 也来不及写（那不是 Java 异常）。所以每个窗口落一行、立刻 flush，
+     * 事后能从这里看到「死在第几窗、多少帧、多少音符、堆用了多少」——
+     * 上一轮那个「导出到一半闪退」就是因为没有任何线索，只能靠猜。
+     */
+    private const val TRACE = "export.log"
+
+    fun trace(context: Context, line: String) {
+        runCatching {
+            val file = file(context, TRACE)
+            if (file.isFile && file.length() > 512 * 1024) file.delete()
+            java.io.FileOutputStream(file, true).use { out ->
+                out.write("${now()} $line\n".toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+        }
+    }
+
+    fun clearTrace(context: Context) {
+        runCatching { file(context, TRACE).delete() }
+    }
+
     fun install(context: Context) {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -81,6 +106,12 @@ object CrashLog {
             appendLine()
             appendLine("==== last crash ====")
             appendLine(crash)
+        }
+        val trace = file(context, TRACE).takeIf { it.isFile }
+        if (trace != null) {
+            appendLine()
+            appendLine("==== export trace (last 80 lines) ====")
+            appendLine(runCatching { trace.readLines().takeLast(80).joinToString("\n") }.getOrDefault("?"))
         }
         appendLine()
         appendLine("==== current session log ====")

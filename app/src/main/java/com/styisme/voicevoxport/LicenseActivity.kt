@@ -40,6 +40,7 @@ class LicenseActivity : AppCompatActivity() {
         Doc(R.string.license_doc_char, "licenses/ZUNKO-VOICE-TERMS.txt"),
         Doc(R.string.license_doc_ort, "licenses/voicevox_onnxruntime_TERMS.txt"),
         Doc(R.string.license_doc_dict, "dict/COPYING"),
+        Doc(R.string.license_doc_lgpl, "legal/licenses/JUMP3R-LGPL-2.1.txt"),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {

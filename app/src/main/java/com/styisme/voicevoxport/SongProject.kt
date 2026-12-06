@@ -98,7 +98,8 @@ data class SongProject(
 
         val intervals = mutableListOf<Pair<Int, Int>>()
         tracks.filter { !it.isAudio }.forEach { track ->
-            track.score.notes.forEach { note ->
+            // 用合并后的音符：一个「+」延音和前一个音是一整段，窗口边界不能切在两者之间
+            track.score.effectiveNotes().forEach { note ->
                 val start = note.position
                 val end = note.position + note.duration
                 if (end > start) intervals.add(start to end)
@@ -165,7 +166,7 @@ data class SongProject(
         val clamped = tick.coerceAtLeast(0)
         var start = clamped
         tracks.filter { !it.isAudio }.forEach { track ->
-            track.score.notes.forEach { note ->
+            track.score.effectiveNotes().forEach { note ->
                 if (clamped > note.position && clamped < note.position + note.duration) {
                     start = minOf(start, note.position)
                 }

@@ -13,8 +13,9 @@
 | VOICEVOX 音源模型 | `VOICEVOX-VOICE-MODEL-TERMS.txt`（日文，44 个角色） | `VOICEVOX-VOICE-MODEL-TERMS.zh-CN.md` | 即原文 |
 | ずん子系音源（ずんだもん/東北ずん子等 9 角色） | `ZUNKO-VOICE-TERMS.txt`（日文） | `ZUNKO-VOICE-TERMS.zh-CN.md` | 即原文 |
 | Open JTalk 词典 | `OPEN-JTALK-DIC-COPYING.txt`（修改 BSD，英文） | `OPEN-JTALK-DIC-COPYING.zh-CN.md` | `OPEN-JTALK-DIC-COPYING.ja.md` |
+| jump3r（MP3 编码，LAME 3.98.4 移植） | `JUMP3R-LGPL-2.1.txt`（LGPL-2.1，英文） | 无（标准 GNU 条款，见下第 5 条） | 无 |
 
-读法上只需记住四条：
+读法上只需记住五条：
 
 1. **署名串不能翻译**：`VOICEVOX:四国めたん` 这类写法必须原样照抄，翻译了就识别不出；
 2. **商用/非商用分角色**：多数角色标了署名即可商用；`No.7`、`ユーレイちゃん` 只允许非商用（同人、配信收入算非商用），
@@ -22,7 +23,9 @@
 3. **音源条款是两层的**：`VOICEVOX-VOICE-MODEL-TERMS.txt` 只给「可以嵌进 App 再分发」，具体每个角色的使用条件在
    `ZUNKO-VOICE-TERMS.txt`（ずんだもん、東北ずん子、四国めたん等 9 个角色同一份）。前者每个角色节里那句
    「利用規約の詳細は以下をご確認ください」指的就是它，所以两份必须一起随包，离线也读得到；
-4. **ONNX Runtime 不是 MIT**：它虽基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款，别和 `VOICEVOX-CORE-MIT.txt` 混读。
+4. **ONNX Runtime 不是 MIT**：它虽基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款，别和 `VOICEVOX-CORE-MIT.txt` 混读；
+5. **jump3r 是 LGPL-2.1**：`JUMP3R-LGPL-2.1.txt` 是 GNU 标准条款，没有译本也不会少义务——它是整个仓库里唯一一个
+   要求「保留许可声明 + 可替换同版本库」的组件，只用于「导出 MP3」，WAV 路径不涉及。
 
 ---
 

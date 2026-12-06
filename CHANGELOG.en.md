@@ -5,6 +5,65 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.26.0 = 34); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.27.0] - 2026-12-06
+
+The whole export path was rewritten, and the real cause of "export crashes halfway" was finally found.
+
+### Fixed
+
+- **Exporting a sung WAV always crashed halfway (on a real phone too)**: this was never an out-of-memory accident,
+  it was the chunker doing the wrong arithmetic. `SongScore.chunks()` budgeted frames by **summing note durations
+  only**, ignoring every rest between notes. A song with an intro, an interlude or breath gaps therefore produced
+  a chunk that holds few notes but spans several minutes of score; once the rests are filled in, that chunk asks
+  for tens of thousands of frames, `frameSynthesis` is O(n²) in attention, the native layer can't get the buffer
+  and calls abort — Java never sees an exception and no crash log gets written. Playback never crashed because
+  it slices windows by **wall-clock time** (`SongProject.windows()`), where a window can never blow up.
+- `chunks()` now budgets by the **real span of a chunk**, not by its notes: long rests are cut into pure-silence
+  chunks, and `render()` writes 16-bit zeros for those without ever calling the engine. Silence chunks are aligned
+  by **absolute time**, so per-chunk rounding no longer shortens the song (11 chunks used to lose 13 frames ≈ 0.14 s).
+
+### Added
+
+- **`+` hold notes, the OpenUtau way**: a note whose lyric is `+` (full-width `＋` works too) does not sing
+  again; it only lengthens the previous note. UST/USTX files have always been written that way and OpenUtau
+  draws them as a pale block with a `+`. This release wires it end to end:
+  - data layer: `SongNote.isContinuation` plus `SongScore.effectiveNotes()`; chunking, window slicing, export
+    and the engine score all read the merged notes, so "a note + its holds" is never split in two (splitting
+    would re-articulate the syllable);
+  - merge rules match OpenUtau: the hold's own pitch is ignored (it is not synthesized, so honouring it would
+    only lie on screen), several `+` chain onto the same note, and a hold dragged a bit away cannot overrun the
+    note (the end point is compared, not the durations added);
+  - a `+` with nothing before it degrades to a singable `ー` instead of becoming a silent hole;
+  - one merged note is capped at 30 seconds: `frameSynthesis` is O(n²) and a stray drag to several minutes
+    makes the native layer abort;
+  - editing: the "Hold (＋)" menu item turns the selected notes into holds (snapped to the previous note's end,
+    pitch follows it, its own vibrato cleared); when the selection already holds, the same item reads
+    "Cancel hold" and rewrites them to a singable `ー`;
+  - typing `+` by hand works too, and UST/USTX import keeps existing `+` notes and snaps them into place.
+- **MP3 export**: 24 kHz / stereo / 128 kbps. Android ships an MP3 decoder but no encoder (MediaCodec offers none),
+  so the app bundles jump3r, a pure-Java port of LAME 3.98.4. No Xing/ID3 header is written; players estimate the
+  duration from the CBR bitrate.
+- **Streaming export**: one 512-frame window (≈5.5 s) at a time — render it, mix it, hand it to the encoder.
+  No more writing each track to a whole-song temp WAV and reading it back to mix. Peak memory is one 4096-sample
+  block and the only file left on disk is the final one.
+- **A failed window no longer ruins the export**: a window that fails to synthesize is replaced with silence and
+  counted; the result reports "N segments failed". Before, one failure threw away minutes of work.
+- **Cancellable export**: a "Cancel export" menu item that deletes the partial file.
+- **Export trace on disk** (`filesDir/diag/export.log`): one line per window with tick range, frames, note count,
+  source count, elapsed time and heap use. When the native side aborts, the in-process log dies with the process;
+  this file is what survives and tells which window died. "Share diagnostics" appends the last 80 lines.
+- **Safe clamping for f0 and volume**: NaN/Inf or absurd multipliers (old drafts, hand-edited JSON) are clamped to
+  40–2000 Hz / 0–4× instead of being handed to the native synthesizer.
+
+### Changed
+
+- The export window went from "whole track at once" to 512 frames per window, which is not the 2048-frame window
+  used by playback, so cache keys are not shared: export re-synthesizes the song. In exchange the native peak drops
+  from hundreds of MB to a few MB.
+- `SongRenderer.renderProject()` (the old export path) is gone; `mixTo()` / `openSource()` and friends are the new API.
+- New LGPL-2.1 component jump3r: `app/libs/jump3r-1.0.5.jar` is compiled in unmodified, with the full license text
+  shipped in the APK (`assets/legal/licenses/JUMP3R-LGPL-2.1.txt`) and readable from the in-app license page.
+
 ## [0.26.0] - 2026-12-06
 
 This release fills in the editing feel a phone needs, following OpenUtau Mobile's tool-bar approach.

@@ -31,6 +31,7 @@ MIT，见 [LICENSE](./LICENSE)（中文参考译本：[LICENSE.zh-CN.md](./LICEN
 | 音源 `0.vvm` / `s0.vvm` | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各角色条款 | **否** | [`licenses/VOICEVOX-VOICE-MODEL-TERMS.txt`](./licenses/VOICEVOX-VOICE-MODEL-TERMS.txt) + [`licenses/ZUNKO-VOICE-TERMS.txt`](./licenses/ZUNKO-VOICE-TERMS.txt) |
 | Gson | 2.10.1 | Apache-2.0 | 否 | Maven Central 包内 |
 | AndroidX / Material Components | — | Apache-2.0 | 否 | Google Maven 包内 |
+| jump3r（MP3 编码器，`app/libs/jump3r-1.0.5.jar`） | 1.0.5 | **LGPL-2.1**（LAME 3.98.4 的纯 Java 移植） | **否** | [`licenses/JUMP3R-LGPL-2.1.txt`](./licenses/JUMP3R-LGPL-2.1.txt) |
 
 > ONNX Runtime 这一项容易写错：上游 `microsoft/onnxruntime` 是 MIT，但 VOICEVOX 自建的
 > `voicevox_onnxruntime` 发布页附带的是自己的「利用規約」，两个都要遵守，所以本表按「非 MIT」标注。

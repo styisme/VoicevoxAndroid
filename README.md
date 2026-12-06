@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.26.0）
+# VOICEVOX Mobile（Android 移植版 / 0.27.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,53 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二三、0.27.0：「＋」延音（OpenUtau 同款）
+
+一首歌里同一个字要拖两拍半，UST/USTX 的老办法是再画一个音符、歌词写 `+`——它**不重新发音**，只把前一个音拉长。
+OpenUtau 的钢琴帘就把它画成浅色块加一个 `+`。这一版把它做成了从数据到渲染的一条链：
+
+- **合并视图**：`SongScore.effectiveNotes()` 把 `+` 并进前音（`+` 自己不发音），切段、切窗口、导出、
+  送引擎全都读这份。关键点是「合并必须在切窗口之前」：`+` 和前音其实是同一个音，窗口边界若落在两者之间，
+  后一窗会重新起音，听起来就是「同一个字唱了两遍」。
+- **规则按 OpenUtau 来**：忽略 `+` 自己的音高（延音不参与合成，按它自己的音高只会让屏幕和声音对不上）、
+  连续几个 `+` 依次接到同一个音上、用**终点差**而不是时长相加（`+` 被拖开一点不会把前音撑过头）。
+- **兜底**：第一个音就是 `+`（没有前音）时退化成可唱的「ー」；单个音合并后夹在 30 秒——`frameSynthesis`
+  的注意力是 O(n²)，误操作把音拉到几分钟，原生层直接 abort（就是 0.27.0 修的那种闪退）。
+- **编辑**：菜单「延音（＋）」把选中音符变成延音，自动贴到前音末尾、音高跟随前音、清掉它自己的颤音
+  （颤音按音符起点算，套在延音上会从接缝处重新起颤）；选中的已经是延音时，同一个菜单项变成「取消延音」，
+  改写回能唱的「ー」。手打 `+` 也行，导入 UST/USTX 会保留原来的 `+` 并自动贴合。
+- **画法**：延音音符一律画在**它延续的那个音**的行上、灰底 + 虚线边框 + `＋`：挪到别的音高时视觉上会立刻
+  跳回去，不会被误解成「延音也能变调」。
+
+## 七之二二、0.27.0：导出重写（修掉中途闪退、加 MP3）
+
+上一版还在报「导出到一半就闪退」，这一版把整条导出链路拆了重建，先说根因。
+
+- **真凶在切段，不在混音。** `SongScore.chunks()` 算「这一段能装多少帧」时**只把音符时长相加**，
+  音符之间的休止完全不计数。真实歌曲有前奏、间奏、句间空拍，于是总有个位置被切出「音符没几个、
+  谱面却长达几分钟」的段；`toEngineScore()` 把空拍补成休止后这个段要合成上万帧，`frameSynthesis` 的
+  注意力是 O(n²)，原生层申请不到内存直接 `abort`。进程当场没了，Java 收不到异常，崩溃日志也写不出来，
+  所以以前只能看到「导出一半就没了」。播放从不闪退，因为播放走 `SongProject.windows()`——按**真实时间**
+  切窗，2048 帧封顶。
+- **改法**：预算按段的**真实跨度**算（`framesOf(end - start)`），长休止被切成若干**纯静音段**；
+  `render()` 遇到没有音符的段直接写 16bit 静音，根本不用调引擎。静音段长度按**绝对 tick** 对齐
+  （`round(chunk.endTick * secondsOf(1) / SECONDS_PER_FRAME)`），避免逐段四舍五入累积丢帧——
+  实测 11 个段会丢 13 帧，差不多 0.14 秒。
+- **新增 `SongExporter`**：512 帧（≈5.5 秒）一个窗口，每窗「渲染可听轨 → `mixTo` → 交给 sink」。
+  WAV 的 sink 先写占位头、`close()` 回填 RIFF/data 长度；MP3 的 sink 直接喂 `Mp3Writer`。
+  中间文件每窗就删，峰值内存是一块 4096 采样，以前「整轨写临时 WAV 再读回来混」的做法彻底没了。
+- **MP3 用 jump3r**：Android 只有 MP3 解码（MediaCodec 不给编码器），所以内置 LAME 3.98.4 的纯 Java
+  移植。注意 jump3r 自带的 `lowlevel.LameEncoder` 依赖 `javax.sound.sampled`，Android 上没有，
+  必须直接走底层 `mp3.Lame`，并把 `lame/bs/id3/p/qu/qupvt/rv/tak/vbr/mpg/intf` 全部 `setModules`
+  接上——少接一个，`lame_init_params` 就是空指针。产物是 24 kHz / 立体声 / 128 kbps CBR，不写 Xing 头。
+- **失败隔离**：单轨单窗合成失败只记一次失败并用静音顶上，导出结束提示「有 N 段没合成成功」；
+  以前一处失败就整次白做。菜单里还有「取消导出」，取消会删掉半成品。
+- **`diag/export.log`**：每窗一行（tick 区间 / 帧数 / 音符数 / 源数 / 耗时 / 堆占用），
+  `CrashLog.report()` 会把这最后 80 行一起带进「分享诊断日志」。原生 abort 时进程内日志陪葬，
+  只剩这个文件能说明死在第几窗。
+- **两处安全夹取**：调音曲线的 f0 必须落在 40–2000 Hz、力度 `gain` 夹在 0–4 倍，非有限值直接当清音/跳过，
+  避免把 NaN 交给原生合成器——那同样是一条 abort 路径。
 
 ## 七之二一、0.26.0：把「编辑手感」补齐（撤销 / 多选 / 吸附 / 力度 / 颤音 / 循环）
 

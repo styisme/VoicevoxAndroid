@@ -26,6 +26,7 @@ required=(
   "assets/legal/LICENSE-MIT.txt"                    # 自研代码的 MIT（App 内许可页要显示）
   "assets/legal/LICENSE-SCOPE.md"                   # 哪些受 MIT、哪些不受
   "assets/legal/THIRD-PARTY-NOTICES.md"             # 第三方组件清单
+  "assets/legal/licenses/JUMP3R-LGPL-2.1.txt"       # MP3 编码器 jump3r 的 LGPL-2.1 全文（LGPL 要求随二进制提供）
 )
 
 missing=0

@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.26.0)
+# VOICEVOX Mobile (Android port / 0.27.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.26.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.27.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,43 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-3. 0.27.0: `+` hold notes, the OpenUtau way
+
+UST/USTX has always written a held syllable as a second note with the lyric `+`: it does not sing again, it only
+lengthens the previous note, and OpenUtau draws it as a pale block with a `+`.
+
+- `SongScore.effectiveNotes()` merges holds into the previous note, and chunking, window slicing, export and the
+  engine score all read that merged view. Merging must happen **before** windows are cut: a hold and its note are
+  one sound, so a window boundary between them would re-articulate the syllable.
+- A hold's own pitch is ignored (it is not synthesized), several `+` chain onto one note, and lengths are merged by
+  comparing end points rather than adding durations.
+- A `+` with nothing before it degrades to a singable `ー`; one merged note is capped at 30 seconds because
+  `frameSynthesis` is O(n²) and a stray drag to minutes makes the native layer abort.
+- Menu "Hold (＋)" turns the selection into holds (snapped to the previous note's end, pitch following it, own
+  vibrato cleared); with holds selected the same item becomes "Cancel hold" and rewrites them to `ー`.
+- Holds are drawn on the row of the note they extend, as a grey dashed block with `＋`, so they never look detuned.
+
+## 7s-2. 0.27.0: export rewritten (halfway crash fixed, MP3 added)
+
+The "export dies halfway" bug was never an out-of-memory accident; it was the chunker.
+
+- `SongScore.chunks()` budgeted a chunk's frames by **summing note durations only**, ignoring rests. Any song with an
+  intro, interlude or breath gaps eventually got a chunk with few notes but minutes of score; after the rests are
+  filled in it wants tens of thousands of frames, `frameSynthesis` is O(n²), the native layer cannot allocate and
+  aborts. Java never sees it and no crash log can be written. Playback is fine because `SongProject.windows()`
+  slices by real time and never exceeds 2048 frames.
+- The budget is now the **real span** of a chunk; long rests become pure-silence chunks that `render()` fills with
+  16-bit zeros without calling the engine, and their length is aligned by absolute tick so per-chunk rounding cannot
+  shorten the song (11 chunks used to lose 13 frames).
+- New `SongExporter`: 512-frame (≈5.5 s) windows, render → `mixTo` → sink, 4096-sample peak memory, no more
+  whole-song temp WAV per track. A failed window is replaced with silence and counted instead of killing the export,
+  and the export can be cancelled.
+- MP3 via `Mp3Writer` on jump3r (pure-Java LAME 3.98.4), 24 kHz / stereo / 128 kbps CBR. jump3r's own
+  `lowlevel.LameEncoder` needs `javax.sound.sampled`, which Android lacks, so the low-level `mp3.Lame` API is used
+  with every module wired through `setModules`.
+- `diag/export.log` records one line per window and is appended to the shared crash report, because an in-process log
+  dies with the process on a native abort.
 
 ## 7s. 0.26.0: editing ergonomics (undo / multi-select / snap / dynamics / vibrato / loop)
 
