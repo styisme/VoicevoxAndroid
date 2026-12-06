@@ -72,6 +72,46 @@ class UstxParseTest {
         assertEquals(1440, score.endTick)
     }
 
+    /**
+     * 真·OpenUtau 工程：snake_case 键名、列表项顶格、音符里还带 `- {index: 0, abbr: mod}` 这种嵌套列表。
+     *
+     * 0.22.0 在这份文件上直接抛 `no note found in .ustx`（用户投稿视频下的那条评论），
+     * 原因是解析器只认 C# 属性名（`voiceParts` / `TrackName`），而 OpenUtau 写盘用的是
+     * `voice_parts` / `track_name`，且 part 行顶格会被顶层标量分支吞掉。
+     */
+    @Test
+    fun openUtauDialect() {
+        val result = parse("openutau-0.7.ustx")
+        assertEquals(164.0, result.project.tempo, 0.001)
+        assertEquals(480, result.project.tpq)
+        assertEquals(2, result.project.tracks.size)
+        assertEquals(listOf("主旋律", "和声"), result.project.tracks.map { it.name })
+        assertEquals(listOf(7, 2), result.project.tracks.map { it.score.notes.size })
+        // 音符里的 phoneme_expressions 列表项既不是音符也不是声部，不能被算进来
+        assertEquals(0, result.skipped)
+        assertEquals(-6.0, result.project.tracks[1].gainDb, 0.001)
+        assertEquals(-30.0, result.project.tracks[1].pan, 0.001)
+        assertTrue("pitch.data 没解析成调音点", result.project.tracks[0].score.pitchEdit.isNotEmpty())
+        // 两个 part 都从 0 起，排序后位置序列如下（part 内的 position 是相对值）
+        assertEquals(
+            listOf(0, 0, 240, 240, 480, 480, 720),
+            result.project.tracks[0].score.notes.map { it.position },
+        )
+    }
+
+    /** 导出必须写 OpenUtau 认得的键名：写 `voiceParts` / `TrackName` 电脑上打开是空工程。 */
+    @Test
+    fun buildUsesOpenUtauKeys() {
+        val text = UstxFile.build(parse("openutau-0.7.ustx").project)
+        assertTrue("导出仍是 C# 属性名 voiceParts", text.contains("voice_parts:"))
+        assertTrue("缺 track_name", text.contains("track_name:"))
+        assertTrue("缺 track_no", text.contains("track_no:"))
+        assertTrue("不该再出现 TrackName", !text.contains("TrackName"))
+        val again = UstxFile.parse(text).project
+        assertEquals(listOf("主旋律", "和声"), again.tracks.map { it.name })
+        assertEquals(listOf(7, 2), again.tracks.map { it.score.notes.size })
+    }
+
     @Test
     fun roundTrip() {
         val first = parse("multi-track.ustx").project

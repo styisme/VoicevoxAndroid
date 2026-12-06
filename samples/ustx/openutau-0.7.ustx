@@ -1,0 +1,139 @@
+ustx_version: "0.7"
+name: "OpenUtau07"
+comment: ""
+output_dir: Vocal
+cache_dir: UCache
+resolution: 480
+key: 0
+time_signatures:
+- bar_position: 0
+  beat_per_bar: 4
+  beat_unit: 4
+tempos:
+- position: 0
+  bpm: 164
+tracks:
+- singer: 足立レイver3.5.0
+  phonemizer: OpenUtau.Plugin.Builtin.JapanesePresampPhonemizer
+  renderer_settings:
+    renderer: WORLDLINE-R
+  track_name: 主旋律
+  track_color: Blue
+  mute: false
+  solo: false
+  volume: 0
+  pan: 0
+  track_expressions: []
+  voice_color_names:
+  - ""
+- singer: 足立レイver3.5.0
+  phonemizer: OpenUtau.Plugin.Builtin.JapanesePresampPhonemizer
+  renderer_settings:
+    renderer: WORLDLINE-R
+  track_name: 和声
+  track_color: Blue
+  mute: false
+  solo: false
+  volume: -6.0
+  pan: -30.0
+  track_expressions: []
+  voice_color_names:
+  - ""
+voice_parts:
+- duration: 1200
+  name: Lead
+  comment: ""
+  track_no: 0
+  position: 0
+  notes:
+  - position: 0
+    duration: 240
+    tone: 70
+    lyric: た
+    pitch:
+      data:
+      - {x: -138.3, y: 14.3, shape: io}
+      - {x: 0, y: -30, shape: io}
+      - {x: 91.5, y: 0, shape: io}
+      snap_first: false
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 240
+    duration: 240
+    tone: 72
+    lyric: い
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 480
+    duration: 240
+    tone: 74
+    lyric: う
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 720
+    duration: 240
+    tone: 76
+    lyric: え
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+- duration: 1200
+  name: Lead-B
+  comment: ""
+  track_no: 0
+  position: 0
+  notes:
+  - position: 0
+    duration: 240
+    tone: 62
+    lyric: か
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 240
+    duration: 240
+    tone: 64
+    lyric: き
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 480
+    duration: 240
+    tone: 65
+    lyric: く
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+- duration: 1200
+  name: Bass
+  comment: ""
+  track_no: 1
+  position: 0
+  notes:
+  - position: 0
+    duration: 240
+    tone: 48
+    lyric: さ
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+  - position: 240
+    duration: 240
+    tone: 50
+    lyric: し
+    vibrato: {length: 0, period: 175, depth: 25, in: 10, out: 10, shift: 0, drift: 0, vol_link: 0}
+    phoneme_expressions:
+    - {index: 0, abbr: mod, value: 0}
+    phoneme_overrides: []
+wave_parts: []

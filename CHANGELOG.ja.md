@@ -3,7 +3,41 @@
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md) · **日本語**
 
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
-`versionCode` は単純に +1（現在 0.22.0 = 27）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+`versionCode` は単純に +1（現在 0.22.1 = 28）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+
+## [0.22.1] - 2026-12-06
+
+### 修正
+
+- **本物の OpenUtau プロジェクトを読み込むと必ず `no note found in .ustx`**: `UstxFile.parse` は C# のプロパティ名
+  （`voiceParts` / `TrackName` / `trackNo` / `snapFirst`）しか見ておらず、OpenUtau が書き出す snake_case
+  （`voice_parts` / `track_name` / `track_no` / `snap_first`）と一致しませんでした。セクション名が噛み合わず、
+  パートが 1 つも作られない状態です。キー名は `_` と空白を除去して小文字化してから比較するようにし（`normKey`）、
+  どちらの表記でも読めるようにしました。
+- **`tracks` / `voice_parts` のリスト項目が行頭にあるとトップレベルのスカラーとして捨てられていた**：
+  `xxx: value` の分岐に「`-` で始まらない」条件を追加。これがないとセクション名を直しても
+  パートもトラックも作られず、トラック名が全部「無名トラック」になります。
+- **音符内のネストしたリストを音符／パート／トラックと誤認**：`phoneme_expressions` の
+  `- {index: 0, abbr: mod, value: 0}` や `voice_color_names: - ""` はインデントで判別して読み飛ばします。
+  音符の判定も「インデントが最初の音符以上」から「一致」に変更し、パートとトラックはそれぞれ
+  リスト項目のインデントを保持します。
+- **調音点の判定を `data:` のインデント基準に変更**し、`pitch.data` 以外の `- {x: …}` を拾わないようにしました。
+
+### 修正（書き出し）
+
+- **書き出した .ustx を PC で開くと空のプロジェクト**：`UstxFile.build()` を OpenUtau 本来のキー名
+  （`ustx_version` / `track_name` / `voice_parts` / `track_no` / `snap_first`、調音点には `shape: io`）に変更。
+  従来は `ustxVersion` / `TrackName` / `voiceParts` を書いており、OpenUtau 側では完全に無視されていました。
+
+### テスト
+
+- 新しいサンプル `samples/ustx/openutau-0.7.ustx`（`tools/make-test-fixtures.py` で生成）を追加。
+  USTX 0.7 の実際の書き出し形式（snake_case、行頭のリスト項目、音符内のネストしたリスト、
+  `voice_color_names` の `- ""`）を再現し、上記 3 つの不具合をまとめてカバーします。
+- `UstxParseTest` に `openUtauDialect`（2 トラック、7 + 2 音符、調音点あり、-6 dB / -30 パン、
+  `skipped == 0`）と `buildUsesOpenUtauKeys`（書き出しが OpenUtau のキー名で、読み戻せること）を追加。
+- 実プロジェクト（3 トラック、881 音符、164 BPM）で確認：472 / 359 / 50 で PyYAML の直接読みと一致、
+  書き出し → 再読み込みでも音符数は不変。
 
 ## [0.22.0] - 2026-12-06
 

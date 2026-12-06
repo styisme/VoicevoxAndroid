@@ -26,6 +26,23 @@ object UstxFile {
     // 读
     // ------------------------------------------------------------------
 
+    /**
+     * USTX 的键名有两套写法，必须都认。
+     *
+     * - OpenUtau **实际写盘**的是 snake_case：`voice_parts` / `track_name` / `track_no` / `snap_first`；
+     * - 而 C# 侧属性名是 CamelCase/PascalCase：`voiceParts` / `TrackName` / `trackNo` / `snapFirst`。
+     *
+     * 0.22.0 及以前的本文件只认后者（当时连测试样本和导出都用后者写），于是**真正的 OpenUtau 工程
+     * 一个 part 都匹配不上**，直接抛 `no note found in .ustx`——0.22.1 修的就是这个。
+     * 这里统一去掉 `_`/空格再转小写，两套写法落到同一条分支。
+     */
+    private fun normKey(text: String): String =
+        text.trim().removePrefix("-").trim().lowercase().replace("_", "").replace(" ", "")
+
+    /** `notes:` / `pitch:` / `data:` 这类「键 + 冒号」的行，兼容两套写法。 */
+    private fun isKeyLine(body: String, name: String): Boolean =
+        body.endsWith(":") && normKey(body.removeSuffix(":")) == name
+
     fun parse(raw: String): Result {
         val lines = raw.split('\n')
         var tempo = 120.0
@@ -43,8 +60,13 @@ object UstxFile {
         var inNotes = false
         var inPitch = false
         var inPitchData = false
+        /** `data:` 那一行的缩进；pitch 点必须比它更深，才不会把音符里别的嵌套列表当成调音点。 */
+        var dataIndent = -1
         /** 音符行 `- position:` 的缩进；用来区分「新音符」和「新 part」。 */
         var noteIndent = -1
+        /** part 行 / track 行的缩进；列表项内部还有嵌套列表（`voice_color_names: - ""`），不能误判成新对象。 */
+        var partIndent = -1
+        var trackIndent = -1
         var part: Part? = null
         var note: SongNote? = null
         var trackIndex = -1
@@ -68,14 +90,23 @@ object UstxFile {
 
             if (indent == 0 && body.endsWith(":")) {
                 flushNote()
-                section = body.removeSuffix(":").trim()
+                section = normKey(body.removeSuffix(":"))
                 inNotes = false
+                inPitch = false
+                inPitchData = false
                 continue
             }
-            if (indent == 0 && body.contains(":")) {
-                val key = body.substringBefore(":")
+            // 顶层标量。必须先排除以 `-` 开头的行：OpenUtau 写出的 `tracks` / `voice_parts`
+            // 列表项是**顶格**的（indent 0），早先这里把它们当标量 `- duration: xxx` 吞掉，
+            // 于是 part 和 track 一个都建不出来——这是 0.22.0 导入真工程失败的第二个坑。
+            if (indent == 0 && !body.startsWith("-") && body.contains(":")) {
+                val scalar = normKey(body.substringBefore(":"))
                 val value = body.substringAfter(":").trim()
-                if (key == "resolution" || key == "tpqn") value.toIntOrNull()?.let { tpq = it }
+                when (scalar) {
+                    "resolution", "tpqn" -> value.toIntOrNull()?.let { tpq = it }
+                    // `wave_parts: []` 顶格但值不为空，也切段落，免得后面的音频轨被当成声部解析
+                    "waveparts" -> section = "waveparts"
+                }
                 continue
             }
 
@@ -86,44 +117,53 @@ object UstxFile {
                     }
                 }
                 "tracks" -> {
-                    if (body.startsWith("-")) {
+                    if (body.startsWith("-") && (trackIndent < 0 || indent == trackIndent)) {
+                        if (trackIndent < 0) trackIndent = indent
                         trackIndex++
                         trackNames.add("")
                         trackMutes.add(false)
                         trackSolos.add(false)
                         trackVolumes.add(0.0)
                         trackPans.add(0.0)
+                        // 列表项也可能自带字段：`- singer: xxx`；`- track_name:` 这种行首字段同样要接
                         val rest = body.removePrefix("-").trim()
-                        if (rest.contains("TrackName")) {
-                            trackNames[trackIndex] = rest.substringAfter("TrackName").removePrefix(":").trim().trim('"')
+                        if (rest.contains(":")) {
+                            val inlineKey = normKey(rest.substringBefore(":"))
+                            val inlineValue = rest.substringAfter(":", "").trim().trim('"')
+                            if (inlineKey == "trackname") trackNames[trackIndex] = inlineValue
                         }
                     } else if (trackIndex >= 0) {
-                        val key = body.substringBefore(":").trim()
+                        val name = normKey(body.substringBefore(":"))
                         val value = body.substringAfter(":", "").trim().trim('"')
-                        when (key) {
-                            "TrackName" -> trackNames[trackIndex] = value
-                            "Mute" -> trackMutes[trackIndex] = value.equals("true", true)
-                            "Solo" -> trackSolos[trackIndex] = value.equals("true", true)
-                            "Volume" -> value.toDoubleOrNull()?.let { trackVolumes[trackIndex] = it }
-                            "Pan" -> value.toDoubleOrNull()?.let { trackPans[trackIndex] = it }
+                        // snake_case（track_name / mute / solo / volume / pan）与 PascalCase 共用一套判断
+                        when (name) {
+                            "trackname" -> trackNames[trackIndex] = value
+                            "mute" -> trackMutes[trackIndex] = value.equals("true", true)
+                            "solo" -> trackSolos[trackIndex] = value.equals("true", true)
+                            "volume" -> value.toDoubleOrNull()?.let { trackVolumes[trackIndex] = it }
+                            "pan" -> value.toDoubleOrNull()?.let { trackPans[trackIndex] = it }
                         }
                     }
                 }
-                "voiceParts" -> {
+                "voiceparts" -> {
                     // 结构：voiceParts[] → { position / duration / trackNo / name / notes: [ - position ... ] }
-                    // 音符行与 part 行都以 `-` 开头，只能靠缩进区分（part 2 格、音符 6 格起）。
-                    // 调音点在音符号（6 格）下面两层（12 格）。早先只看「以 - 开头」，
-                    // 结果第一个音符的 pitch.data 之后，**后面所有音符的 `- position` 都被当成调音点吞掉**，
-                    // 整首只剩一个音符。所以这里必须连缩进一起判。
-                    val isPitchPoint = inPitchData && body.startsWith("-") && indent > noteIndent.coerceAtLeast(0)
+                    // 音符行与 part 行都以 `-` 开头，只能靠缩进区分：
+                    //   OpenUtau 原版 part 顶格（0 格）、音符 2 格、pitch.data 点 6 格；
+                    //   本工程旧导出 part 2 格、音符 6 格、调音点 12 格。
+                    // 早先只看「以 - 开头」，结果第一个音符的 pitch.data 之后，**后面所有音符的
+                    // `- position` 都被当成调音点吞掉**，整首只剩一个音符（0.20.2 修过一轮）。
+                    // 0.22.1 起音符判定改成「缩进与首个音符相同」，pitch 块里的
+                    // `- {index: 0, abbr: mod}` / phoneme_overrides 里的 `-` 行才不会冒充新音符。
+                    val isPitchPoint = inPitchData && body.startsWith("-") &&
+                        indent >= dataIndent.coerceAtLeast(0) && indent > noteIndent.coerceAtLeast(0)
                     when {
-                        body == "notes:" -> {
+                        isKeyLine(body, "notes") -> {
                             inNotes = true
                             inPitch = false
                             inPitchData = false
                         }
                         isPitchPoint -> {
-                            // - {x: 12.0, y: -3.0}：x 是相对音符起点的毫秒，y 是 0.1 半音
+                            // - {x: 12.0, y: -3.0, shape: io}：x 是相对音符起点的毫秒，y 是 0.1 半音
                             val owner = note
                             val bucket = part?.pitch
                             if (owner != null && bucket != null) {
@@ -136,46 +176,58 @@ object UstxFile {
                             }
                             continue
                         }
-                        body == "pitch:" -> {
+                        isKeyLine(body, "pitch") -> {
                             inPitch = true
                             continue
                         }
-                        inPitch && body == "data:" -> {
+                        (inPitch || inPitchData) && isKeyLine(body, "data") -> {
                             inPitchData = true
+                            dataIndent = indent
                             continue
                         }
                         body.startsWith("-") -> {
-                            val isNote = inNotes && (noteIndent < 0 || indent >= noteIndent)
+                            val isNote = inNotes && (noteIndent < 0 || indent == noteIndent)
                             if (isNote) {
                                 if (noteIndent < 0) noteIndent = indent
                                 flushNote()
                                 // 新音符开始，上一个音符的 pitch 块到此为止
                                 inPitch = false
                                 inPitchData = false
+                                dataIndent = -1
                                 val value = SongNote(part?.position ?: 0, 0, 60, "")
                                 note = value
                                 applyField(value, body.removePrefix("-").trim())
-                            } else {
+                            } else if (partIndent < 0 || indent == partIndent) {
+                                if (partIndent < 0) partIndent = indent
                                 flushNote()
-                                part = Part(trackNo = 0)
-                                parts.add(part!!)
+                                val created = Part(trackNo = 0)
+                                part = created
+                                parts.add(created)
                                 inNotes = false
                                 inPitch = false
                                 inPitchData = false
+                                dataIndent = -1
                                 noteIndent = -1
+                                // 顶格的 part 行：`- duration: 181440` / `- position: 0`
                                 val rest = body.removePrefix("-").trim()
-                                if (rest.startsWith("position")) {
-                                    part!!.position = rest.substringAfter(":").trim().toIntOrNull() ?: 0
+                                when (normKey(rest.substringBefore(":"))) {
+                                    "position" -> created.position = rest.substringAfter(":").trim().toIntOrNull() ?: 0
+                                    "trackno" -> created.trackNo = rest.substringAfter(":").trim().toIntOrNull() ?: 0
+                                    "name" -> created.name = rest.substringAfter(":").trim().trim('"')
                                 }
                             }
+                            // 剩下的是「以 `-` 开头的嵌套列表项」——音符里的
+                            // `phoneme_expressions: [- {index: 0, abbr: mod, value: 0}]` 就是这种。
+                            // 它既不是音符也不是声部，缩进比音符深，落到这里直接忽略；
+                            // 早先会被当成新 part，把后面的音符全部改挂到错误的轨道上。
                         }
                         inNotes -> note?.let { applyField(it, body) }
                         else -> {
-                            val key = body.substringBefore(":").trim()
+                            val name = normKey(body.substringBefore(":"))
                             val value = body.substringAfter(":", "").trim().trim('"')
-                            when (key) {
+                            when (name) {
                                 "position" -> part?.let { it.position = value.toIntOrNull() ?: 0 }
-                                "trackNo" -> part?.let { it.trackNo = value.toIntOrNull() ?: 0 }
+                                "trackno" -> part?.let { it.trackNo = value.toIntOrNull() ?: 0 }
                                 "name" -> part?.let { it.name = value }
                             }
                         }
@@ -253,15 +305,18 @@ object UstxFile {
 
     fun build(project: SongProject): String {
         val builder = StringBuilder()
-        builder.append("ustxVersion: 0.6\n")
+        // 写出的是 **OpenUtau 原版写盘用的 snake_case 键名**（0.22.1 起）。
+        // 早先这里写的是 C# 属性名（ustxVersion / TrackName / voiceParts），OpenUtau 认不出来：
+        // 轨名全空、voiceParts 整段被忽略，等于导出一个在电脑上打不开的空工程。
+        builder.append("ustx_version: \"0.7\"\n")
         builder.append("name: ").append(quoted(project.title)).append('\n')
         builder.append("comment: \"\"\n")
-        builder.append("outputDir: \"Vocal\"\n")
-        builder.append("cacheDir: \"UCache\"\n")
+        builder.append("output_dir: \"Vocal\"\n")
+        builder.append("cache_dir: \"UCache\"\n")
         builder.append("resolution: ").append(project.tpq).append('\n')
         builder.append("key: 0\n")
-        builder.append("timeSignatures:\n")
-        builder.append("  - barPosition: 0\n    beatPerBar: 4\n    beatUnit: 4\n")
+        builder.append("time_signatures:\n")
+        builder.append("  - bar_position: 0\n    beat_per_bar: 4\n    beat_unit: 4\n")
         builder.append("tempos:\n")
         builder.append("  - position: 0\n    bpm: ").append(fmt(project.tempo)).append('\n')
 
@@ -269,15 +324,15 @@ object UstxFile {
         project.tracks.forEach { track ->
             builder.append("  - singer: \"\"\n")
             builder.append("    phonemizer: \"\"\n")
-            builder.append("    TrackName: ").append(quoted(track.name)).append('\n')
-            builder.append("    TrackColor: \"Blue\"\n")
-            builder.append("    Mute: ").append(track.mute).append('\n')
-            builder.append("    Solo: ").append(track.solo).append('\n')
-            builder.append("    Volume: ").append(fmt(track.gainDb)).append('\n')
-            builder.append("    Pan: ").append(fmt(track.pan)).append('\n')
+            builder.append("    track_name: ").append(quoted(track.name)).append('\n')
+            builder.append("    track_color: \"Blue\"\n")
+            builder.append("    mute: ").append(track.mute).append('\n')
+            builder.append("    solo: ").append(track.solo).append('\n')
+            builder.append("    volume: ").append(fmt(track.gainDb)).append('\n')
+            builder.append("    pan: ").append(fmt(track.pan)).append('\n')
         }
 
-        builder.append("voiceParts:\n")
+        builder.append("voice_parts:\n")
         var trackNo = 0
         project.tracks.forEach { track ->
             val number = trackNo++
@@ -286,7 +341,7 @@ object UstxFile {
             if (notes.isEmpty()) return@forEach
             builder.append("  - position: 0\n")
             builder.append("    duration: ").append(maxOf(track.score.endTick, project.tpq)).append('\n')
-            builder.append("    trackNo: ").append(number).append('\n')
+            builder.append("    track_no: ").append(number).append('\n')
             builder.append("    name: ").append(quoted(track.name)).append('\n')
             builder.append("    comment: \"\"\n")
             builder.append("    notes:\n")
@@ -300,9 +355,9 @@ object UstxFile {
                     builder.append("          data:\n")
                     pitchPointsOf(track.score, note).forEach { (x, y) ->
                         builder.append("            - {x: ").append(fmt(x)).append(", y: ")
-                            .append(fmt(y)).append("}\n")
+                            .append(fmt(y)).append(", shape: io}\n")
                     }
-                    builder.append("          snapFirst: true\n")
+                    builder.append("          snap_first: false\n")
                 }
             }
         }

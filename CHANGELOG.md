@@ -3,7 +3,38 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.22.0 = 27），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.22.1 = 28），不套 `主*10000+次*100+修订` 那套。
+
+## [0.22.1] - 2026-12-06
+
+### 修复
+
+- **导入真正的 OpenUtau 工程必报 `no note found in .ustx`**：`UstxFile.parse` 原来只认 C# 属性名
+  （`voiceParts` / `TrackName` / `trackNo` / `snapFirst`），而 OpenUtau 写盘用的是 snake_case
+  （`voice_parts` / `track_name` / `track_no` / `snap_first`），段名对不上，一个声部都建不出来。
+  现在键名先去 `_` / 空格再小写比较，两套写法都能读（`normKey`）。
+- **`tracks` / `voice_parts` 的列表项顶格时被当成顶层标量吞掉**：顶层 `xxx: value` 分支加了
+  「不以 `-` 开头」的判断。这条不修，即使段名认对了，part 与 track 也一个都建不出来，
+  轨名还会全变成「無名トラック」。
+- **音符里的嵌套列表被误判成音符/声部/轨道**：`phoneme_expressions` 的
+  `- {index: 0, abbr: mod, value: 0}`、轨道里的 `voice_color_names: - ""` 现在按缩进归位后直接跳过；
+  音符判定也从「缩进 ≥ 首个音符」收紧成「缩进相等」，part 与 track 各自记一个列表项缩进。
+- **调音点判定改用 `data:` 的缩进**：`pitch.data` 只认比 `data:` 更深或同层的 `- {x: …}`，
+  不再吞掉音符内部其它嵌套列表。
+
+### 修复（导出）
+
+- **导出的 .ustx 在电脑上打开是空工程**：`UstxFile.build()` 改成写 OpenUtau 原版键名
+  （`ustx_version` / `track_name` / `voice_parts` / `track_no` / `snap_first`），调音点补上 `shape: io`。
+  以前写的是 `ustxVersion` / `TrackName` / `voiceParts`，OpenUtau 全部忽略：轨名空白、声部整段丢失。
+
+### 测试
+
+- 新增样本 `samples/ustx/openutau-0.7.ustx`，由 `tools/make-test-fixtures.py` 生成：照抄 USTX 0.7 的写盘格式
+  （snake_case + 列表项顶格 + 音符内嵌套列表 + 轨道内 `- ""` 列表），把上面三个坑一次覆盖。
+- `UstxParseTest` 新增 `openUtauDialect`（2 轨、7 + 2 音符、调音点非空、-6 dB / -30 声像、`skipped == 0`）
+  与 `buildUsesOpenUtauKeys`（导出必须是 OpenUtau 键名，且能再读回来）。
+- 用一份真实工程实测（3 轨、881 音符、164 BPM）：472 / 359 / 50 与 PyYAML 直读一致；导出再导入音符数不变。
 
 ## [0.22.0] - 2026-12-06
 
