@@ -1,4 +1,4 @@
-# VOICEVOX for Android（移植版 / 0.19.0）
+# VOICEVOX Mobile（Android 移植版 / 0.25.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 

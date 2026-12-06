@@ -3,7 +3,17 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.25.0 = 31); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.25.1 = 32); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.25.1] - 2026-12-06
+
+### Fixed
+
+- **Launcher name is now consistently "VOICEVOX Mobile"**: `app_name` used to be `VOICEVOX mobile`
+  (lower-case m), which did not match the store and repository spelling. All three locales now use
+  `VOICEVOX Mobile`.
+- README titles in all three languages changed from `VOICEVOX for Android` to `VOICEVOX Mobile`,
+  with the version number brought up to date.
 
 ## [0.25.0] - 2026-12-06
 

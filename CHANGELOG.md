@@ -3,7 +3,15 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.25.0 = 31），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.25.1 = 32），不套 `主*10000+次*100+修订` 那套。
+
+## [0.25.1] - 2026-12-06
+
+### 修复
+
+- **桌面上显示的应用名统一为「VOICEVOX Mobile」**：`app_name` 原来是 `VOICEVOX mobile`（小写 m），
+  和商店/仓库里的写法不一致；现在三种语言都是 `VOICEVOX Mobile`。
+- README 三语标题从 `VOICEVOX for Android` 改为 `VOICEVOX Mobile`，并补上当前版本号。
 
 ## [0.25.0] - 2026-12-06
 

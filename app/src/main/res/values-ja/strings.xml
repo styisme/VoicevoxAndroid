@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VOICEVOX mobile</string>
+    <string name="app_name">VOICEVOX Mobile</string>
     <string name="tts_engine_label">VOICEVOX（オフライン）</string>
 
     <string name="hint_text">読み上げるテキストを入力</string>

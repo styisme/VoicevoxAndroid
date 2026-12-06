@@ -1,4 +1,4 @@
-# VOICEVOX for Android (port / 0.19.0)
+# VOICEVOX Mobile (Android port / 0.25.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

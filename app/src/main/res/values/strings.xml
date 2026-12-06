@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 默认语言 = 英文；values-ja / values-zh-rCN 覆盖 -->
 <resources>
-    <string name="app_name">VOICEVOX mobile</string>
+    <string name="app_name">VOICEVOX Mobile</string>
     <string name="tts_engine_label">VOICEVOX (Offline)</string>
 
     <string name="hint_text">Text to synthesize</string>
