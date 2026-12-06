@@ -3,7 +3,20 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.24.0 = 30); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.25.0 = 31); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.25.0] - 2026-12-06
+
+### Added
+
+- **Multiple syllables in one note (auto-split)**: the note editor now accepts lyrics like `か え る`.
+  Saving splits the note into one note per syllable, dividing the original duration evenly and giving
+  the remainder to the last one, so the total length is unchanged and later notes do not shift. A kana
+  run typed without spaces (`かえる`) is split per mora as well, with small kana and the long-vowel
+  mark (`きょ`, `っ`, `ー`) attached to the preceding syllable so nothing is cut in half.
+- **Menu "Auto-split syllables"**: splits the selected note only, or sweeps the whole track when
+  nothing is selected. Notes too short for one tick per syllable are skipped (zero-length notes are
+  rejected by the engine); saving from the editor reports that instead.
 
 ## [0.24.0] - 2026-12-06
 

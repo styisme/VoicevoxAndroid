@@ -511,6 +511,43 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         scheduleAutosave()
     }
 
+    /**
+     * 自动拆音：选了音符就只拆它，没选就整轨扫一遍。
+     * 倒序遍历，替换后后面的索引不会错位。
+     */
+    private fun autoSplit() {
+        val active = project.active ?: return
+        if (active.isAudio) {
+            Toast.makeText(this, R.string.song_lyric_bad, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val notes = active.score.notes
+        val selected = roll.selectedIndex.takeIf { it in notes.indices }
+        val targets = if (selected != null) listOf(selected) else notes.indices.toList()
+        var added = 0
+        targets.sortedDescending().forEach { index ->
+            val pieces = LyricSplit.explode(notes[index])
+            if (pieces.size > 1) {
+                notes.removeAt(index)
+                notes.addAll(index, pieces)
+                added += pieces.size - 1
+            }
+        }
+        roll.selectedIndex = -1
+        roll.invalidate()
+        updateStatus()
+        scheduleAutosave()
+        Toast.makeText(
+            this,
+            if (added == 0) {
+                getString(R.string.song_split_none)
+            } else {
+                getString(R.string.song_split_added, added)
+            },
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+
     private fun editNote(index: Int, note: SongNote) {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -533,15 +570,41 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             .setView(container)
             .setPositiveButton(R.string.song_save) { _, _ ->
                 val text = lyric.text.toString().trim()
-                if (!Kana.isSingable(text)) {
+                // 一个音符可以写多音节（空格分隔，或整串假名按拍拆），逐音节校验
+                val parts = LyricSplit.tokens(text)
+                if (parts.any { !Kana.isSingable(it) }) {
                     Toast.makeText(this, R.string.song_lyric_bad, Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val newTone = tone.text.toString().toIntOrNull()?.coerceIn(24, 108) ?: note.tone
-                score.notes[index] = note.copy(lyric = text, tone = newTone)
-                if (text.isNotEmpty()) lastLyric = text
+                val pieces = LyricSplit.explode(note.copy(lyric = text, tone = newTone))
+                if (parts.size > 1 && pieces.size <= 1) {
+                    // 音符太短，n 个音节每个不足 1 tick：拆出来是 0 长度音符，引擎会拒唱
+                    Toast.makeText(
+                        this,
+                        getString(R.string.song_split_too_short, parts.size),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@setPositiveButton
+                }
+                if (pieces.size <= 1) {
+                    score.notes[index] = pieces[0]
+                    roll.selectedIndex = index
+                } else {
+                    // 往后长出来的音占掉后面的位置，所以整段替换而不是只改一个
+                    score.notes.removeAt(index)
+                    score.notes.addAll(index, pieces)
+                    roll.selectedIndex = index
+                    Toast.makeText(
+                        this,
+                        getString(R.string.song_split_added, pieces.size - 1),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                if (text.isNotEmpty()) lastLyric = pieces.last().lyric
                 roll.invalidate()
                 updateStatus()
+                scheduleAutosave()
             }
             .setNeutralButton(R.string.song_delete) { _, _ ->
                 score.notes.removeAt(index)
@@ -939,6 +1002,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             if (roll.followPlayhead) R.string.song_follow_on else R.string.song_follow_off,
         )
         menu.add(0, M_PLAY_START, 14, R.string.song_play_from_start)
+        menu.add(0, M_AUTO_SPLIT, 15, R.string.song_auto_split)
         return true
     }
 
@@ -969,6 +1033,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         M_PLAY_START -> {
             playSong(fromStart = true)
+            true
+        }
+        M_AUTO_SPLIT -> {
+            autoSplit()
             true
         }
         M_FOLLOW -> {
@@ -1088,6 +1156,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_CLEAR_CACHE = 9313
         private const val M_FOLLOW = 9315
         private const val M_PLAY_START = 9316
+        private const val M_AUTO_SPLIT = 9317
 
         /** UST 的 Length 是 480/拍，导入时固定用这个分辨率，音符位置才能原样搬。 */
         private const val UST_TPQ = 480

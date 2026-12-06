@@ -257,9 +257,13 @@
     <string name="song_no_singer">歌唱音声モデルがありません（s0.vvm 未導入）</string>
     <string name="song_singers">歌唱スタイル %1$d 個</string>
     <string name="song_engine_failed">エンジンエラー：%1$s</string>
-    <string name="song_lyric_hint">歌詞（かな、例：ら）</string>
+    <string name="song_lyric_hint">歌詞（かな、例：ら。空白区切りで自動分割）</string>
     <string name="song_tone">音程（MIDI 24-108）</string>
     <string name="song_note_edit">音符（MIDI %1$d）</string>
+    <string name="song_auto_split">自動分割</string>
+    <string name="song_split_added">%1$d 個の音符を追加しました</string>
+    <string name="song_split_none">分割できる音符がありません（音節を空白で区切るか、かなを続けて入力）</string>
+    <string name="song_split_too_short">音符が短すぎて %1$d 音節に分割できません</string>
     <string name="song_save">保存</string>
     <string name="song_delete">削除</string>
     <string name="song_lyric_bad">かな以外は歌えません</string>

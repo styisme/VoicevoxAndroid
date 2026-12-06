@@ -257,9 +257,13 @@
     <string name="song_no_singer">没有歌唱声库（缺少 s0.vvm）</string>
     <string name="song_singers">可用歌唱样式 %1$d 个</string>
     <string name="song_engine_failed">引擎出错：%1$s</string>
-    <string name="song_lyric_hint">歌词（假名，如 ら）</string>
+    <string name="song_lyric_hint">歌词（假名，如 ら；用空格隔开多个音节会自动拆音）</string>
     <string name="song_tone">音高（MIDI 24-108）</string>
     <string name="song_note_edit">音符（MIDI %1$d）</string>
+    <string name="song_auto_split">自动拆音</string>
+    <string name="song_split_added">已新增 %1$d 个音符</string>
+    <string name="song_split_none">没有可拆的音符（用空格分隔音节，或写连串假名）</string>
+    <string name="song_split_too_short">音符太短，放不下 %1$d 个音节，先拉长音符</string>
     <string name="song_save">保存</string>
     <string name="song_delete">删除</string>
     <string name="song_lyric_bad">只能用假名演唱</string>

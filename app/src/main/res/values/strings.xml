@@ -258,9 +258,13 @@
     <string name="song_no_singer">No singing voice loaded (s0.vvm missing)</string>
     <string name="song_singers">%1$d singing styles available</string>
     <string name="song_engine_failed">Engine failed: %1$s</string>
-    <string name="song_lyric_hint">Lyric (kana, e.g. ら)</string>
+    <string name="song_lyric_hint">Lyric (kana, e.g. ら; space-separated syllables split the note)</string>
     <string name="song_tone">Pitch (MIDI 24-108)</string>
     <string name="song_note_edit">Note (MIDI %1$d)</string>
+    <string name="song_auto_split">Auto-split syllables</string>
+    <string name="song_split_added">%1$d note(s) added</string>
+    <string name="song_split_none">Nothing to split (separate syllables with spaces, or type a kana run)</string>
+    <string name="song_split_too_short">Note too short for %1$d syllables — lengthen it first</string>
     <string name="song_save">Save</string>
     <string name="song_delete">Delete</string>
     <string name="song_lyric_bad">Only kana can be sung</string>
