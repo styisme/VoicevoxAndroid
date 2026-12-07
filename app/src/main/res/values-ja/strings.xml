@@ -443,9 +443,9 @@
     <string name="guide_chevron">›</string>
     <string name="guide_intro_title">9 章、およそ 3 分</string>
     <string name="guide_intro_body">このガイドは「初めてアプリを開いた人がどう触るか」の順に並んでいます。まず 1 文を喋らせ、次に声を増やし、最後にほかのアプリへ声を貸す。どの章も単独で読めますし、下の目次から直接飛べます。</string>
-    <string name="guide_intro_hint">章を開くと、まずどこを押すか、できたら何が見えるかを 1 ステップずつ案内します。1 ステップできたら「できた、次へ」を押し、最後にはその画面へ移動するボタンがあります。</string>
-    <string name="guide_ask_title">操作ガイドを見ますか？</string>
-    <string name="guide_ask_message">初めてですか？1 ステップずつ一緒に進めます：最初の 1 文、声の替え方、歌わせ方、ほかのアプリからの使い方。およそ 3 分、途中でやめてもよく、スキップしてあとでメニューから開くこともできます。</string>
+    <string name="guide_intro_hint">このページは早見表です。文字で「どこを押すか」「できたら何が見えるか」を書いています。実画面で一緒にやるには、各章を開いて下のボタンを押すと、実際のコントロールに指が置かれます。</string>
+    <string name="guide_ask_title">一緒にタップしてみますか？</string>
+    <string name="guide_ask_message">初めてですか？画面を暗くして、押す場所だけを残します。実際の画面でタップすると次のステップへ：声を選ぶ、1 文書く、合成を押す、右上のメニューを探す。1 分ほどで、いつでも止められます。あとからメニューで開き直すこともできます。</string>
     <string name="guide_ask_start">第 1 章から始める</string>
     <string name="guide_ask_skip">スキップして自分で試す</string>
     <string name="guide_settings_desc">9 章のチュートリアル。どの章からでも、いつでもここから見られます。</string>
@@ -545,4 +545,27 @@
         <item>「合成キャッシュ」を一度消します。§キャッシュは速度だけに影響し、結果は変わりません。容量が厳しいときに。</item>
         <item>不具合時は設定下部のログから「診断をコピー」。§今回のセッションログとクラッシュ記録が入っています。現象を説明するより送るほうが早いです。</item>
     </string-array>
+
+    <!-- 0.33.0 実画面でのガイド -->
+    <string name="tour_step_of">ステップ %1$d / %2$d</string>
+    <string name="tour_next">次のステップ</string>
+    <string name="tour_done">使ってみる</string>
+    <string name="tour_skip">ガイドをやめる</string>
+    <string name="tour_tap_here">上のハイライトをタップすると次へ進みます</string>
+    <string name="tour_chat_1_t">まず声を選ぶ</string>
+    <string name="tour_chat_1_b">この欄をタップすると声庫の一覧が開きます。選んだ名前が横に表示され、以後の合成はすべてそのキャラクターになります。</string>
+    <string name="tour_chat_2_t">読ませる文を書く</string>
+    <string name="tour_chat_2_b">入力欄をタップして、何か 1 文書いてみてください。下に文字数が出て、長い文は自動で分割されます。</string>
+    <string name="tour_chat_3_t">合成を押す</string>
+    <string name="tour_chat_3_b">この矢印をタップします。くるっと回った後、会話にカードが増え、そのまま音が一度再生されます。</string>
+    <string name="tour_chat_4_t">残りは右上のメニュー</string>
+    <string name="tour_chat_4_b">歌唱、声庫の管理、操作ガイド、設定はここから開きます。4 つの読み方、連続再生、書き出しもここです。</string>
+    <string name="tour_song_1_t">誰が歌うかを決める</string>
+    <string name="tour_song_1_b">ここをタップして声庫を選びます。会話ページとは別のキャラクターでも構いません。</string>
+    <string name="tour_song_2_t">トラックを 1 本足す</string>
+    <string name="tour_song_2_b">このプラスをタップするとトラックが増えます。トラックごとに声庫と音程を持てます。</string>
+    <string name="tour_song_3_t">ピアノロールをタップ</string>
+    <string name="tour_song_3_b">空いている場所をタップすると音符が出ます。ドラッグで音程を変え、下の帯が音量と強さです。</string>
+    <string name="tour_song_4_t">読み込みと書き出しは右上</string>
+    <string name="tour_song_4_b">メニューに音声の読み込み、すべて書き出し、再生設定があります。曲ができたらそこから出ます。</string>
 </resources>

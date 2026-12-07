@@ -444,9 +444,9 @@
     <string name="guide_chevron">›</string>
     <string name="guide_intro_title">Nine chapters, about three minutes</string>
     <string name="guide_intro_body">This guide follows the way a first-time user actually pokes around: get one sentence spoken, then add voicebanks, and only then hand the voices over to other apps. Every chapter stands alone, and the contents below jumps straight to any of them.</string>
-    <string name="guide_intro_hint">Open a chapter and it walks you through step by step: what to tap now, and what you should see afterwards. Tap "Done, next step" to continue, and at the end a button takes you to the real screen.</string>
-    <string name="guide_ask_title">Want the guided tour?</string>
-    <string name="guide_ask_message">First time here? I will walk you through it one step at a time: your first sentence, swapping voicebanks, singing, and letting other apps use it. About three minutes, you can stop any time, or skip and reopen it later.</string>
+    <string name="guide_intro_hint">This page is the cheat sheet: words, telling you what to tap and what to expect. To do it on the real screen, open any chapter and press the button at the bottom, which puts the finger on the actual control.</string>
+    <string name="guide_ask_title">Walk through it with me?</string>
+    <string name="guide_ask_message">First time here? I dim the screen and leave only one spot lit, and you tap it for real: pick a voice, type a line, hit synthesize, find the menu at the top right. About a minute, stoppable at any point, and the menu can bring it back later.</string>
     <string name="guide_ask_start">Start from chapter 1</string>
     <string name="guide_ask_skip">Skip, I will poke around</string>
     <string name="guide_settings_desc">Nine chapters, start anywhere, reopen any time.</string>
@@ -546,4 +546,28 @@
         <item>Clear the synthesis cache once.§The cache only affects speed, never the result; clearing it is fine when storage is tight.</item>
         <item>If something breaks: the log at the bottom of Settings, then tap Copy diagnostics.§It holds this session log and any crash record; sending it beats describing symptoms.</item>
     </string-array>
+
+
+    <!-- 0.33.0 guided tour on the real screens -->
+    <string name="tour_step_of">Step %1$d of %2$d</string>
+    <string name="tour_next">Next step</string>
+    <string name="tour_done">Start using it</string>
+    <string name="tour_skip">Skip the tour</string>
+    <string name="tour_tap_here">Tap the highlighted spot, that is what moves it forward</string>
+    <string name="tour_chat_1_t">Pick a voice first</string>
+    <string name="tour_chat_1_b">Tap this field and the voice list drops down. Whichever you pick becomes the name beside it, and every synthesis after that uses that character.</string>
+    <string name="tour_chat_2_t">Type one sentence</string>
+    <string name="tour_chat_2_b">Tap the input and write anything. The count under it updates as you type, and long text is split into sentences for you.</string>
+    <string name="tour_chat_3_t">Tap synthesize</string>
+    <string name="tour_chat_3_b">Tap this arrow. It spins, then a card appears in the conversation and the voice plays once.</string>
+    <string name="tour_chat_4_t">The rest lives in the top-right menu</string>
+    <string name="tour_chat_4_b">Singing, voicebanks, the written guide and settings all open from here, as do the four readings, continuous play and export.</string>
+    <string name="tour_song_1_t">Decide who sings</string>
+    <string name="tour_song_1_b">Tap here to choose a voicebank. The singer can be a different character than the one on the chat page.</string>
+    <string name="tour_song_2_t">Add a track</string>
+    <string name="tour_song_2_b">Tap the plus and another track appears. Each track keeps its own voicebank and notes.</string>
+    <string name="tour_song_3_t">Tap on the piano roll</string>
+    <string name="tour_song_3_b">Tap an empty spot and a note appears. Drag it to change pitch; the strip underneath is volume and intensity.</string>
+    <string name="tour_song_4_t">Import and export are top right</string>
+    <string name="tour_song_4_b">The menu holds audio import, export everything and playback settings, which is the way out of a finished song.</string>
 </resources>

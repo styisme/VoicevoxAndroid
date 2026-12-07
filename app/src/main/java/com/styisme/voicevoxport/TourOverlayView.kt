@@ -1,0 +1,270 @@
+package com.styisme.voicevoxport
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import com.google.android.material.button.MaterialButton
+import kotlin.math.max
+
+/**
+ * 盖在真实页面上的引导层：半透明遮罩 + 抠出目标控件的洞 + 指示圈 + 气泡。
+ *
+ * 坐标全在容器（`android.R.id.content`）坐标系里算，不碰屏幕坐标——
+ * 这样状态栏、刘海、导航栏怎么变都不会让洞和控件错位。
+ *
+ * 触摸只做两件事：命中洞里就把事件转发给真实控件（用户点的是真的那个按钮），
+ * 其余位置吞掉，防止误触别处把页面状态弄乱。
+ */
+class TourOverlayView(
+    context: Context,
+    private val container: ViewGroup,
+    private val steps: List<TourStep>,
+) : FrameLayout(context) {
+
+    private var index = 0
+    private var target: View? = null
+    private var hole = RectF()
+    private var progressing = false
+    private var placed = false
+
+    private val cornerPx = dp(14f)
+    private val dimPaint = Paint().apply { color = 0xCC000000.toInt() }
+    private val clearPaint = Paint().apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    }
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF5B9BFF.toInt()
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2f)
+    }
+    private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x555B9BFF }
+
+    private var pulse = 0f
+    private var pulsing = false
+
+    private val bubble: View =
+        LayoutInflater.from(context).inflate(R.layout.view_tour_bubble, this, false)
+    private val stepLabel = bubble.findViewById<TextView>(R.id.tourStep)
+    private val titleText = bubble.findViewById<TextView>(R.id.tourTitle)
+    private val bodyText = bubble.findViewById<TextView>(R.id.tourBody)
+    private val nextButton = bubble.findViewById<MaterialButton>(R.id.tourNext)
+    private val skipButton = bubble.findViewById<TextView>(R.id.tourSkip)
+    private val tapHint = bubble.findViewById<TextView>(R.id.tourTapHint)
+
+    init {
+        setWillNotDraw(false)
+        isClickable = true
+        // 遮罩本身就是一层窗口内容，气泡跟着一起加进来
+        addView(bubble)
+        nextButton.setOnClickListener { advance() }
+        skipButton.setOnClickListener { finish() }
+    }
+
+    /** 目标会随软键盘、滚动移动：跟着重量，而不是只量一次。 */
+    private val follow = object : Runnable {
+        override fun run() {
+            if (parent == null) return
+            measureHole()
+            placeBubble()
+            invalidate()
+            postDelayed(this, 400)
+        }
+    }
+
+    fun start() {
+        postDelayed(follow, 400)
+        if (steps.isEmpty()) {
+            finish()
+            return
+        }
+        showStep(0)
+    }
+
+    private fun showStep(i: Int) {
+        if (i >= steps.size) {
+            finish()
+            return
+        }
+        index = i
+        progressing = false
+        val step = steps[i]
+        val view = container.findViewById<View>(step.targetId)
+        if (view == null || !view.isShown) {
+            // 这一页没有这个控件（版本差异、权限不同）：跳过，不要让用户面对一个空遮罩
+            showStep(i + 1)
+            return
+        }
+        target = view
+        stepLabel.text = getStringFmt(R.string.tour_step_of, i + 1, steps.size)
+        titleText.setText(step.titleRes)
+        bodyText.setText(step.bodyRes)
+        val isLast = i == steps.size - 1
+        nextButton.visibility = if (step.mode == TourMode.SHOW) View.VISIBLE else View.GONE
+        nextButton.setText(if (isLast) R.string.tour_done else R.string.tour_next)
+        tapHint.visibility = if (step.mode == TourMode.TAP) View.VISIBLE else View.GONE
+        pulsing = step.mode == TourMode.TAP
+        addressTarget()
+    }
+
+    /** 等目标完成布局再量洞的位置：动画、软键盘、滚动都会改它，所以每帧重算。 */
+    private fun addressTarget() {
+        val view = target ?: return
+        if (!placed) {
+            // 首次显示时页面可能还在做入场动画，等一帧避免洞框在旧位置
+            post {
+                measureHole()
+                placeBubble()
+                invalidate()
+            }
+        } else {
+            measureHole()
+            placeBubble()
+            invalidate()
+        }
+    }
+
+    private fun measureHole() {
+        val view = target ?: return
+        val rect = Rect()
+        view.getDrawingRect(rect)
+        try {
+            container.offsetDescendantRectToMyCoords(view, rect)
+        } catch (_: IllegalArgumentException) {
+            // 目标不在这个容器的子树里（极少见），退回屏幕坐标相减
+            val screen = IntArray(2)
+            val self = IntArray(2)
+            view.getLocationOnScreen(screen)
+            container.getLocationOnScreen(self)
+            val left = screen[0] - self[0]
+            val top = screen[1] - self[1]
+            rect.set(left, top, left + view.width, top + view.height)
+        }
+        val pad = dp(6f)
+        hole.set(
+            rect.left - pad,
+            rect.top - pad,
+            rect.right + pad,
+            rect.bottom + pad
+        )
+    }
+
+    /** 气泡放洞的下方；下面放不下就放上方，最后夹回容器内。 */
+    private fun placeBubble() {
+        val widthSpec = MeasureSpec.makeMeasureSpec(dp(300f).toInt(), MeasureSpec.EXACTLY)
+        bubble.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val h = bubble.measuredHeight
+        val w = bubble.measuredWidth
+        val gap = dp(16f)
+
+        val below = hole.bottom + gap
+        val above = hole.top - gap - h
+        val fitsBelow = below + h <= height
+        val top = when {
+            fitsBelow -> below
+            above >= 0 -> above
+            else -> (height - h) / 2f
+        }
+        val left = (width - w) / 2f
+        val lp = bubble.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+        lp.leftMargin = left.toInt()
+        lp.topMargin = max(0, top.toInt())
+        bubble.layoutParams = lp
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val save = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dimPaint)
+        if (hole.width() > 0f) {
+            // CLEAR 只能作用在 saveLayer 里，直接画会把窗口下面的内容一起擦掉
+            canvas.drawRoundRect(hole, cornerPx, cornerPx, clearPaint)
+        }
+        canvas.restoreToCount(save)
+
+        if (hole.width() > 0f) {
+            canvas.drawRoundRect(hole, cornerPx, cornerPx, ringPaint)
+            if (pulsing) {
+                val cx = hole.centerX()
+                val cy = hole.centerY()
+                val base = max(hole.width(), hole.height()) / 2f + dp(4f)
+                val radius = base + pulse * dp(14f)
+                pulsePaint.alpha = (90 * (1f - pulse)).toInt()
+                canvas.drawCircle(cx, cy, radius, pulsePaint)
+                pulse += 0.02f
+                if (pulse >= 1f) pulse = 0f
+                postInvalidateOnAnimation()
+            }
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_UP && !progressing) {
+            val step = steps.getOrNull(index)
+            if (step != null && step.mode == TourMode.TAP) {
+                val hit = RectF(hole)
+                hit.inset(-dp(10f), -dp(10f))
+                if (hit.contains(event.x, event.y)) {
+                    forwardTap(event.x, event.y)
+                    advance()
+                }
+            }
+        }
+        return true
+    }
+
+    /**
+     * 把这一下转发给真实控件，而不是替它 performClick。
+     *
+     * 差别在于下拉框：performClick 不会让 AutoCompleteTextView 展开列表，
+     * 真发 DOWN/UP 才会——用户看到的是自己点开的效果，而不是我们模拟出来的。
+     */
+    private fun forwardTap(x: Float, y: Float) {
+        val view = target ?: return
+        val local = IntArray(2)
+        val self = IntArray(2)
+        view.getLocationOnScreen(local)
+        container.getLocationOnScreen(self)
+        val lx = x + self[0] - local[0]
+        val ly = y + self[1] - local[1]
+        val now = android.os.SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, lx, ly, 0)
+        val up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, lx, ly, 0)
+        view.dispatchTouchEvent(down)
+        view.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
+    }
+
+    private fun advance() {
+        if (progressing) return
+        progressing = true
+        if (index + 1 >= steps.size) {
+            finish()
+        } else {
+            showStep(index + 1)
+        }
+    }
+
+    private fun finish() {
+        pulsing = false
+        removeCallbacks(follow)
+        GuideTour.release()
+        val parent = parent as? ViewGroup ?: return
+        parent.removeView(this)
+    }
+
+    private fun getStringFmt(resId: Int, vararg args: Any): String = resources.getString(resId, *args)
+
+    private fun dp(value: Float): Float = value * resources.displayMetrics.density
+}

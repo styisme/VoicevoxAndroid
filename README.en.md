@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.32.1)
+# VOICEVOX Mobile (Android port / 0.33.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.33.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,26 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-10. 0.33.0: the tour happens on the real screen
+
+The last version broke the guide into steps, but it was still cards in a guide screen: read where to tap, go back,
+find it yourself. This one does not open a page at all: **the overlay sits on the real interface**, dims
+everything, and leaves one hole where the tap belongs.
+
+- **One coordinate system for the hole and the control.** Both are computed inside `android.R.id.content`
+  with `offsetDescendantRectToMyCoords`, never from raw screen coordinates, so the status bar, a notch or the
+  keyboard cannot break the alignment. The hole is re-measured every 400 ms and follows the layout when the
+  keyboard pushes it up.
+- **The tap is forwarded to the real control** as DOWN/UP, not `performClick()`. The dropdown actually expands,
+  the button actually plays its own animation. That is the difference between a trial and a demo: a demo always
+  behaves better than the real thing.
+- **Tapping elsewhere does not count.** The overlay swallows touches outside the lit area so a stray tap cannot
+  change the screen state halfway through. Miss the hole and it stays on the same step, without nagging.
+- **The last step may be explanation only.** The top-right menu opens a PopupMenu that would push the overlay
+  out, so that step is a `SHOW`: the highlight only says "it is here", and the bubble button advances.
+- Four steps on chat, four on singing — enough for one minimal loop. Other screens still have the written cheat
+  sheet, and each chapter's button now opens that screen and starts the tour there.
 
 ## 7s-9. 0.32.1: from "read it" to "do it with me"
 

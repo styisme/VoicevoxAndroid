@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.32.1）
+# VOICEVOX Mobile（Android 移植版 / 0.33.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.33.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,22 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之三十、0.33.0：遮罩盖住界面，在真页面上手把手点
+
+上一版把指南拆成步骤，位置还是「指南页里读卡片」——读完切回去自己找按钮。这次不再另开一页：
+**引导层直接盖在真实界面上**，整屏压暗，只留一个洞给该点的地方。
+
+- **洞与控件同一套坐标**。都在 `android.R.id.content` 里算，`offsetDescendantRectToMyCoords` 量位置，
+  不拼屏幕坐标；状态栏、刘海、软键盘怎么变都对得上。洞每 400 ms 重量一次，键盘弹起把布局顶上去时跟着走。
+- **那一下转发给真控件**，不是 `performClick()`。发 DOWN/UP 两条事件进去：下拉框真的会展开、按钮真的会播
+  它自己的动画。这是「试用」和「演示」的区别——后者永远演得比真的顺。
+- **点别处不算**。遮罩吞掉高亮区之外的触摸，免得用户点到一半顺手点到别的地方，把页面状态弄乱。
+  没点对就一直停在同一个洞上，不催也不跳。
+- **最后一步允许只讲解**。右上角菜单那一下会打开 PopupMenu，把遮罩顶掉，所以它是 `SHOW` 步骤：
+  高亮区只是提示「东西在这里」，气泡上的按钮才推进。
+- 对话页四步、唱歌页四步，够走完一次最小闭环。其余页面仍可进文字版速查，每节底部的按钮现在会
+  「进那一页并直接开始对照点」。
 
 ## 七之二九、0.32.1：从「读一遍」改成「带着做」
 

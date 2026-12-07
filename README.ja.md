@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.32.1）
+# VOICEVOX Mobile（Android 移植版 / 0.33.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.33.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,24 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-10. 0.33.0：実画面に幕をかけて、その場で押させる
+
+前の版はガイドをステップに分けましたが、まだガイド画面のカードでした。どこを押すか読んで、戻って自分で探す。
+今回はページを開きません。**ガイド層が実際の画面の上に乗り**、全体を暗くして、押す場所だけを残します。
+
+- **穴とコントロールは同じ座標系**。どちらも `android.R.id.content` の中で
+  `offsetDescendantRectToMyCoords` で測り、画面座標は使いません。ステータスバーやノッチ、キーボードの
+  有無でずれません。穴は 400 ms ごとに測り直し、キーボードでレイアウトが上がると追従します。
+- **タップは実コントロールへ転送**します。`performClick()` ではありません。DOWN/UP を送ると、
+  ドロップダウンは本当に開き、ボタンは自分のアニメーションを再生します。試用と実演の違いです。
+  実演はいつも実際より上手く見えます。
+- **別の場所を押しても進みません**。ハイライトの外のタップは飲み込み、途中で別の操作をして
+  画面状態を壊さないようにします。外したら同じ穴のまま、急かしません。
+- **最後のステップは説明だけでもよい**。右上のメニューは PopupMenu を開き、幕を押し出してしまうので
+  `SHOW` ステップです。ハイライトは「ここにある」だけを示し、吹き出しのボタンで進みます。
+- 会話 4 ステップ、歌唱 4 ステップで最小の一巡ができます。他のページは文字版の早見表があり、
+  各章のボタンは「その画面を開いて実画面ガイドを開始」に変わりました。
 
 ## 7s-9. 0.32.1：「読む」から「一緒にやる」へ
 

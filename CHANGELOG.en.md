@@ -3,7 +3,34 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.32.1 = 42); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.33.0 = 43); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.33.0] - 2026-12-07
+
+0.32.1 broke the guide into steps, but you still read cards inside the guide screen, knowing where to tap and
+then having to find it yourself. This version **walks you through on the real screen**: a dark scrim covers
+everything except one spot, and the step only advances when you actually tap it.
+
+### Changed
+
+- New overlay, `TourOverlayView`: dim, a cut-out, a pulsing ring and a bubble. The hole and the control share one
+  coordinate system (both inside `android.R.id.content`), so the status bar, a notch or the keyboard cannot
+  shift the framing.
+- The tap inside the hole is **forwarded to the real control** as DOWN/UP, not `performClick()`, so the dropdown
+  really opens and the button really animates. What the user sees is their own tap.
+- Two step kinds: `TAP` requires hitting the lit area (taps elsewhere are swallowed to avoid accidents), `SHOW`
+  has no target and continues from the bubble button.
+- Four steps on the chat page (pick a voice, type a line, tap synthesize, top-right menu) and four on the singing
+  page (pick a singer, add a track, tap the piano roll, export menu).
+- The target is re-measured every 400 ms, so when the keyboard pushes the layout up the hole follows instead of
+  staying where it was.
+- The first-run "skip" still asks only once; the written guide stays as a cheat sheet, and each chapter's button
+  now opens that screen and starts the tour there.
+
+### Tests
+
+New `GuideTourTest`, 6 cases (which pages have a tour, target ids non-zero, the chat order, the closing step must
+be a SHOW step, copy resources present). **103 tests** total, all passing.
 
 ## [0.32.1] - 2026-12-07
 

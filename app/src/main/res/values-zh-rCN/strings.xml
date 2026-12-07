@@ -443,9 +443,9 @@
     <string name="guide_chevron">›</string>
     <string name="guide_intro_title">九节，大约三分钟</string>
     <string name="guide_intro_body">这份指南按「第一次打开应用的人会怎么摸索」来排：先让一句话出声，再让声库变多，最后才把声音借给别的软件。每一节都能单独看，也能从下面的目录直接跳过去。</string>
-    <string name="guide_intro_hint">点开一节，它会一步一步告诉你先按哪里、做完会看到什么。做完一步按「做完了，下一步」，走到最后还有一个按钮直接把你送到那个页面。</string>
-    <string name="guide_ask_title">要看操作指南吗？</string>
-    <string name="guide_ask_message">第一次用？我一步一步带你做：第一句话怎么合成、声库怎么换、怎么唱歌、怎么让别的软件用上它。大概三分钟，随时可以停，也可以先跳过、之后在菜单里打开。</string>
+    <string name="guide_intro_hint">这一页是速查：文字版，先按哪里、做完看到什么。想跟着真实界面点一遍，进任意一节后按底部的按钮，它会把手指放到那个控件上。</string>
+    <string name="guide_ask_title">要跟着点一遍吗？</string>
+    <string name="guide_ask_message">第一次用？我会把界面盖上一层暗色、只留出该点的地方，你在真实页面上点一下就走一步：选声库、写一句、按合成、找到右上角菜单。大约一分钟，随时可以停，也能之后在菜单里再开。</string>
     <string name="guide_ask_start">从第 1 节开始</string>
     <string name="guide_ask_skip">跳过，我先自己试试</string>
     <string name="guide_settings_desc">九节教学，可从任意一节开始，也可以随时从这里重看。</string>
@@ -545,4 +545,27 @@
         <item>清一次「合成缓存」。§缓存只影响速度，不影响结果；空间紧张时可以清。</item>
         <item>出问题时：翻到设置页最下面的日志，点「复制诊断」。§里面是本次会话的日志和崩溃记录，发出来就能定位，比描述现象快。</item>
     </string-array>
+
+    <!-- 0.33.0 真实页面对照引导 -->
+    <string name="tour_step_of">第 %1$d 步 / 共 %2$d 步</string>
+    <string name="tour_next">下一步</string>
+    <string name="tour_done">开始用吧</string>
+    <string name="tour_skip">跳过引导</string>
+    <string name="tour_tap_here">点上面高亮的位置，才能真正进下一步</string>
+    <string name="tour_chat_1_t">先挑一个声音</string>
+    <string name="tour_chat_1_b">点这个框会展开声库列表。选中哪个，旁边的名字就换成谁——之后每次合成都用这个角色。</string>
+    <string name="tour_chat_2_t">写一句要念的话</string>
+    <string name="tour_chat_2_b">点输入框，随便写一句。下面会实时告诉你字数，太长会自动断句。</string>
+    <string name="tour_chat_3_t">按一下合成</string>
+    <string name="tour_chat_3_b">点这个箭头。它会转圈，然后对话里多出一张卡，声音直接放一遍。</string>
+    <string name="tour_chat_4_t">其余功能都在右上角菜单</string>
+    <string name="tour_chat_4_b">唱歌、声库管理、操作指南、设置都从这里进。四种念法、连续播放、导出也在这里。</string>
+    <string name="tour_song_1_t">先定谁唱</string>
+    <string name="tour_song_1_b">点这里选声库。唱歌用的角色可以和对话页不是同一个人。</string>
+    <string name="tour_song_2_t">给这首歌加一轨</string>
+    <string name="tour_song_2_b">点这个加号，会多一轨音符，每轨可以有自己的声库和音高。</string>
+    <string name="tour_song_3_t">在钢琴帘上点一下</string>
+    <string name="tour_song_3_b">点空白处就会出现一个音符，拖它改音高，下面那一条是音量与力度。</string>
+    <string name="tour_song_4_t">导出与导入在右上角</string>
+    <string name="tour_song_4_b">菜单里有导入音频、导出全部、播放设置，做完整首歌就从那里走。</string>
 </resources>

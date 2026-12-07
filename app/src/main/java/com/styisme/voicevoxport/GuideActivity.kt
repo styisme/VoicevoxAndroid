@@ -193,13 +193,19 @@ class GuideActivity : AppCompatActivity() {
         addParagraph(getString(R.string.guide_chapter_done_body))
 
         actionFor(GuideCatalog.keyAt(index))?.let { (labelRes, target) ->
+            val chapterKey = GuideCatalog.keyAt(index)
             val button = MaterialButton(
                 this, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
             ).apply {
                 text = getString(labelRes)
                 setOnClickListener {
-                    startActivity(Intent(this@GuideActivity, target))
+                    // 0.33.0：进页面后直接在那个界面上对照着点一遍（没有 tour 的页面就只打开）
+                    val intent = Intent(this@GuideActivity, target)
+                    if (GuideTour.hasTour(chapterKey)) {
+                        intent.putExtra(GuideTour.EXTRA_PAGE, chapterKey)
+                    }
+                    startActivity(intent)
                 }
             }
             val lp = LinearLayout.LayoutParams(

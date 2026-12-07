@@ -262,7 +262,8 @@ class ChatActivity : AppCompatActivity() {
                 .setMessage(R.string.guide_ask_message)
                 .setPositiveButton(R.string.guide_ask_start) { _, _ ->
                     UiPrefs.setGuideAsked(this, true)
-                    startActivity(GuideActivity.intent(this, 0))
+                    // 0.33.0：不再跳到目录页，直接在这一页上对照着带他点
+                    GuideTour.start(this, "chat")
                 }
                 .setNegativeButton(R.string.guide_ask_skip) { _, _ ->
                     UiPrefs.setGuideAsked(this, true)
@@ -332,8 +333,7 @@ class ChatActivity : AppCompatActivity() {
             true
         }
         R.id.action_guide -> {
-            // 从菜单进：先给目录，不强行从第 1 节开始
-            startActivity(GuideActivity.intent(this))
+            GuideTour.start(this, "chat")
             true
         }
         R.id.action_language -> {
