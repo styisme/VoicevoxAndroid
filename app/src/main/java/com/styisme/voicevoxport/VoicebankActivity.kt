@@ -35,10 +35,23 @@ class VoicebankActivity : AppCompatActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private val rows = HashMap<String, View>()
 
+    /** 系统文件选择器（0.31.0）：`.vvm` 没有公认 MIME，只能放开类型，选错了由落盘校验挡回去。 */
+    private val importPicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { importFrom(it) } }
+
     companion object {
         /** 随 APK 一起打包的兜底声库（assets/models 里那一份）。 */
         private const val BUNDLED_PACK = "0.vvm"
         private const val MENU_GITHUB = 9101
+        private const val MENU_IMPORT = 9102
+
+        /** 「用其他应用打开」把 `.vvm` 送到本页时带的目标文件（0.31.0）。 */
+        const val EXTRA_IMPORT_URI = "com.styisme.voicevoxport.extra.VOICEBANK_IMPORT_URI"
+
+        fun intentForImport(context: android.content.Context, uri: android.net.Uri): android.content.Intent =
+            android.content.Intent(context, VoicebankActivity::class.java)
+                .putExtra(EXTRA_IMPORT_URI, uri)
     }
 
     /** 正在下载的包，避免同一包并发下两次。 */
@@ -58,18 +71,31 @@ class VoicebankActivity : AppCompatActivity() {
 
         buildRows()
         updateSummary()
+
+        // 从文件管理器「用其他应用打开」进来的：页面摆好之后立刻导入
+        @Suppress("DEPRECATION")
+        val incoming = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? android.net.Uri
+        incoming?.let { importFrom(it) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menu.add(0, MENU_IMPORT, 0, R.string.vb_import)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
         menu.add(0, MENU_GITHUB, 0, R.string.vb_from_github)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == MENU_GITHUB) {
-            startActivity(android.content.Intent(this, GithubVoicebankActivity::class.java))
-            return true
+        when (item.itemId) {
+            MENU_GITHUB -> {
+                startActivity(android.content.Intent(this, GithubVoicebankActivity::class.java))
+                return true
+            }
+            MENU_IMPORT -> {
+                importPicker.launch(arrayOf("*/*"))
+                return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }
@@ -87,12 +113,35 @@ class VoicebankActivity : AppCompatActivity() {
         }
         // 0.13.0：从 GitHub 页装进来的包可能不在编译期目录里（新版本/新角色），
         // 这里补一段「其他已安装」，否则装完在列表里看不见、也删不掉。
-        extraFiles().forEach { file ->
+        // 0.31.0：自定义导入的 `.vvm` 也落在这个目录，所以这段改叫「我的声库」，
+        // 并明说「不在官方目录里」，免得用户以为是自己买的那份把官方包挤掉了。
+        val extras = extraFiles()
+        if (extras.isNotEmpty()) {
+            container.addView(sectionHeader(getString(R.string.vb_imported_section), extras.size))
+        }
+        extras.forEach { file ->
             val row = LayoutInflater.from(this).inflate(R.layout.item_voicebank, container, false)
             bindExtraRow(row, file)
             container.addView(row)
         }
     }
+
+    /** 分组标题：与列表行同宽，只做视觉分隔，不参与点击。 */
+    private fun sectionHeader(title: String, count: Int): View {
+        val text = TextView(this)
+        text.text = getString(R.string.vb_section_title, title, count)
+        text.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+        // 颜色从主题取（深色模式下自动跟着变），别写死 #8A000000
+        val attrs = intArrayOf(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val typed = obtainStyledAttributes(attrs)
+        text.setTextColor(typed.getColor(0, text.currentTextColor))
+        typed.recycle()
+        text.setPadding(dp(8), dp(20), dp(8), dp(6))
+        return text
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     /** models 目录里不属于 `VoiceCatalog.packs` 的 .vvm（含用户从 Safari/文件管理器塞进来的）。 */
     private fun extraFiles(): List<File> {
@@ -198,6 +247,54 @@ class VoicebankActivity : AppCompatActivity() {
                         .setPositiveButton(android.R.string.ok, null)
                         .show()
                 }
+            }
+        }
+    }
+
+    /**
+     * 从系统文件选择器 / 文件管理器拿着一个 URI 进来（0.31.0）。
+     *
+     * 与下载链路共用同一个进度条：拷贝阶段给百分比，校验与热加载阶段很短，直接跳到完成。
+     * 失败一律把原因原样弹给用户——「不是声库」和「已经装过」这两种必须能分辨，
+     * 否则用户只会反复重试同一个文件。
+     */
+    private fun importFrom(uri: android.net.Uri) {
+        progress.visibility = View.VISIBLE
+        progress.isIndeterminate = false
+        progress.progress = 0
+        worker.execute {
+            var imported: VoicebankImporter.Imported? = null
+            var failure: String? = null
+            try {
+                imported = VoicebankImporter.import(this, uri) { pct ->
+                    ui.post { progress.progress = pct }
+                }
+            } catch (error: VoicebankImporter.Failure) {
+                failure = error.message
+                LogStore.add("vb", "import failed: ${error.message}")
+            } catch (error: Throwable) {
+                failure = error.message ?: error.toString()
+                LogStore.error("vb", error)
+            }
+            val done = imported
+            val failed = failure
+            ui.post {
+                progress.visibility = View.GONE
+                buildRows()
+                updateSummary()
+                AlertDialog.Builder(this)
+                    .setTitle(
+                        if (done != null) R.string.vb_import_done_title else R.string.vb_import_failed
+                    )
+                    .setMessage(
+                        if (done != null) {
+                            getString(R.string.vb_import_done, done.file.name, done.characters)
+                        } else {
+                            failed.orEmpty()
+                        }
+                    )
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
             }
         }
     }

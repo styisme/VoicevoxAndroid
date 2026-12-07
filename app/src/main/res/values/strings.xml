@@ -247,6 +247,23 @@
     <string name="gh_installed">%1$s installed</string>
     <string name="vb_from_github">Install from GitHub…</string>
     <string name="vb_extra_info">%1$s · %2$s</string>
+    <!-- 0.31.0：导入自己的声库 -->
+    <string name="vb_import">Import voicebank…</string>
+    <string name="vb_imported_section">My voicebanks</string>
+    <string name="vb_section_title">%1$s · %2$d</string>
+    <string name="vb_import_reserved">“%1$s” is the name of a built-in voicebank. Rename the file before importing.</string>
+    <string name="vb_import_exists">A voicebank named “%1$s” is already here. Rename the file (or delete the old one) first.</string>
+    <string name="vb_import_unreadable">The system gave no readable data for this file.</string>
+    <string name="vb_import_read_failed">Could not copy the file: %1$s</string>
+    <string name="vb_import_too_small">This file is too small to be a voicebank.</string>
+    <string name="vb_import_empty">The model contains no characters.</string>
+    <string name="vb_import_not_vvm">Not a usable VOICEVOX voicebank (.vvm). Only models built for CORE 0.17 can be loaded.</string>
+    <string name="vb_import_duplicate">This voicebank is already loaded. Voice models cannot be hot-swapped; delete the old one and restart to replace it.</string>
+    <string name="vb_import_move_failed">Could not save the model as “%1$s”.</string>
+    <string name="vb_import_load_failed">The model could not be loaded: %1$s</string>
+    <string name="vb_import_done_title">Imported</string>
+    <string name="vb_import_done">“%1$s” is ready: %2$d characters added.</string>
+    <string name="vb_import_failed">Import failed</string>
     <!-- 0.14.0 唱歌 -->
     <string name="song_title">Singing</string>
     <string name="song_entry">Singing…</string>

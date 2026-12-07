@@ -246,6 +246,23 @@
     <string name="gh_installed">%1$s を導入しました</string>
     <string name="vb_from_github">GitHub から導入…</string>
     <string name="vb_extra_info">%1$s · %2$s</string>
+    <!-- 0.31.0：自分の音声モデルを取り込む -->
+    <string name="vb_import">音声モデルを取り込む…</string>
+    <string name="vb_imported_section">マイ音声モデル</string>
+    <string name="vb_section_title">%1$s · %2$d</string>
+    <string name="vb_import_reserved">「%1$s」は同梱モデルの名前です。ファイル名を変えてから取り込んでください。</string>
+    <string name="vb_import_exists">「%1$s」という名前のモデルがすでにあります。ファイル名を変えるか、古い方を消してから取り込んでください。</string>
+    <string name="vb_import_unreadable">このファイルの読み出し可能なデータをシステムが返しませんでした。</string>
+    <string name="vb_import_read_failed">コピーに失敗しました：%1$s</string>
+    <string name="vb_import_too_small">ファイルが小さすぎて音声モデルではありません。</string>
+    <string name="vb_import_empty">このモデルにはキャラクターが入っていません。</string>
+    <string name="vb_import_not_vvm">使える VOICEVOX 音声モデル（.vvm）ではありません。CORE 0.17 向けにビルドされたモデルだけ読み込めます。</string>
+    <string name="vb_import_duplicate">このモデルはすでに読み込み済みです。音声モデルは差し替えできないため、入れ替えるには古い方を消して再起動してください。</string>
+    <string name="vb_import_move_failed">モデルを「%1$s」として保存できませんでした。</string>
+    <string name="vb_import_load_failed">モデルの読み込みに失敗しました：%1$s</string>
+    <string name="vb_import_done_title">取り込み完了</string>
+    <string name="vb_import_done">「%1$s」を追加しました：キャラクター %2$d 件。</string>
+    <string name="vb_import_failed">取り込みに失敗しました</string>
     <!-- 0.14.0 歌唱 -->
     <string name="song_title">歌唱</string>
     <string name="song_entry">歌唱…</string>

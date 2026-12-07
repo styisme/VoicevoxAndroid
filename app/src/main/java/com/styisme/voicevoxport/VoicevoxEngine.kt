@@ -83,6 +83,15 @@ class VoicevoxEngine private constructor(
     /** 已装进引擎的 .vvm，重建时必须原样装回，否则运行中下载的声库会凭空消失。 */
     private val loadedModels = mutableListOf<File>()
 
+    /**
+     * 已加载的 model id（0.31.0）。
+     *
+     * `loadedModels` 按文件名去重，挡不住「同一个声库换个文件名再导一次」：CORE 对同 id 的
+     * `loadVoiceModel` 会抛 `OnExistingVoiceModelId`。导入前先用 id 判一次，能给出
+     * 「这个声库已经装过了」而不是一句 native 异常。
+     */
+    private val loadedIds = HashSet<java.util.UUID>()
+
     /** 最近一次建 synthesizer 的失败原因（GPU 回退时转写进 [gpuFallbackReason]）。 */
     @Volatile
     private var lastBuildError: String? = null
@@ -187,10 +196,15 @@ class VoicevoxEngine private constructor(
         return characters.size
     }
 
+    /** 这个 model id 是不是已经在引擎里了（导入声库前的判重，见 [VoicebankImporter]）。 */
+    @Synchronized
+    fun isModelLoaded(id: java.util.UUID): Boolean = id in loadedIds
+
     /** 真正装模型的私有版本：不重置 characters，重建时批量用。 */
     private fun loadModelInternal(file: File) {
         VoiceModelFile(file.absolutePath).use { model ->
             synthesizer.loadVoiceModel(model).perform()
+            loadedIds.add(model.id)
         }
         if (file !in loadedModels) loadedModels.add(file)
     }
@@ -487,6 +501,8 @@ class VoicevoxEngine private constructor(
         val models = loadedModels.toList()
         // 先丢掉引用：Synthesizer 的 native 内存由 finalizer 释放，尽早让 GC 看到它
         synth = null
+        // 下面会把 models 逐个装回；旧 id 先清掉，否则已删除文件对应的 id 会一直留在判重集合里
+        loadedIds.clear()
         System.gc()
         Thread.sleep(120)
         System.gc()

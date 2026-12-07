@@ -3,7 +3,45 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.30.1 = 39); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.31.0 = 40); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.31.0] - 2026-12-07
+
+Your own voicebanks can come in now: **the voicebank screen has an "Import voicebank…" entry, and
+tapping a `.vvm` in a file manager opens this app and starts importing it.**
+
+### Added
+
+- **Import a local `.vvm`**: pick a file with the system picker, it is copied into
+  `filesDir/voicevox/models/`, validated, then hot-loaded into the running engine — no restart. The new
+  characters show up immediately in the talk screen, the sing screen and the system TTS voice list.
+- **System-wide file association**: the manifest registers a dedicated VIEW filter for `.vvm` (one typed
+  and one untyped), so file managers, download notifications and "open with" from chat apps can hand the
+  file over; the voicebank screen starts importing on arrival. Still a single launcher icon, and the
+  project filters are untouched.
+- **"My voicebanks" section**: `.vvm` files that are not in the official catalogue (imported here, or
+  installed from the GitHub screen) get their own group with a count, can be deleted individually, and
+  count toward the disk total.
+
+### Changed
+
+- Importing uses the same safety boundary as downloading: write `.part` first and rename (a killed
+  process never leaves half a model behind), validate with CORE's `VoiceModelFile` before committing
+  (a random zip or image is rejected right here instead of corrupting the character list on next start),
+  and de-duplicate by model id.
+- Names are normalised before they reach the disk: a provider's `DISPLAY_NAME` may carry a whole path,
+  may have no extension, may contain illegal characters. Take the last segment, clean it, append `.vvm`
+  (base capped at 64 characters, extension always kept).
+- Names that collide with a bundled pack (`0.vvm` etc.) are refused: overwriting it would make the
+  loaded model id clash with the bundled `s0.vvm`.
+- The engine gained `isModelLoaded(UUID)` so importing the same voicebank under a different filename is
+  caught with "already loaded, models cannot be hot-swapped" instead of a raw native exception.
+
+### Tests
+
+`VoicebankNamingTest` ×8 (plain name, uppercase extension, path/volume-prefixed DISPLAY_NAME, no
+extension, empty-name fallback, illegal and control characters, long-name truncation, reserved names
+case-insensitive). **80 tests** green.
 
 ## [0.30.1] - 2026-12-06
 

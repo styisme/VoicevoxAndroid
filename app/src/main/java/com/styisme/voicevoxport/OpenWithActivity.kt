@@ -41,6 +41,18 @@ class OpenWithActivity : AppCompatActivity() {
         }
 
         val name = displayName(uri)
+
+        // 声库（0.31.0）：`.vvm` 是二进制 zip，不能用「判工程」那一套读文本。
+        // 只认扩展名 + zip 魔数，别把用户的工程文件当声库塞进来。
+        if (isVoicebank(name, uri)) {
+            LogStore.add("open", "external $name -> voicebank")
+            val target = VoicebankActivity.intentForImport(this, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(target)
+            finish()
+            return
+        }
+
         val detected = detect(uri, name)
         LogStore.add("open", "external $name -> ${detected.kind} (${detected.detail})")
 
@@ -57,6 +69,26 @@ class OpenWithActivity : AppCompatActivity() {
         target.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(target)
         finish()
+    }
+
+    /**
+     * 是不是一个声库：扩展名 `.vvm`（大小写不敏感），或者内容是 zip（`PK\x03\x04`）。
+     *
+     * 只看扩展名时会漏掉 provider 不报名字的情况；只看魔数又会把任何 zip 都当声库。
+     * 两条一起用：名字带 `.vvm` 就认，没名字但读到的头是 zip 也认（真正的格式校验在
+     * [VoicebankImporter] 落盘时用 CORE 做，那里失败会删文件并给出人话）。
+     */
+    private fun isVoicebank(name: String, uri: Uri): Boolean {
+        if (name.endsWith(".vvm", ignoreCase = true)) return true
+        val head = runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                val magic = ByteArray(4)
+                val read = input.read(magic)
+                read == 4 && magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
+                    magic[2] == 3.toByte() && magic[3] == 4.toByte()
+            }
+        }.getOrNull() ?: false
+        return head
     }
 
     /** `ACTION_VIEW` 的 data，或 `ACTION_SEND` 的 `EXTRA_STREAM`；两者都没有就放弃。 */

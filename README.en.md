@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.30.1)
+# VOICEVOX Mobile (Android port / 0.31.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.30.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.31.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,34 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-7. 0.31.0: importing your own voicebanks
+
+Until 0.30.x there were exactly two ways a voicebank could get in: the bundled `0.vvm`, and a download
+from the official GitHub repository. Your own trained `.vvm` could not — `filesDir/voicevox/models/` is
+app-private, and nothing on a phone without root can write there. This release adds pick-a-file →
+copy-in → usable-immediately.
+
+- **One menu entry**: "Import voicebank…" on the voicebank screen opens the system picker. `.vvm` has no
+  registered MIME type, so the filter is `*/*` and the real gate is validation after the copy — more
+  reliable than MIME sniffing, and it never leaves files greyed out.
+- **The same safety boundary as downloads**: write `.part` then rename (a process killed mid-copy leaves
+  no half model behind); validate with CORE's `VoiceModelFile` before committing (a random zip or image
+  fails right here instead of corrupting the character list on the next start); de-duplicate by model id
+  (`loadedModels` only compares filenames and cannot stop the same voicebank arriving under a new name).
+- **Names are normalised first**: a provider's `DISPLAY_NAME` can be anything — a whole path
+  (`primary:Download/x.vvm`), no extension (`document`), illegal characters. Take the last segment,
+  clean it, append `.vvm`, cap the base at 64 characters and always keep the extension.
+- **Collisions with bundled packs are refused**: overwriting `0.vvm` would make the loaded model id clash
+  with the bundled `s0.vvm`, and the catalogue would report your file as "official pack installed".
+- **Openable from a file manager too**: a separate pair of VIEW filters for `.vvm` (typed and untyped).
+  Tap the file → open with this app → it lands on the voicebank screen and imports immediately. The router
+  only checks the extension plus the zip magic (`PK\x03\x04`) and stays out of the project text detection.
+- **A "My voicebanks" section**: `.vvm` files outside the official catalogue (imported here or from the
+  GitHub screen) get their own group with a count, individual delete, and they count toward the disk total.
+- **No hot swap**: CORE only offers `loadVoiceModel`, with no way to unload a single model. To replace a
+  character's model, delete the old one and restart — that limit is spelled out in the failure message
+  instead of letting people retry the same file forever.
 
 ## 7s-6. 0.30.0: letting Android know (double-click a project in a file manager)
 

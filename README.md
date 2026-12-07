@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.30.1）
+# VOICEVOX Mobile（Android 移植版 / 0.31.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.30.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.31.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,29 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二七、0.31.0：导入自己的声库
+
+到 0.30.x 为止，声库只有两条进来的路：随包内置的 `0.vvm`，和从 GitHub 官方仓库下载。
+自己训出来的 `.vvm` 反而进不来——`filesDir/voicevox/models/` 是应用私有目录，手机上没 root 谁也塞不进去。
+这一版补上「选文件 → 拷进来 → 立刻能用」。
+
+- **一个菜单项**：声库页右上角「导入声库…」调系统文件选择器。`.vvm` 没有公认 MIME，只能放开 `*/*`
+  让用户自己挑，选错了由落盘校验挡回去——校验比按 MIME 过滤可靠，也不会出现「文件灰着选不了」。
+- **同一套安全边界**：先写 `.part` 再改名（拷到一半被系统杀掉不会留下半个文件被当成声库）；
+  落盘前用 CORE 的 `VoiceModelFile` 真解析一次（随手选的 zip / 图片在这里就失败，不会等到下次启动把角色表带崩）；
+  按 model id 去重（`loadedModels` 只按文件名去重，挡不住「同一个声库换个名字再导一次」）。
+- **名字先规范化**：provider 给的 `DISPLAY_NAME` 什么都可能有——带整条路径（`primary:Download/x.vvm`）、
+  没有后缀（`document`）、带非法字符。统一取末段、清洗字符、补 `.vvm`，主体限 64 字符、后缀一定留着。
+- **与内置包同名的直接拒绝**：覆盖 `0.vvm` 会让引擎里已加载的 model id 和内置 `s0.vvm` 撞车，
+  目录表也会把你的文件当成「官方包已安装」。
+- **文件管理器里也能开**：清单里给 `.vvm` 另加一组 VIEW 过滤器（带/不带 MIME 各一条），
+  点文件 → 用本 App 打开 → 直接落到声库页并开始导入。路由只认扩展名 + zip 魔数（`PK\x03\x04`），
+  不掺进工程那套文本判定。
+- **「我的声库」分组**：不在官方目录里的 `.vvm`（这里导入的、GitHub 页装的）单独成组，带数量标题、
+  可单独删除，容量也计入统计。
+- **不支持热替换**：声库只有 `loadVoiceModel`，没有卸载单个模型的接口。想换同一个角色的新版本，
+  先删旧的再重启——这条限制在失败提示里写清楚了，不让用户反复试同一个文件。
 
 ## 七之二六、0.30.0：把文件关联交给安卓（在文件管理器里双击就能开）
 

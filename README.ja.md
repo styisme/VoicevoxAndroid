@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.30.1）
+# VOICEVOX Mobile（Android 移植版 / 0.31.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.30.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.31.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,34 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-7. 0.31.0：自分の音声モデルを取り込む
+
+0.30.x までは音声モデルの入り口が2つしかありませんでした：同梱の `0.vvm` と、GitHub 公式リポジトリからの
+ダウンロードです。自分で学習した `.vvm` は逆に入りませんでした——`filesDir/voicevox/models/` は
+アプリ専用領域で、root のないスマホからは誰も書き込めません。今回その穴を塞ぎます：
+ファイルを選ぶ → コピーする → すぐ使える。
+
+- **メニュー項目ひとつ**：音声モデル画面の右上「音声モデルを取り込む…」でシステムのファイル選択が開きます。
+  `.vvm` に公認 MIME は無いので `*/*` で開放し、本当の関門はコピー後の検証です——MIME 判定より確実で、
+  「ファイルが灰色で選べない」ことも起きません。
+- **ダウンロードと同じ安全境界**：`.part` に書いてから改名（コピー途中で殺されても半端なファイルが
+  音声モデルとして残らない）、確定前に CORE の `VoiceModelFile` で本当に解析（適当な zip や画像は
+  ここで失敗し、次回起動でキャラクター表を壊さない）、model id で重複排除（`loadedModels` は
+  ファイル名しか見ないので、同じモデルを別名で入れるのを止められません）。
+- **名前は先に正規化**：provider の `DISPLAY_NAME` は何でもあり得ます——パス全体
+  （`primary:Download/x.vvm`）、拡張子なし（`document`）、不正な文字。末尾セグメントを取り、
+  文字を整え、`.vvm` を補い、本体は64文字まで、拡張子は必ず残します。
+- **同梱パックと同名は拒否**：`0.vvm` を上書きすると読み込み済みの model id が同梱の `s0.vvm` と
+  衝突し、カタログもあなたのファイルを「公式パック導入済み」と表示してしまいます。
+- **ファイルマネージャからも開ける**：`.vvm` 用に VIEW フィルタを別に一組（MIME あり/なし）。
+  ファイルをタップ → 本アプリで開く → 音声モデル画面に落ちてそのまま取り込み。ルータは拡張子と
+  zip マジック（`PK\x03\x04`）だけを見て、プロジェクトのテキスト判定には混ざりません。
+- **「マイ音声モデル」セクション**：公式カタログ外の `.vvm`（ここで取り込んだもの、GitHub 画面から
+  入れたもの）を件数付きの別グループにまとめ、個別削除でき、容量も合計に入ります。
+- **ホットスワップ不可**：CORE は `loadVoiceModel` だけで、単体モデルを外す手段がありません。
+  同じキャラクターの新版に替えるには古い方を消して再起動——この制限は失敗メッセージに明記し、
+  同じファイルを延々と再試行させません。
 
 ## 7s-6. 0.30.0：Android にファイル関連付けを渡す(ファイルマネージャで開ける)
 

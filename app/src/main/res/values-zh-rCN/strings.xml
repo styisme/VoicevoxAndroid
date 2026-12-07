@@ -246,6 +246,23 @@
     <string name="gh_installed">已安装 %1$s</string>
     <string name="vb_from_github">从 GitHub 安装…</string>
     <string name="vb_extra_info">%1$s · %2$s</string>
+    <!-- 0.31.0：导入自己的声库 -->
+    <string name="vb_import">导入声库…</string>
+    <string name="vb_imported_section">我的声库</string>
+    <string name="vb_section_title">%1$s · %2$d</string>
+    <string name="vb_import_reserved">「%1$s」是内置声库的名字，改个文件名再导入。</string>
+    <string name="vb_import_exists">已经有一个叫「%1$s」的声库了，换个文件名（或先删掉旧的）再导入。</string>
+    <string name="vb_import_unreadable">系统没能给出这个文件的可读数据。</string>
+    <string name="vb_import_read_failed">拷贝失败：%1$s</string>
+    <string name="vb_import_too_small">这个文件太小了，不可能是声库。</string>
+    <string name="vb_import_empty">这个模型里一个角色都没有。</string>
+    <string name="vb_import_not_vvm">这不是能用的 VOICEVOX 声库（.vvm）。只有为 CORE 0.17 构建的模型才装得进来。</string>
+    <string name="vb_import_duplicate">这个声库已经在引擎里了。声库不支持热替换，要换版本请先删掉旧的、重启后再导入。</string>
+    <string name="vb_import_move_failed">没能把模型存成「%1$s」。</string>
+    <string name="vb_import_load_failed">模型加载失败：%1$s</string>
+    <string name="vb_import_done_title">导入完成</string>
+    <string name="vb_import_done">「%1$s」已就绪：新增 %2$d 个角色。</string>
+    <string name="vb_import_failed">导入失败</string>
     <!-- 0.14.0 唱歌 -->
     <string name="song_title">唱歌</string>
     <string name="song_entry">唱歌…</string>
