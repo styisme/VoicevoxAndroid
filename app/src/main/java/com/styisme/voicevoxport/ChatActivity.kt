@@ -210,7 +210,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chat)
-        GuideTour.startIfRequested(this, "chat")
+        GuideTour.startIfRequested(this)
 
         toolbar = findViewById(R.id.toolbar)
         voiceField = findViewById(R.id.voiceField)
@@ -258,13 +258,13 @@ class ChatActivity : AppCompatActivity() {
     private fun maybeAskGuide() {
         if (UiPrefs.guideAsked(this)) return
         ui.post {
-            AlertDialog.Builder(this)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.guide_ask_title)
                 .setMessage(R.string.guide_ask_message)
                 .setPositiveButton(R.string.guide_ask_start) { _, _ ->
                     UiPrefs.setGuideAsked(this, true)
                     // 0.33.0：不再跳到目录页，直接在这一页上对照着带他点
-                    GuideTour.start(this, "chat")
+                    GuideTour.startTour(this)
                 }
                 .setNegativeButton(R.string.guide_ask_skip) { _, _ ->
                     UiPrefs.setGuideAsked(this, true)
@@ -334,7 +334,7 @@ class ChatActivity : AppCompatActivity() {
             true
         }
         R.id.action_guide -> {
-            GuideTour.start(this, "chat")
+            GuideTour.startTour(this)
             true
         }
         R.id.action_language -> {

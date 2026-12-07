@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主页常驻的引导图标：一个取景框 + 中间被点亮的一点，正好是遮罩抠洞的样子 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M4,9 V4 H9"
+        android:strokeColor="?attr/colorOnSurface"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M15,4 H20 V9"
+        android:strokeColor="?attr/colorOnSurface"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M20,15 V20 H15"
+        android:strokeColor="?attr/colorOnSurface"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M9,20 H4 V15"
+        android:strokeColor="?attr/colorOnSurface"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M12,12 m-2.2,0 a2.2,2.2 0 1,1 4.4,0 a2.2,2.2 0 1,1 -4.4,0"
+        android:fillColor="?attr/colorPrimary" />
+</vector>

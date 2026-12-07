@@ -1,5 +1,6 @@
 package com.styisme.voicevoxport
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -14,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
 import kotlin.math.max
 
 /**
@@ -29,7 +31,11 @@ class TourOverlayView(
     context: Context,
     private val container: ViewGroup,
     private val steps: List<TourStep>,
+    private val pageIndex: Int,
+    private val single: Boolean,
 ) : FrameLayout(context) {
+
+    private val host: Activity? = context as? Activity
 
     private var index = 0
     private var target: View? = null
@@ -38,16 +44,20 @@ class TourOverlayView(
     private var placed = false
 
     private val cornerPx = dp(14f)
-    private val dimPaint = Paint().apply { color = 0xCC000000.toInt() }
+    // M3 的 scrim 用不透明黑，压低到七成：既要压住页面，也要让人看得见底下大概是哪一屏
+    private val dimPaint = Paint().apply { color = 0xB3000000.toInt() }
     private val clearPaint = Paint().apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
+    private val accent: Int = MaterialColors.getColor(
+        context, com.google.android.material.R.attr.colorPrimary, 0xFF6750A4.toInt()
+    )
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF5B9BFF.toInt()
+        color = accent
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
     }
-    private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x555B9BFF }
+    private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
 
     private var pulse = 0f
     private var pulsing = false
@@ -67,7 +77,7 @@ class TourOverlayView(
         // 遮罩本身就是一层窗口内容，气泡跟着一起加进来
         addView(bubble)
         nextButton.setOnClickListener { advance() }
-        skipButton.setOnClickListener { finish() }
+        skipButton.setOnClickListener { stopTour() }
     }
 
     /** 目标会随软键盘、滚动移动：跟着重量，而不是只量一次。 */
@@ -110,7 +120,19 @@ class TourOverlayView(
         bodyText.setText(step.bodyRes)
         val isLast = i == steps.size - 1
         nextButton.visibility = if (step.mode == TourMode.SHOW) View.VISIBLE else View.GONE
-        nextButton.setText(if (isLast) R.string.tour_done else R.string.tour_next)
+        // 最后一步不再写「开始用吧」：这一段结束要去下一页，按钮得说清去哪儿
+        nextButton.text = if (!isLast) {
+            getStringFmt(R.string.tour_next)
+        } else if (single) {
+            getStringFmt(R.string.tour_done)
+        } else {
+            val nextTitle = GuideTour.nextTitleRes(pageIndex)
+            if (nextTitle != null) {
+                getStringFmt(R.string.tour_next_station, resources.getString(nextTitle))
+            } else {
+                getStringFmt(R.string.tour_tour_done)
+            }
+        }
         tapHint.visibility = if (step.mode == TourMode.TAP) View.VISIBLE else View.GONE
         pulsing = step.mode == TourMode.TAP
         addressTarget()
@@ -256,12 +278,22 @@ class TourOverlayView(
         }
     }
 
+    /** 本段走完：交给 GuideTour 决定去下一页还是回对话页。 */
     private fun finish() {
         pulsing = false
         removeCallbacks(follow)
-        GuideTour.release()
         val parent = parent as? ViewGroup ?: return
         parent.removeView(this)
+        val activity = host ?: return
+        GuideTour.onSegmentFinished(activity, pageIndex, single)
+    }
+
+    /** 用户按「跳过引导」：整条导览到此为止，不再带他去下一页。 */
+    private fun stopTour() {
+        pulsing = false
+        removeCallbacks(follow)
+        GuideTour.release()
+        (parent as? ViewGroup)?.removeView(this)
     }
 
     private fun getStringFmt(resId: Int, vararg args: Any): String = resources.getString(resId, *args)

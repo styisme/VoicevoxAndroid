@@ -37,6 +37,8 @@ class TtsSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityTtsSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        GuideTour.startIfRequested(this)
+
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { finish() }

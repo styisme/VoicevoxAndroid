@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.33.1）
+# VOICEVOX Mobile（Android 移植版 / 0.34.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.33.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.34.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,23 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之三一、0.34.0：一条路线走完六块功能，入口留在主页
+
+0.33.x 只有对话页和唱歌页能被带着走。页面一多，逐页挂按钮就变回「到处是入口」。这一版改成一条固定路线：
+
+```
+对话页 → 声库 → 唱歌 → 单句合成 → 系统朗读 → 设置与 API
+```
+
+- **每段自己收尾**：最后一步的按钮写「下一站：xx」，点了把用户带过去，下一页在 `onCreate` 末尾重新盖上遮罩；
+  六段走完回对话页，并把导览用的 Activity 从栈上清掉（`CLEAR_TOP | SINGLE_TOP`），不会留下一串空页面。
+- **入口收敛，但该留的留**：主页工具栏常驻一个引导图标（不是溢出菜单里的一项）；首次启动的询问还在，
+  选跟随即开始整条路线；设置页那张卡也还在，进的是文字版目录。三个入口都通向同一套内容，只是深浅不同。
+- **气泡改 Material 3**：`MaterialCardView`（Elevated）+ `TextButton` + filled 按钮，文字走
+  `colorOnSurface` / `colorOnSurfaceVariant`，高亮圈取主题 `colorPrimary`，遮罩 70% 黑。原来那套写死的
+  深色卡片在浅色主题下像另一套 UI，现在跟着主题走。首次询问也换成 `MaterialAlertDialogBuilder`。
+- **跳过只停这一条**：气泡右上「跳过引导」不再把用户送去下一页，直接收掉遮罩留在当前页。
 
 ## 七之三十、0.33.0：遮罩盖住界面，在真页面上手把手点
 

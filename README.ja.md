@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.33.1）
+# VOICEVOX Mobile（Android 移植版 / 0.34.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.33.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.34.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,27 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-11. 0.34.0：6 つの画面を 1 本の道で、入口はホームに 1 つ
+
+0.33.x で歩けるのは会話と歌唱だけでした。画面が増えるほど、各画面にボタンを置くと「入口だらけ」に戻ります。
+今回は固定の道にします。
+
+```
+会話 → 声庫 → 歌唱 → 単文合成 → システム読み出し → 設定と API
+```
+
+- **各段が自分で締める**：最後のステップは「次は：...」で、押すと移動し、次のページが `onCreate` の
+  最後で幕をかけ直します。6 段を終えると会話ページへ戻り、ガイド用の Activity をスタックから片付けます
+  (`CLEAR_TOP | SINGLE_TOP`)。空のページが連なることはありません。
+- **入口は絞るが、必要なものは残す**：会話ページのツールバーに常駐アイコン(オーバーフロー項目ではない)。
+  初回の確認は残り、始めると全ルート。設定ページのカードも残り、文字版の目次へ。3 つとも同じ内容へ、
+  深さだけが違います。
+- **吹き出しは Material 3**：`MaterialCardView`(Elevated)とテキスト/フィルドボタン、文字は
+  `colorOnSurface` / `colorOnSurfaceVariant`、リングはテーマの `colorPrimary`、幕は 70% の黒。
+  固定の暗いカードは明るいテーマで別 UI に見えましたが、今はテーマに従います。初回の確認は
+  `MaterialAlertDialogBuilder` に。
+- **スキップはこの道だけ止める**：右上の「ガイドをやめる」は次へ連れて行かず、幕を外してその場に留まります。
 
 ## 7s-10. 0.33.0：実画面に幕をかけて、その場で押させる
 

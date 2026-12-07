@@ -6,31 +6,46 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 引导步骤表是纯数据，能在 JVM 上验：页面对不对、步骤数对不对、目标 ID 有没有指到真控件、
- * 有没有把「必须点」写成「只是讲」导致用户卡在一个点不动的洞上。
+ * 导览路线是纯数据，能在 JVM 上验：
+ * 覆盖到哪些功能页、顺序对不对、每一步有没有指到真控件、每一段有没有「下一站」的收尾。
  *
- * 不测遮罩绘制与点击转发：那需要真实的窗口与测量，属于仪器测试的范畴。
+ * 不测遮罩绘制与点击转发：那需要真实窗口与测量，属于仪器测试。
  */
 class GuideTourTest {
 
     @Test
-    fun chatAndSongHaveTours() {
-        assertTrue(GuideTour.hasTour("chat"))
-        assertTrue(GuideTour.hasTour("song"))
+    fun routeCoversEveryFeatureScreen() {
+        // 入口只有一个按钮，那一条路必须把六块功能都走到，缺一段就是「有的地方没有指南」
+        assertEquals(
+            listOf("chat", "voicebank", "song", "synth", "tts", "settings"),
+            GuideTour.pages.map { it.key }
+        )
     }
 
     @Test
-    fun unknownPageHasNoTour() {
-        assertTrue(!GuideTour.hasTour("settings"))
-        assertTrue(!GuideTour.hasTour(""))
+    fun everyPageHasStepsAndAnActivity() {
+        GuideTour.pages.forEach { page ->
+            assertTrue("${page.key} 没有步骤", page.steps.isNotEmpty())
+            assertNotNull("${page.key} 没有目标页面", page.activity)
+        }
     }
 
     @Test
     fun everyStepPointsAtARealId() {
-        listOf("chat", "song").forEach { page ->
-            GuideTour.stepsFor(page).forEach { step ->
-                assertTrue("$page 有步骤没指到控件", step.targetId != 0)
+        GuideTour.pages.forEach { page ->
+            page.steps.forEach { step ->
+                assertTrue("${page.key} 有步骤没指到控件", step.targetId != 0)
+                assertTrue(step.titleRes != 0)
+                assertTrue(step.bodyRes != 0)
             }
+        }
+    }
+
+    @Test
+    fun eachChapterEndsOnAShowStep() {
+        // 每段最后一步只讲解：点了就自动去下一页，不能让用户卡在一个会跳页的洞上
+        GuideTour.pages.forEach { page ->
+            assertEquals("${page.key} 的收尾步骤应为只讲解", TourMode.SHOW, page.steps.last().mode)
         }
     }
 
@@ -38,7 +53,6 @@ class GuideTourTest {
     fun chatStepsAreTheFourFirstMoves() {
         val steps = GuideTour.stepsFor("chat")
         assertEquals(4, steps.size)
-        // 顺序就是用户第一次要做的事：选声库 → 写一句 → 合成 → 找菜单
         assertEquals(R.id.voiceInput, steps[0].targetId)
         assertEquals(R.id.chatInput, steps[1].targetId)
         assertEquals(R.id.buttonSend, steps[2].targetId)
@@ -46,21 +60,19 @@ class GuideTourTest {
     }
 
     @Test
-    fun everyTourEndsOnAShowStep() {
-        // 最后一步不该要求点击：工具栏那一下是只讲解的，硬要用户点会打开菜单把遮罩顶掉
-        listOf("chat", "song").forEach { page ->
-            val last = GuideTour.stepsFor(page).last()
-            assertEquals("$page 的收尾步骤应为只讲解", TourMode.SHOW, last.mode)
+    fun nextStationTitlesExistForAllButTheLast() {
+        GuideTour.pages.indices.forEach { i ->
+            val hasNext = i + 1 < GuideTour.pageCount()
+            val title = GuideTour.nextTitleRes(i)
+            if (hasNext) assertNotNull("第 $i 段缺下一站标题", title)
+            else assertEquals("最后一段不该有下一站", 0, title ?: 0)
         }
     }
 
     @Test
-    fun tapStepsHaveCopy() {
-        listOf("chat", "song").forEach { page ->
-            GuideTour.stepsFor(page).forEach { step ->
-                assertNotNull(step.titleRes)
-                assertNotNull(step.bodyRes)
-            }
-        }
+    fun unknownPageHasNoTour() {
+        assertTrue(!GuideTour.hasTour(""))
+        assertTrue(!GuideTour.hasTour("nope"))
+        assertEquals(-1, GuideTour.indexOfPage("nope"))
     }
 }

@@ -34,6 +34,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        GuideTour.startIfRequested(this)
+
         setSupportActionBar(binding.toolbar)
         // 从对话页的齿轮进来：给一个返回箭头，点它回对话页
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

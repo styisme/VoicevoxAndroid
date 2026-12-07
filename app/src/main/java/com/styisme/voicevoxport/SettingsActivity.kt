@@ -39,6 +39,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        GuideTour.startIfRequested(this)
+
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setNavigationOnClickListener { finish() }
@@ -60,7 +62,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnSynth.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
         }
-        // 0.32.0：指南入口常驻，跳过首次询问的人也能从这里回来看（打开的是目录，可挑章节）
+        // 指南入口三处之一：设置页这张卡进文字目录，主页那个按钮进实屏导览
         binding.btnGuide.setOnClickListener {
             startActivity(GuideActivity.intent(this))
         }

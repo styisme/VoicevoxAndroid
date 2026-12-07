@@ -570,4 +570,43 @@
     <string name="tour_song_3_b">Tap an empty spot and a note appears. Drag it to change pitch; the strip underneath is volume and intensity.</string>
     <string name="tour_song_4_t">Import and export are top right</string>
     <string name="tour_song_4_b">The menu holds audio import, export everything and playback settings, which is the way out of a finished song.</string>
+
+    <string name="tour_page_chat">the chat page</string>
+    <string name="tour_page_voicebank">voicebanks</string>
+    <string name="tour_page_song">singing</string>
+    <string name="tour_page_synth">one-line synthesis</string>
+    <string name="tour_page_tts">system read-aloud</string>
+    <string name="tour_page_settings">settings and the API</string>
+    <string name="tour_next_station">Next: %1$s</string>
+    <string name="tour_tour_done">Tour over, back to chat</string>
+
+    <string name="tour_bank_1_t">Tap a character to use it</string>
+    <string name="tour_bank_1_b">This screen lists every voicebank you have. Tap any card and it becomes the current character, and the chat and singing pages follow along.</string>
+    <string name="tour_bank_2_t">New voices are in the top-right menu</string>
+    <string name="tour_bank_2_b">From the menu you can download official voicebanks, import ones others made, and remove what you do not want. Downloads show up here on their own.</string>
+
+    <string name="tour_synth_1_t">One-line synthesis picks a voice too</string>
+    <string name="tour_synth_1_b">This page does a single sentence: pick the character, set the knobs, listen. It shares the same voicebanks as chat.</string>
+    <string name="tour_synth_2_t">Three sliders</string>
+    <string name="tour_synth_2_b">Speed, pitch and intonation. Right is faster and higher, left is slower and lower; the middle is the default if it sounds off.</string>
+    <string name="tour_synth_3_t">Write the line here</string>
+    <string name="tour_synth_3_b">Press the button below to hear it. No back-and-forth here: change one word, synthesize again, done.</string>
+
+    <string name="tour_tts_1_t">Pick the voice used for reading aloud</string>
+    <string name="tour_tts_1_b">When another app reads text, it uses the voicebank set here. Open it and pick one, and all system reading switches to it.</string>
+    <string name="tour_tts_2_t">Turn it on in the system</string>
+    <string name="tour_tts_2_b">This button opens the system text-to-speech settings. Select our entry and make it the default, otherwise other apps keep their own engine.</string>
+    <string name="tour_tts_3_t">Mora length and pauses</string>
+    <string name="tour_tts_3_b">These sliders shape the rhythm: mora length, pause between sentences, and leading and trailing silence. Tune by ear, no need to get it perfect at once.</string>
+
+    <string name="tour_set_1_t">Settings can reach the voicebanks too</string>
+    <string name="tour_set_1_b">Every settings entry lives on this page. Tapping here goes to the same place as the previous stop, just with fewer steps.</string>
+    <string name="tour_set_2_t">Lend the voicebank to a computer</string>
+    <string name="tour_set_2_b">Turning this on starts a local server. Software on the computer points at the address and synthesizes with the voicebanks here, without a second copy of the models.</string>
+    <string name="tour_set_3_t">Read-aloud settings are here as well</string>
+    <string name="tour_set_3_b">Tap this row for the detailed system read-aloud settings. That is the end of the tour, and the button on the chat page can run it again later.</string>
+    <string name="tour_synth_4_t">Loop and export are top right</string>
+    <string name="tour_synth_4_b">The menu exports this sentence as audio, saves it into a project, or lets you try other readings of it.</string>
+    <string name="tour_set_4_t">The rest of this page</string>
+    <string name="tour_set_4_b">Cache clearing, acceleration (CPU or GPU), logs and crash records are the rows below. That is the end of the tour.</string>
 </resources>

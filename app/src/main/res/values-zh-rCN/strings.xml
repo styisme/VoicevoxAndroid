@@ -568,4 +568,43 @@
     <string name="tour_song_3_b">点空白处就会出现一个音符，拖它改音高，下面那一条是音量与力度。</string>
     <string name="tour_song_4_t">导出与导入在右上角</string>
     <string name="tour_song_4_b">菜单里有导入音频、导出全部、播放设置，做完整首歌就从那里走。</string>
+
+    <string name="tour_page_chat">对话页</string>
+    <string name="tour_page_voicebank">声库</string>
+    <string name="tour_page_song">唱歌</string>
+    <string name="tour_page_synth">单句合成</string>
+    <string name="tour_page_tts">系统朗读</string>
+    <string name="tour_page_settings">设置与 API</string>
+    <string name="tour_next_station">下一站：%1$s</string>
+    <string name="tour_tour_done">导览结束，回到对话页</string>
+
+    <string name="tour_bank_1_t">点一个角色就用它</string>
+    <string name="tour_bank_1_b">这一屏是所有能用的声库。点任意一张卡，它就变成当前角色——对话页、唱歌页会一起跟着换。</string>
+    <string name="tour_bank_2_t">要新声音，右上角菜单</string>
+    <string name="tour_bank_2_b">菜单里能下载官方声库、导入别人做的、也能删掉不要的。下载完会自动出现在这一屏。</string>
+
+    <string name="tour_synth_1_t">单句合成也能选声库</string>
+    <string name="tour_synth_1_b">这一页只做一句话：选好角色，调参数，直接听。和对话页用的是同一套声库。</string>
+    <string name="tour_synth_2_t">三个滑块</string>
+    <string name="tour_synth_2_b">语速、音高、语调。往右更快更高，往左更慢更低；听不惯就拉回中间，那里是默认。</string>
+    <string name="tour_synth_3_t">在这里写要念的话</string>
+    <string name="tour_synth_3_b">写完按下面的按钮就能听。这里不需要来回对话，改一个字再合成一次就够。</string>
+
+    <string name="tour_tts_1_t">先指定朗读用的角色</string>
+    <string name="tour_tts_1_b">别的 App 念字时用的就是这里的声库。点开选一个，全系统的朗读都换成它。</string>
+    <string name="tour_tts_2_t">去系统里打开它</string>
+    <string name="tour_tts_2_b">点这个按钮会跳到系统的文字转语音设置，把我们这一项选中、设为默认，别的 App 才会用上。</string>
+    <string name="tour_tts_3_t">长短音与停顿</string>
+    <string name="tour_tts_3_b">这里的滑块管朗读节奏：音拍长度、句间停顿、前后留白。按自己的听感调，不用一次调准。</string>
+
+    <string name="tour_set_1_t">设置页也能直接进声库</string>
+    <string name="tour_set_1_b">所有设置的入口都在这一页。点这里就和上一站是同一个地方，只是少走几步。</string>
+    <string name="tour_set_2_t">把声库借给电脑</string>
+    <string name="tour_set_2_b">打开这个开关会起一个本地服务，电脑上的软件填上地址就能用这里的声库合成，不用装第二份模型。</string>
+    <string name="tour_set_3_t">朗读设置也在这里</string>
+    <string name="tour_set_3_b">点这一行进系统朗读的详细设置。导览到这里就结束了，之后从主页那个按钮还能再走一遍。</string>
+    <string name="tour_synth_4_t">循环与导出在右上角</string>
+    <string name="tour_synth_4_b">菜单里能导出这一句的音频、把它存成工程，或者拿它试不同的念法。</string>
+    <string name="tour_set_4_t">这一页的其余开关</string>
+    <string name="tour_set_4_b">缓存清理、加速方式（CPU / GPU）、日志与崩溃记录都在下面几行，导览到这里结束。</string>
 </resources>

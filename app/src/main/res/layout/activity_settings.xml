@@ -329,7 +329,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ================= 操作指南（0.32.0） ================= -->
+            <!-- ================= 操作指南（0.32.0，0.34.0 保留） ================= -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="match_parent"
@@ -358,10 +358,10 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnGuide"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="8dp"
                         android:text="@string/guide_open_toc" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

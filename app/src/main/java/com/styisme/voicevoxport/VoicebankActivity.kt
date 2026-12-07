@@ -60,6 +60,8 @@ class VoicebankActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_voicebank)
+        GuideTour.startIfRequested(this)
+
         toolbar = findViewById(R.id.toolbar)
         summary = findViewById(R.id.summary)
         progress = findViewById(R.id.progress)

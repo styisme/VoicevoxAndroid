@@ -203,7 +203,8 @@ class GuideActivity : AppCompatActivity() {
                     // 0.33.0：进页面后直接在那个界面上对照着点一遍（没有 tour 的页面就只打开）
                     val intent = Intent(this@GuideActivity, target)
                     if (GuideTour.hasTour(chapterKey)) {
-                        intent.putExtra(GuideTour.EXTRA_PAGE, chapterKey)
+                        intent.putExtra(GuideTour.EXTRA_SEGMENT, GuideTour.indexOfPage(chapterKey))
+                        intent.putExtra(GuideTour.EXTRA_SINGLE, true)
                     }
                     startActivity(intent)
                 }

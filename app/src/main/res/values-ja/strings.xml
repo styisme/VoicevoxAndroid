@@ -568,4 +568,43 @@
     <string name="tour_song_3_b">空いている場所をタップすると音符が出ます。ドラッグで音程を変え、下の帯が音量と強さです。</string>
     <string name="tour_song_4_t">読み込みと書き出しは右上</string>
     <string name="tour_song_4_b">メニューに音声の読み込み、すべて書き出し、再生設定があります。曲ができたらそこから出ます。</string>
+
+    <string name="tour_page_chat">会話ページ</string>
+    <string name="tour_page_voicebank">声庫</string>
+    <string name="tour_page_song">歌唱</string>
+    <string name="tour_page_synth">単文合成</string>
+    <string name="tour_page_tts">システム読み出し</string>
+    <string name="tour_page_settings">設定と API</string>
+    <string name="tour_next_station">次は：%1$s</string>
+    <string name="tour_tour_done">ガイド終了、会話ページへ戻る</string>
+
+    <string name="tour_bank_1_t">キャラクターをタップすると使えます</string>
+    <string name="tour_bank_1_b">この画面に使える声庫が並びます。カードをタップすると現在のキャラクターになり、会話ページも歌唱ページも一緒に切り替わります。</string>
+    <string name="tour_bank_2_t">新しい声は右上のメニュー</string>
+    <string name="tour_bank_2_b">公式声庫のダウンロード、他の人が作ったものの読み込み、不要なものの削除ができます。落としたものはこの画面に自動で出ます。</string>
+
+    <string name="tour_synth_1_t">単文合成でも声を選びます</string>
+    <string name="tour_synth_1_b">このページは 1 文だけ：キャラクターを選び、つまみを調整して、そのまま聴きます。声庫は会話ページと同じです。</string>
+    <string name="tour_synth_2_t">3 つのスライダー</string>
+    <string name="tour_synth_2_b">速さ、高さ、抑揚。右へ動かすと速く高く、左で遅く低く。違和感があれば真ん中に戻すと既定値です。</string>
+    <string name="tour_synth_3_t">読ませる文はここ</string>
+    <string name="tour_synth_3_b">書いて下のボタンを押すと聴けます。往復は不要で、1 語直してもう一度合成すれば済みます。</string>
+
+    <string name="tour_tts_1_t">読み出しに使う声を決める</string>
+    <string name="tour_tts_1_b">他のアプリが文字を読むとき、ここの声庫が使われます。開いて 1 つ選ぶと、システム全体の読み出しがそれに変わります。</string>
+    <string name="tour_tts_2_t">システム側で有効にする</string>
+    <string name="tour_tts_2_b">このボタンでシステムの音声合成設定へ移動します。この項目を選んで既定にしないと、他のアプリは自前のエンジンを使い続けます。</string>
+    <string name="tour_tts_3_t">音拍の長さと間</string>
+    <string name="tour_tts_3_b">ここのスライダーは読み出しのリズム：音拍の長さ、文の間の休み、前後の余白。耳で合わせればよく、一度で決める必要はありません。</string>
+
+    <string name="tour_set_1_t">設定からも声庫へ行けます</string>
+    <string name="tour_set_1_b">設定の入口はすべてこのページにあります。ここを押すと前の立ち寄り先と同じ場所へ、少し短い道で行けます。</string>
+    <string name="tour_set_2_t">声庫を PC に貸す</string>
+    <string name="tour_set_2_b">このスイッチを入れるとローカルサーバーが起動します。PC のソフトがアドレスを指定すれば、ここの声庫で合成できます。モデルをもう 1 部入れる必要はありません。</string>
+    <string name="tour_set_3_t">読み出しの設定もここ</string>
+    <string name="tour_set_3_b">この行を押すとシステム読み出しの詳細設定へ。ガイドはここまでです。会話ページのボタンからいつでももう一度歩けます。</string>
+    <string name="tour_synth_4_t">ループと書き出しは右上</string>
+    <string name="tour_synth_4_b">メニューからこの文の音声を書き出し、プロジェクトに保存し、別の読み方も試せます。</string>
+    <string name="tour_set_4_t">このページの残りのスイッチ</string>
+    <string name="tour_set_4_b">キャッシュの削除、高速化(CPU / GPU)、ログとクラッシュ記録は下の行にあります。ガイドはここまでです。</string>
 </resources>

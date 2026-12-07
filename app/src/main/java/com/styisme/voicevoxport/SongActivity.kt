@@ -222,7 +222,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         pendingImport = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? Uri
         binding = ActivitySongBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        GuideTour.startIfRequested(this, "song")
+        GuideTour.startIfRequested(this)
 
         roll = binding.roll
         roll.followPlayhead = UiPrefs.rollFollow(this)

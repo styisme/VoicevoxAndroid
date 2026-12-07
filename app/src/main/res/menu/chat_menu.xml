@@ -51,6 +51,7 @@
     <!-- 0.32.0：应用内操作指南。跳过首次询问的人也永远能从菜单把它叫回来。 -->
     <item
         android:id="@+id/action_guide"
+        android:icon="@drawable/ic_guide"
         android:title="@string/guide_title"
-        app:showAsAction="never" />
+        app:showAsAction="always" />
 </menu>

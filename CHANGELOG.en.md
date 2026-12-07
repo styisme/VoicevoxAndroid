@@ -3,7 +3,35 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.33.1 = 44); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.34.0 = 45); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.34.0] - 2026-12-07
+
+The 0.33.x tour only ran on the chat and singing pages; other screens had no way in. This version strings the
+tour into **one route** and folds the entry points down to the single button on the home page, while keeping
+both the first-run prompt and the card in settings.
+
+### Changed
+
+- **One route through six feature screens**: chat, voicebanks, singing, one-line synthesis, system read-aloud,
+  settings and the API, 18 steps. The last step of each segment reads "Next: ..." and carries the user over;
+  the next page puts its own overlay on. The final segment returns to chat and clears the stack.
+- **Entry points**: a permanent guide icon in the chat toolbar (no longer an overflow item); the first-run
+  dialog stays and accepting it starts the whole route; the settings card stays and opens the written table of
+  contents, from which any single chapter can run its own page tour.
+- **The bubble is Material 3 now**: `MaterialCardView` with a text and a filled button, copy on
+  `colorOnSurface` / `colorOnSurfaceVariant`, the highlight ring on the theme `colorPrimary`, scrim at 70% black.
+  No fixed colours are needed for dark or light. The first-run prompt uses `MaterialAlertDialogBuilder`.
+- **Skip stops the route**: the bubble's "skip the tour" no longer sends the user to the next page; it just
+  drops the overlay and stays put.
+- Every segment ends on an explanation-only step: opening a menu would push the overlay out, so it advances
+  from the bubble button instead of a tap.
+
+### Tests
+
+`GuideTourTest` grows to 7 cases: the fixed six-segment order, steps and target activities present, target ids
+non-zero, every segment ending on a SHOW step, the chat order, and a "next station" title for all but the last.
+**104 tests** total, all passing.
 
 ## [0.33.1] - 2026-12-07
 

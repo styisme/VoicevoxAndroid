@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.33.1)
+# VOICEVOX Mobile (Android port / 0.34.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.33.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.34.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,27 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-11. 0.34.0: one route through six screens, one entry on the home page
+
+In 0.33.x only chat and singing could be walked through. As screens multiply, a button on each one just brings
+back "entry points everywhere". This version makes it a fixed route:
+
+```
+chat → voicebanks → singing → one-line synthesis → system read-aloud → settings and the API
+```
+
+- **Each segment closes itself**: the last step reads "Next: ...", takes the user over, and the next page puts
+  the overlay back on at the end of `onCreate`. After the sixth, the tour returns to chat and clears the tour
+  activities from the stack (`CLEAR_TOP | SINGLE_TOP`), so no trail of empty pages is left behind.
+- **Entries folded, not removed**: a permanent guide icon in the chat toolbar (not an overflow item); the
+  first-run prompt stays and starts the whole route; the settings card stays and opens the written contents.
+  All three lead to the same content, at different depths.
+- **The bubble is Material 3**: `MaterialCardView` (elevated) with a text and a filled button, copy on
+  `colorOnSurface` / `colorOnSurfaceVariant`, ring on the theme `colorPrimary`, scrim 70% black. The old fixed
+  dark card looked like a second UI in light mode; now it follows the theme. The first-run prompt uses
+  `MaterialAlertDialogBuilder`.
+- **Skip stops only this route**: the bubble's skip no longer sends the user onward, it just drops the overlay.
 
 ## 7s-10. 0.33.0: the tour happens on the real screen
 
