@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.32.0）
+# VOICEVOX Mobile（Android 移植版 / 0.32.1）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,25 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-9. 0.32.1：「読む」から「一緒にやる」へ
+
+0.32.0 のガイドは 9 本の短文でした。機能の説明はありますが、読んだあと自分でボタンを探す必要がありました。
+今回は動作の連続に変えます。各章をステップに分け、画面には常に今の 1 ステップだけ、指示 1 つと
+「できたらこうなる」1 つを出します。
+
+- **1 ステップ 1 カード**: まず「今これを押す」(二人称の命令形)、次に「できたらこれが見える」。
+  後半は確認できる判定です。ドロップダウンが開く、進捗バーが終わる、最初の音が聞こえる。
+  押しただけで合っているか分からない状態をなくします。
+- **完了ステップはチェック行に**: 現在のカードの上に残るので、下へスクロールしても何番目かを見失いません。
+  「次へ」を押したことが状態そのもので、他に記録は不要。回転時は章ではなくステップが復元されます。
+- **最後のステップは締め**: ボタンが「この章は完了」になり、「おつかれさま」+ 実画面への移動ボタン +
+  「この章をもう一度見る」。出て入り直す必要はありません。
+- **1 項目を二分割**: 三言語の `string-array`、各項目を `§` で動作とヒントに分けます。配列 2 本にすると
+  長さがずれた瞬間に第 2 ステップのヒントが第 3 ステップの動作に付き、翻訳レビューでも気づけません。
+  1 項目なら欠けた半分はそのステップだけに影響します。解析は `GuideSteps`(純 JVM、9 テスト)。
+- **空の章で落ちない**: `clamp(step, total)` は `total = 0` で 0、`percent` も 0、Activity は
+  「まだステップがない」に落ちます。配列を入れ忘れた章は中身の欠落であって、クラッシュではありません。
 
 ## 7s-8. 0.32.0：初回起動で「どこを押すか」が分かる
 

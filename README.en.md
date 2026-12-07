@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.32.0)
+# VOICEVOX Mobile (Android port / 0.32.1)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,24 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-9. 0.32.1: from "read it" to "do it with me"
+
+The 0.32.0 guide was nine short essays: they explained each feature, but you still had to go find the buttons.
+This version turns them into a sequence of actions: every chapter is split into steps, the screen shows only
+the current one, one instruction plus one "you should see".
+
+- **One card per step**: first "tap this now" (second person, imperative), then "here is what should appear".
+  The second half is a check the user can perform: the dropdown opening, the progress bar finishing, the first sound.
+- **Completed steps collapse into checked lines** above the current card, so scrolling never loses count.
+  Tapping "Next" is the state; there is nothing else to track, and rotation restores the step, not chapter 1.
+- **The last step becomes a wrap-up**: the button reads "That is this chapter", followed by "nicely done", a jump
+  button into the real screen, and "Read this chapter again". No need to leave and re-enter.
+- **One item, two halves**: copy lives in `string-array`s, each item split by `§` into action and hint. Two parallel
+  arrays would drift — step 2's hint would land on step 3's action, and no translation review would catch it.
+  Inside one item, a missing half affects only that step. Parsing lives in `GuideSteps` (pure JVM, 9 tests).
+- **Empty chapters do not crash**: `clamp(step, total)` returns 0 when `total = 0`, `percent` returns 0, and the
+  Activity falls back to a "no steps yet" line. A chapter added without its array is missing content, not a crash.
 
 ## 7s-8. 0.32.0: knowing what to tap on first launch
 

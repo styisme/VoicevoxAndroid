@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.32.0）
+# VOICEVOX Mobile（Android 移植版 / 0.32.1）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.32.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.32.1-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,23 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二九、0.32.1：从「读一遍」改成「带着做」
+
+0.32.0 的指南是九篇短文：讲清了每个功能是什么，但读完还得自己找按钮。这一版把它改成一串动作——
+每章拆成步骤，屏幕上永远只有当前这一步，一条指令 + 一条「做完会看到什么」。
+
+- **一步一张卡**：卡上先写「现在按哪里」（第二人称祈使句），再写「做完会看到什么」。后半句是可验证的判据：
+  看到下拉框弹开、看到进度条走完、听到第一声——用户不用猜自己有没有做对。
+- **已完成步骤折成对勾行**：留在当前卡的上方，往下滚也不会忘记做到第几步。点过「下一步」就是对勾，
+  不需要另外记状态；旋转屏幕时 step 会随 `onSaveInstanceState` 回来，不会退回第 1 步。
+- **最后一步换成收尾**：按钮文字变成「这一节学完了」，给出「干得好」+ 一个直达真实页面的按钮 +
+  「重看这一节」。学完不需要退出重进。
+- **一条 item 分两半**：三语文案写在 `string-array` 里，每条用 `§` 隔开「动作 / 提示」。为什么不用两个数组：
+  两个数组长度一旦不一致就会串行——第 2 步的提示会配到第 3 步的动作上，而且翻译时看不出来。
+  放在一条 item 里，缺哪一半都只影响那一步。解析在 `GuideSteps`，纯 JVM，9 条单测。
+- **空章节不崩**：`clamp(step, total)` 在 `total = 0` 时返回 0，`percent` 返回 0，Activity 走「还没有步骤」的兜底分支。
+  以后加章节忘了填数组，是缺内容而不是闪退。
 
 ## 七之二八、0.32.0：一打开就知道该按哪
 

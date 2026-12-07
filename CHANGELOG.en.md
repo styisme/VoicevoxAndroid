@@ -3,7 +3,28 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.32.0 = 41); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.32.1 = 42); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.32.1] - 2026-12-07
+
+The 0.32.0 guide was something to read. This version makes it something to follow: **each chapter is broken into
+steps, the screen shows only the current one, one action plus one "you should see" line, and "Done, next step"
+moves it along.**
+
+### Changed
+
+- Chapter bodies are now steps: 42 across nine chapters. Each step is a card that says what to tap right now and
+  what should appear afterwards, so the user can tell whether it worked instead of tapping and hoping.
+- Completed steps stay above as checked lines, so scrolling down does not lose the thread.
+- The last step's button becomes "That is this chapter", followed by a wrap-up, a jump button and "Read this chapter again".
+- The first-run prompt now speaks in the first person: "I will walk you through it one step at a time".
+- Copy lives in the three-language `string-array`s; one item is split into action and hint by `§`, so a missing half
+  affects only that step and never shifts the rest. Parsing and stepping live in `GuideSteps` (pure JVM).
+
+### Tests
+
+New `GuideStepsTest`, 9 cases (splitting, no separator, trailing separator, a separator inside the hint, clamping,
+empty chapter, last step not wrapping, percentage). **97 tests** total, all passing.
 
 ## [0.32.0] - 2026-12-07
 

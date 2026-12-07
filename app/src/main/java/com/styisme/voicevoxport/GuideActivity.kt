@@ -15,15 +15,17 @@ import com.styisme.voicevoxport.databinding.ActivityGuideBinding
 /**
  * 应用内操作指南（0.32.0）。
  *
- * 三个设计约束：
- * 1. **目录与正文同一个页面**。指南是给人边看边试的，多一层 Activity 只会让返回栈变乱
- *    （从第 5 节按返回，用户期待回目录，而不是回桌面）。
- * 2. **能从任意一节直接开始**。首次进来是目录，点哪节进哪节；「上一节/下一节」只在本节序列里走，
- *    走到头就是「完成」，不强制从头。
- * 3. **正文里带一个直达按钮**。看完第 3 节不知道去哪下载声库，是最常见的一类问题；
- *    每节末尾给一个「打开这个页面」，点下去直接落到那个 Activity。
+ * 形态是「老师带着做」而不是「读一篇说明」：每章拆成一串动作步骤，屏幕上永远只有当前这一步，
+ * 一条指令 + 一条「做完会看到什么」，按掉「做完了，下一步」才翻到下一步。全部做完给一句收尾和
+ * 一个直达按钮，让用户立刻去真实页面复现一遍。
  *
- * 文案全在三语 `strings.xml` 的 `guide_` 系列键；章节顺序与下标钳制在 `GuideCatalog`（纯 JVM，可单测）。
+ * 四个设计约束：
+ * 1. **目录与正文同一个页面**。多一层 Activity 会让返回栈变乱：从第 5 节按返回，用户期待回目录。
+ * 2. **能从任意一节、任意一步开始**。目录里点哪节进哪节；步进只在本章序列里走。
+ * 3. **每步给一个可验证的结果**。「做完会看到」不是客套：它让用户自己判断这一步成没成，
+ *    而不是点了按钮也不知道对不对。
+ * 4. **文案不写死在代码里**。三语 `string-array`，一条 item 用 `§` 分成「动作 / 提示」两半，
+ *    解析与下标钳制在 `GuideSteps`（纯 JVM，可单测）。
  */
 class GuideActivity : AppCompatActivity() {
 
@@ -36,10 +38,12 @@ class GuideActivity : AppCompatActivity() {
 
         private const val MENU_TOC = 9201
         private const val KEY_INDEX = "guide_index"
+        private const val KEY_STEP = "guide_step"
     }
 
     private lateinit var binding: ActivityGuideBinding
     private var index: Int = GuideCatalog.START_TOC
+    private var step: Int = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,26 +64,27 @@ class GuideActivity : AppCompatActivity() {
 
         binding.btnPrev.setOnClickListener {
             val prev = GuideCatalog.previous(index)
-            if (prev >= 0) showChapter(prev)
+            if (prev >= 0) showChapter(prev) else showToc()
         }
         binding.btnNext.setOnClickListener {
-            if (index == GuideCatalog.START_TOC) {
-                showChapter(0)
-            } else {
-                val next = GuideCatalog.next(index)
-                if (next >= 0) showChapter(next) else finish()
+            when {
+                index == GuideCatalog.START_TOC -> showChapter(0)
+                GuideCatalog.next(index) >= 0 -> showChapter(GuideCatalog.next(index))
+                else -> finish()
             }
         }
 
-        // 旋转屏幕回来时保持原处：index 已随 Bundle 恢复，重画即可
+        // 旋转屏幕回来时停在原来那一步，而不是退回本章第 1 步
         val start = savedInstanceState?.getInt(KEY_INDEX, GuideCatalog.START_TOC)
             ?: intent.getIntExtra(EXTRA_START, GuideCatalog.START_TOC)
-        if (start == GuideCatalog.START_TOC) showToc() else showChapter(start)
+        val startStep = savedInstanceState?.getInt(KEY_STEP, 0) ?: 0
+        if (start == GuideCatalog.START_TOC) showToc() else showChapter(start, startStep)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_INDEX, index)
+        outState.putInt(KEY_STEP, step)
     }
 
     // ------------------------------------------------------------------
@@ -88,6 +93,7 @@ class GuideActivity : AppCompatActivity() {
 
     private fun showToc() {
         index = GuideCatalog.START_TOC
+        step = 0
         binding.content.removeAllViews()
         binding.step.text = getString(R.string.guide_toc_hint)
         binding.progress.progress = 0
@@ -112,35 +118,81 @@ class GuideActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 单章正文
+    // 单章：一步一步
     // ------------------------------------------------------------------
 
-    private fun showChapter(rawIndex: Int) {
+    private fun showChapter(rawIndex: Int, rawStep: Int = 0) {
         index = GuideCatalog.clamp(rawIndex)
         val key = GuideCatalog.keyAt(index)
+        val steps = GuideSteps.parseAll(resources.getStringArray(bodyOf(key)))
+        step = GuideSteps.clamp(rawStep, steps.size)
 
         binding.content.removeAllViews()
-        binding.step.text = getString(R.string.guide_step_of, index + 1, GuideCatalog.count())
-        binding.progress.max = GuideCatalog.count()
-        binding.progress.progress = index + 1
+        binding.step.text = getString(
+            R.string.guide_steps_of, step + 1, steps.size
+        ) + " · " + getString(R.string.guide_step_of, index + 1, GuideCatalog.count())
+        binding.progress.max = steps.size
+        binding.progress.progress = step + 1
         binding.btnPrev.visibility = View.VISIBLE
-        binding.btnPrev.isEnabled = index > 0
+        binding.btnPrev.isEnabled = true
         binding.btnNext.text =
             if (GuideCatalog.isLast(index)) getString(R.string.guide_done) else getString(R.string.guide_next)
 
         addHeading(titleOf(key))
         addParagraph(summaryOf(key))
 
-        for (line in resources.getStringArray(bodyOf(key))) {
-            if (line.startsWith("# ")) {
-                addHeading(line.removePrefix("# "), small = true)
-            } else {
-                addParagraph(line)
-            }
+        // 已经做完的步骤折成一行一行的对勾：让「我做到哪了」一眼可见
+        for (i in 0 until step) {
+            addCompleted(steps[i].action)
+        }
+        if (step > 0) binding.content.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(4)
+            )
+        })
+
+        if (steps.isEmpty()) {
+            addParagraph(getString(R.string.guide_no_steps))
+        } else {
+            addStepCard(steps[step], isLast = GuideSteps.isLast(step, steps.size))
         }
 
-        // 本章有对应页面就给一个直达按钮：讲完能立刻摸到，不必读完再自己找菜单
-        actionFor(key)?.let { (labelRes, target) ->
+        binding.scroll.scrollTo(0, 0)
+    }
+
+    /** 当前这一步：编号 + 指令 + 「做完会看到」+ 主按钮。 */
+    private fun addStepCard(current: GuideSteps.Step, isLast: Boolean) {
+        val card = LayoutInflater.from(this)
+            .inflate(R.layout.item_guide_step, binding.content, false)
+        card.findViewById<TextView>(R.id.label).text = getString(R.string.guide_step_label, step + 1)
+        card.findViewById<TextView>(R.id.action).text = current.action
+
+        val hintBox = card.findViewById<LinearLayout>(R.id.hintBox)
+        if (current.hint.isEmpty()) {
+            hintBox.visibility = View.GONE
+        } else {
+            card.findViewById<TextView>(R.id.hint).text = current.hint
+        }
+
+        card.findViewById<MaterialButton>(R.id.btnStep).apply {
+            text = getString(if (isLast) R.string.guide_do_finish else R.string.guide_do_next)
+            setOnClickListener {
+                if (isLast) showChapterDone() else showChapter(index, step + 1)
+            }
+        }
+        binding.content.addView(card)
+    }
+
+    /** 本章最后一步的收尾：一句「干得好」+ 直达真实页面的按钮。 */
+    private fun showChapterDone() {
+        binding.content.removeAllViews()
+        binding.step.text = getString(R.string.guide_step_of, index + 1, GuideCatalog.count())
+        binding.progress.progress = binding.progress.max
+
+        addHeading(getString(R.string.guide_chapter_done_title))
+        addParagraph(getString(R.string.guide_chapter_done_body))
+
+        actionFor(GuideCatalog.keyAt(index))?.let { (labelRes, target) ->
             val button = MaterialButton(
                 this, null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
@@ -158,12 +210,48 @@ class GuideActivity : AppCompatActivity() {
             binding.content.addView(button, lp)
         }
 
+        val replay = MaterialButton(this, null, android.R.attr.borderlessButtonStyle)
+            .apply {
+                text = getString(R.string.guide_replay_chapter)
+                setOnClickListener { showChapter(index, 0) }
+            }
+        val replayLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        replayLp.topMargin = dp(4)
+        binding.content.addView(replay, replayLp)
+
+        binding.btnNext.text =
+            if (GuideCatalog.isLast(index)) getString(R.string.guide_done) else getString(R.string.guide_next)
         binding.scroll.scrollTo(0, 0)
     }
 
     // ------------------------------------------------------------------
     // 小工具
     // ------------------------------------------------------------------
+
+    private fun addCompleted(action: String) {
+        // 用主题的 onSurfaceVariant 而不是写死的灰：深色模式下写死的灰会糊成一片
+        val barColor = com.google.android.material.color.MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888.toInt()
+        )
+        val row = TextView(this).apply {
+            text = getString(R.string.guide_completed_prefix, shorten(action))
+            textSize = 13.5f
+            setTextColor(barColor)
+            setPadding(0, dp(3), 0, dp(3))
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        binding.content.addView(row)
+    }
+
+    /** 对勾行只留一句开头，避免把已完成的长指令再铺一遍。 */
+    private fun shorten(text: String): String {
+        val flat = text.replace("\n", " ").trim()
+        return if (flat.length <= 34) flat else flat.substring(0, 33) + "…"
+    }
 
     private fun addHeading(text: String, small: Boolean = false) {
         val block = LayoutInflater.from(this).inflate(R.layout.item_guide_block, binding.content, false)
