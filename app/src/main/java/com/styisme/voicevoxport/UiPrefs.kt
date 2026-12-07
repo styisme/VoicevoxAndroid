@@ -55,6 +55,17 @@ object UiPrefs {
     /** ずんだもん / ノーマル，0.vvm 里就有，保证首次启动一定有可用声库。 */
     const val DEFAULT_STYLE_ID = 3
 
+    /**
+     * 操作指南是否已经问过（0.32.0）。
+     *
+     * 只记「问过一次」而不记「看完了」：跳过的人下次不该再被弹窗打扰，
+     * 但引导页本身永远能从菜单再打开——两件事分开，才不会出现「跳过之后再也找不到指南」。
+     */
+    fun guideAsked(context: Context) = prefs(context).getBoolean("guide_asked", false)
+    fun setGuideAsked(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("guide_asked", value).apply()
+    }
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }

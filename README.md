@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.31.0）
+# VOICEVOX Mobile（Android 移植版 / 0.32.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.31.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.32.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,28 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之二八、0.32.0：一打开就知道该按哪
+
+0.31.0 之后，这个应用已经有九块功能：对话、单句合成、唱歌、声库、系统朗读、本地 API、三种工程文件、
+语言、日志。对每天用的人来说菜单是肌肉记忆；对第一次装上的人来说，八个溢出菜单项就是一道墙——
+「我该先点哪个」比「怎么点」难得多。这一版补一份应用内指南。
+
+- **目录与正文同一页**：指南是边看边试的东西。如果正文是第二个 Activity，从第 5 节按返回会回到桌面，
+  而不是回目录——用户期待的是后者。所以 `GuideActivity` 用一个 `ScrollView` 装两种模式，返回键直接退出整份指南。
+- **允许从任意一节开始**：目录里九行都能点，点哪节进哪节；同页还留着「上一节/下一节」，但它只负责在这一节序列里挪动，
+  到最后一节变成「完成」。不想听完全程的人，看完第 3 节就能直接去下载声库，不必被「下一步」逼着走完第 9 节。
+- **每节末尾给一个直达按钮**：讲完声库就给「打开声库管理」，讲完系统朗读就给「打开系统朗读设置」。
+  指南最常见的失败不是看不懂，而是看懂了却找不到那个页面。
+- **首次启动只问一次**：`ChatActivity` 在引擎热启动之后弹「要看操作指南吗？」。`post` 排队而不是立刻弹，
+  是因为首帧还在装引擎，这时候盖一个半屏对话框，用户只会觉得卡。选「跳过」也写标记——
+  问过一次就不该再问，跳过的人只是不需要教学，不是不需要这份文档。
+- **「问过」与「看完」分开记**：`UiPrefs.guideAsked` 只记录弹窗是否出现过。指南页本身没有「已读」状态，
+  它永远能从对话页菜单和设置页的卡片重新打开——所以跳过之后不会出现「再也找不到指南」这种事。
+- **文案写在 `string-array` 里**：每章一个数组，`# ` 开头的项渲染成小标题，其余是正文段落。
+  这样加一节只改资源和 `GuideCatalog.chapters` 两处，不用碰排版代码；三语也天然对齐（缺一条会被构建拦住）。
+- **下标一律过钳制**：`GuideCatalog.clamp` 把任何外部下标夹进 `0..8`。旋转屏幕时 `onSaveInstanceState` 带回的旧下标、
+  以后从通知或快捷方式传进来的参数，都不会把页面顶到越界。目录用 `-1` 单独表示，不混进章节序列。
 
 ## 七之二七、0.31.0：导入自己的声库
 

@@ -431,4 +431,142 @@
     <string name="settings_diag_copy">Copy diagnostics</string>
     <string name="diag_copied">Diagnostics copied to clipboard</string>
     <string name="diag_share_unavailable">No app can share this — copied to the clipboard instead</string>
+
+    <!-- ================= 0.32.0 in-app guide ================= -->
+    <string name="guide_title">Guide</string>
+    <string name="guide_toc">Contents</string>
+    <string name="guide_toc_hint">Jump in at any chapter</string>
+    <string name="guide_begin">Start from chapter 1</string>
+    <string name="guide_prev">Back</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_done">Done</string>
+    <string name="guide_step_of">Chapter %1$d of %2$d</string>
+    <string name="guide_chevron">›</string>
+    <string name="guide_intro_title">Nine chapters, about three minutes</string>
+    <string name="guide_intro_body">This guide follows the way a first-time user actually pokes around: get one sentence spoken, then add voicebanks, and only then hand the voices over to other apps. Every chapter stands alone, and the contents below jumps straight to any of them.</string>
+    <string name="guide_intro_hint">Everything below is tappable. Most chapters end with a button that takes you to the screen it just described.</string>
+    <string name="guide_ask_title">Want the guided tour?</string>
+    <string name="guide_ask_message">First time here? Nine short chapters, about three minutes: how to speak your first sentence, swap voicebanks, sing, and let other apps use it. Or skip, and reopen it from the menu whenever you like.</string>
+    <string name="guide_ask_start">Start from chapter 1</string>
+    <string name="guide_ask_skip">Skip, I will poke around</string>
+    <string name="guide_settings_desc">Nine chapters, start anywhere, reopen any time.</string>
+    <string name="guide_open_toc">Open the guide</string>
+    <string name="guide_open_chat">Back to the chat screen</string>
+    <string name="guide_open_voicebanks">Open voicebank manager</string>
+    <string name="guide_open_synth">Open single-sentence synth</string>
+    <string name="guide_open_song">Open the singing screen</string>
+    <string name="guide_open_tts">Open system TTS settings</string>
+    <string name="guide_open_settings">Open settings</string>
+    <string name="guide_1_title">Make one sentence speak</string>
+    <string name="guide_1_sum">The smallest loop on the chat screen: pick a voice, type, synthesize.</string>
+    <string name="guide_2_title">Cards, continuous play, export</string>
+    <string name="guide_2_sum">Everything that happens on that one screen.</string>
+    <string name="guide_3_title">Voicebanks: bundled, downloaded, your own</string>
+    <string name="guide_3_sum">Read this when you want more characters.</string>
+    <string name="guide_4_title">Single-sentence synth and three sliders</string>
+    <string name="guide_4_sum">For one line, or when you only want to tweak parameters.</string>
+    <string name="guide_5_title">The singing screen and piano roll</string>
+    <string name="guide_5_sum">Notes, dynamics, vibrato, sustain.</string>
+    <string name="guide_6_title">Three project formats</string>
+    <string name="guide_6_sum">Talk, sing, and opening a file from a file manager.</string>
+    <string name="guide_7_title">System TTS</string>
+    <string name="guide_7_sum">Let other apps read text with your voices.</string>
+    <string name="guide_8_title">Local API</string>
+    <string name="guide_8_sum">Lend the voicebanks to software on your computer.</string>
+    <string name="guide_9_title">Settings, language, logs</string>
+    <string name="guide_9_sum">Every remaining switch lives here.</string>
+    <string-array name="guide_1_body">
+        <item># 1. Pick a voice</item>
+        <item>The dropdown at the top lists the bundled characters and their styles (Zundamon, Shikoku Metan, ...). You do not need to change it to hear something.</item>
+        <item># 2. Type a sentence</item>
+        <item>Use the box below. Chinese, Japanese and English all work. Sentences are split automatically: a long line is cut at punctuation and synthesized piece by piece.</item>
+        <item># 3. Tap send</item>
+        <item>The send key on the right starts synthesis. The very first time it has to install the engine and models, so wait for the progress bar; after that it is instant.</item>
+        <item># 4. Tap a card to play</item>
+        <item>Results arrive as cards, one per sentence. Tap the play key on a card to hear it; long-press it to open per-mora editing.</item>
+        <item># If there is no sound</item>
+        <item>Check whether the acceleration backend in Settings is wrong, and whether the voicebank was deleted. The log at the bottom of Settings says which step failed.</item>
+    </string-array>
+    <string-array name="guide_2_body">
+        <item># What a card is</item>
+        <item>Each synthesized sentence becomes a card: text, character, duration. Replay or delete them individually.</item>
+        <item># Continuous play</item>
+        <item>"Play all" in the menu reads every card in order; tap it again to stop.</item>
+        <item># Auto-follow while reading</item>
+        <item>A menu toggle. When on, the card being read scrolls into view and gets a tint; after you scroll by hand it waits about 2.5 s before taking over.</item>
+        <item># Export all audio</item>
+        <item>"Export audio" in the menu stitches the whole conversation into one file at a location you choose. For a single line, the single-sentence screen is more direct.</item>
+    </string-array>
+    <string-array name="guide_3_body">
+        <item># The two bundled packs</item>
+        <item>0.vvm is the talk model (4 characters, 10 styles); s0.vvm is the singing model (about 30 characters, 82 singing styles). Both ship inside the APK, ready after install.</item>
+        <item># Download and install from GitHub</item>
+        <item>"Manage voicebanks" lists every pack by character. Downloads verify size and sha256, then hot-load without a restart. For a pack too new to be in the built-in list, use "Install from GitHub...".</item>
+        <item># Import your own voicebank</item>
+        <item>"Import voicebank..." in the menu takes any .vvm (since 0.31.0): it is copied into the private folder, validated, hot-loaded. Handed to you or built yourself, both fine.</item>
+        <item># Tap a .vvm in a file manager</item>
+        <item>Tap the file, choose "open with", pick VOICEVOX Mobile; it lands on the voicebank screen and starts importing.</item>
+        <item># What gets refused</item>
+        <item>A name colliding with 0.vvm / s0.vvm, an existing file with that name, the same voicebank under a new name, or something that is not a .vvm at all: each is refused with a reason. To replace a character\'s model, delete the old one under "My voicebanks", restart, then import: CORE can load models but cannot unload a single one.</item>
+    </string-array>
+    <string-array name="guide_4_body">
+        <item># The three sliders</item>
+        <item>Speed, pitch, intonation. The numbers update as you drag, and the values apply to the next synthesis immediately.</item>
+        <item># Sentence splitting</item>
+        <item>On: cut at punctuation, synthesize each piece, then join. Off: synthesize the whole paragraph at once, more natural prosody but long lines tend to drag.</item>
+        <item># Synthesize / export WAV</item>
+        <item>Two buttons: one plays it, one saves a WAV you can drop straight into an editor.</item>
+        <item># The split hint</item>
+        <item>The line under the text ("N sentences, longest M chars") is the split result; if a piece is too long, adjust the toggle.</item>
+    </string-array>
+    <string-array name="guide_5_body">
+        <item># Pick a singing voice first</item>
+        <item>Singing uses the singing model s0.vvm with 82 singing styles. Choose a character and style on entry.</item>
+        <item># The piano roll</item>
+        <item>Time runs horizontally, pitch vertically. Notes are blocks: drag an edge to resize, drag the middle to move, double-tap to add vibrato.</item>
+        <item># Dynamics and vibrato</item>
+        <item>The thin strip over a note is its dynamics curve; vibrato is a note property. Both are saved with the project.</item>
+        <item># Editing gestures</item>
+        <item>Marquee-select several notes and move or delete them together; snap defaults to eighth notes and can be changed in the menu; "+" sustains, letting the previous note keep singing.</item>
+        <item># Export</item>
+        <item>Export gives you the mixed audio. For something you can edit again, use "Save project".</item>
+    </string-array>
+    <string-array name="guide_6_body">
+        <item># .vvproj</item>
+        <item>The VOICEVOX editor\'s project file. Import and export it from the chat screen menu; imported lines become cards.</item>
+        <item># Singing projects .vvmproj</item>
+        <item>Singing projects use .vvmproj, bound to their own shell, so they never get misrouted to the talk side.</item>
+        <item># Open it from a file manager</item>
+        <item>Tap the file, choose "open with", pick VOICEVOX Mobile; it decides talk or sing and lands on the right screen (since 0.30.0). Still one launcher icon.</item>
+        <item># Do not rename the extension</item>
+        <item>The format is decided by content, not by suffix; renaming only loses you the "open with" entry.</item>
+    </string-array>
+    <string-array name="guide_7_body">
+        <item># Open system TTS settings</item>
+        <item>Settings, then "System TTS settings". Pick a voicebank and style, set speed, pitch and intonation. Same parameters as the single-sentence screen.</item>
+        <item># Select it in another app</item>
+        <item>System settings, Language and input, Text-to-speech, preferred engine: VOICEVOX Mobile. News readers, screen readers and e-books will use it.</item>
+        <item># When it will not work</item>
+        <item>Some apps bundle their own reading and bypass system TTS; others only accept the system default engine. Try another app: if that speaks, the problem is on their side.</item>
+    </string-array>
+    <string-array name="guide_8_body">
+        <item># Turn on the local API</item>
+        <item>In Settings, enable it and set a port (50021 by default). On the same Wi-Fi, your computer can connect to that address.</item>
+        <item># Two protocols</item>
+        <item>The official ENGINE API (/audio_query, /synthesis, ...) and the simplified UtauTTS protocol are both supported; which one you use depends on the client.</item>
+        <item># Self-test</item>
+        <item>"API self-test" in Settings sends one request for you and prints the status code and latency below. If it fails, check the port first.</item>
+        <item># Token</item>
+        <item>Anyone on the LAN can connect; enable the token if that bothers you, then requests must carry an Authorization header.</item>
+    </string-array>
+    <string-array name="guide_9_body">
+        <item># Interface language</item>
+        <item>Three languages: Simplified Chinese, English, Japanese. The UI switches immediately and voicebank names get translated too.</item>
+        <item># Acceleration mode</item>
+        <item>CPU and NNAPI backends. Switching rebuilds the synthesizer; installed voicebanks are kept. NNAPI is usually faster on phones, though a few devices are less stable with it.</item>
+        <item># Cache and logs</item>
+        <item>Settings can clear the synthesis cache. The log at the bottom covers this session; copy it out if something breaks.</item>
+        <item># License</item>
+        <item>"License and credits" holds the bundled license texts and the credit string; keep them when redistributing.</item>
+    </string-array>
 </resources>

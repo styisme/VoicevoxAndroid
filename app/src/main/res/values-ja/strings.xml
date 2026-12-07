@@ -430,4 +430,142 @@
     <string name="settings_diag_copy">診断ログをコピー</string>
     <string name="diag_copied">診断ログをクリップボードにコピーしました</string>
     <string name="diag_share_unavailable">共有できるアプリがないため、クリップボードにコピーしました</string>
+
+    <!-- ================= 0.32.0 アプリ内ガイド ================= -->
+    <string name="guide_title">操作ガイド</string>
+    <string name="guide_toc">目次</string>
+    <string name="guide_toc_hint">どの章からでも始められます</string>
+    <string name="guide_begin">第 1 章から始める</string>
+    <string name="guide_prev">前へ</string>
+    <string name="guide_next">次へ</string>
+    <string name="guide_done">完了</string>
+    <string name="guide_step_of">第 %1$d / %2$d 章</string>
+    <string name="guide_chevron">›</string>
+    <string name="guide_intro_title">9 章、およそ 3 分</string>
+    <string name="guide_intro_body">このガイドは「初めてアプリを開いた人がどう触るか」の順に並んでいます。まず 1 文を喋らせ、次に声を増やし、最後にほかのアプリへ声を貸す。どの章も単独で読めますし、下の目次から直接飛べます。</string>
+    <string name="guide_intro_hint">下の項目はすべてタップできます。各章の最後には、その画面へ直接移動するボタンがあります。</string>
+    <string name="guide_ask_title">操作ガイドを見ますか？</string>
+    <string name="guide_ask_message">初めてですか？9 章でおよそ 3 分：最初の 1 文の作り方、声の替え方、歌わせ方、ほかのアプリからの使い方まで。スキップしても、あとでメニューからいつでも開けます。</string>
+    <string name="guide_ask_start">第 1 章から始める</string>
+    <string name="guide_ask_skip">スキップして自分で試す</string>
+    <string name="guide_settings_desc">9 章のチュートリアル。どの章からでも、いつでもここから見られます。</string>
+    <string name="guide_open_toc">操作ガイドを開く</string>
+    <string name="guide_open_chat">トーク画面に戻る</string>
+    <string name="guide_open_voicebanks">音声モデル管理を開く</string>
+    <string name="guide_open_synth">1 文合成を開く</string>
+    <string name="guide_open_song">歌唱画面を開く</string>
+    <string name="guide_open_tts">システム読み上げ設定を開く</string>
+    <string name="guide_open_settings">設定を開く</string>
+    <string name="guide_1_title">1 文を喋らせる</string>
+    <string name="guide_1_sum">トーク画面の最小ループ：声を選ぶ、入力する、合成する。</string>
+    <string name="guide_2_title">カード・連続再生・書き出し</string>
+    <string name="guide_2_sum">あの 1 画面で起きること全部。</string>
+    <string name="guide_3_title">音声モデル：同梱・ダウンロード・自分のもの</string>
+    <string name="guide_3_sum">キャラクターを増やしたいときに。</string>
+    <string name="guide_4_title">1 文合成と 3 つのスライダー</string>
+    <string name="guide_4_sum">1 文だけ、パラメータだけ調整したいときに。</string>
+    <string name="guide_5_title">歌唱画面とピアノロール</string>
+    <string name="guide_5_sum">音符から強弱・ビブラート・伸ばしまで。</string>
+    <string name="guide_6_title">3 つのプロジェクト形式</string>
+    <string name="guide_6_sum">トーク、歌唱、ファイルマネージャからの直接オープン。</string>
+    <string name="guide_7_title">システム読み上げ</string>
+    <string name="guide_7_sum">ほかのアプリに自分の声で読ませる。</string>
+    <string name="guide_8_title">ローカル API</string>
+    <string name="guide_8_sum">PC 上のソフトに声を貸す。</string>
+    <string name="guide_9_title">設定・言語・ログ</string>
+    <string name="guide_9_sum">残りのスイッチはここ。</string>
+    <string-array name="guide_1_body">
+        <item># 1. 声を選ぶ</item>
+        <item>画面上部のドロップダウンに、同梱のずんだもん・四国めたんなどのキャラクターとスタイルが並びます。最初はそのままで鳴ります。</item>
+        <item># 2. 1 文を入力</item>
+        <item>下の入力欄に打ちます。中国語・日本語・英語どれでも。文の分割は自動で、長い文は句読点で切って 1 文ずつ合成します。</item>
+        <item># 3. 送信を押す</item>
+        <item>右の送信キーで合成が始まります。初回だけエンジンとモデルの導入があるので進捗バーを待ってください。2 回目以降はすぐ出ます。</item>
+        <item># 4. カードをタップして再生</item>
+        <item>結果は 1 文 1 枚のカード。カードの再生キーで音が出て、長押しでモーラ単位の編集に入ります。</item>
+        <item># 音が出ないとき</item>
+        <item>設定の「加速モード」が違うバックエンドになっていないか、音声モデルを消していないか。設定ページ下部のログにどこで失敗したか出ます。</item>
+    </string-array>
+    <string-array name="guide_2_body">
+        <item># カードとは</item>
+        <item>合成した 1 文が 1 枚のカード：テキスト、キャラクター、長さ。個別に再生も削除もできます。</item>
+        <item># 連続再生</item>
+        <item>メニューの「連続再生」で全カードを順に読み、もう一度押すと停止。</item>
+        <item># 読み上げ時の自動追従</item>
+        <item>メニューで切り替え。オンなら読んでいるカードが画面に入り色が付きます。手でスクロールすると 2.5 秒待ってから引き継ぎます。</item>
+        <item># 全音声を書き出し</item>
+        <item>メニューの「全音声を書き出し」で会話全体を 1 ファイルに繋げ、選んだ場所へ保存。1 文だけなら 1 文合成画面のほうが早いです。</item>
+    </string-array>
+    <string-array name="guide_3_body">
+        <item># 同梱の 2 つ</item>
+        <item>0.vvm はトークモデル（4 キャラ 10 スタイル）、s0.vvm は歌唱モデル（約 30 キャラ 82 歌唱スタイル）。どちらも APK に入っていて、インストール後すぐ使えます。</item>
+        <item># ダウンロードと GitHub から導入</item>
+        <item>「音声モデル管理」に全パックがキャラ別に並び、ダウンロード時にサイズと sha256 を検証してからホットロード（再起動不要）。出たばかりで一覧に無いものは「GitHub から導入…」で公式リポジトリから取ります。</item>
+        <item># 自分の音声モデルを導入</item>
+        <item>メニューの「音声モデルを取り込む…」で .vvm を選ぶだけ（0.31.0 から）：私有フォルダへコピー、検証、ホットロード。人からもらったものも自作も可。</item>
+        <item># ファイルマネージャでタップ</item>
+        <item>.vvm をタップ →「他のアプリで開く」→ VOICEVOX Mobile。音声モデル画面に落ちてそのまま取り込みます。</item>
+        <item># 拒否される場合</item>
+        <item>同梱の 0.vvm / s0.vvm と同名、同名ファイルが既存、同じモデルを別名で再導入、そもそも .vvm でない、のいずれも理由付きで拒否。同じキャラの新版に替えるには「マイ音声モデル」で古い方を消し、再起動してから取り込んでください。CORE は読み込みはできても 1 個だけのアンロードはできません。</item>
+    </string-array>
+    <string-array name="guide_4_body">
+        <item># 3 つのスライダー</item>
+        <item>速度・音高・抑揚。ドラッグ中に右の数字が変わり、次の合成にすぐ効きます。</item>
+        <item># 文分割スイッチ</item>
+        <item>オンなら句読点で自動分割し、1 文ずつ合成して繋ぎます。オフなら段落を一度に合成し、抑揚は自然ですが長い文は伸びます。</item>
+        <item># 合成して再生 / WAV 書き出し</item>
+        <item>ボタンは 2 つ：そのまま鳴らすものと WAV に保存するもの。WAV は編集ソフトにそのまま放り込めます。</item>
+        <item># 分割のヒント</item>
+        <item>テキスト下の「N 文・最長 M 字」が分割結果。長すぎるならスイッチを調整してください。</item>
+    </string-array>
+    <string-array name="guide_5_body">
+        <item># まず歌唱モデルを選ぶ</item>
+        <item>歌唱は s0.vvm（82 の歌唱スタイル付き）。入ったらまずキャラクターとスタイルを選びます。</item>
+        <item># ピアノロール</item>
+        <item>横が時間、縦が音高。音符はブロック：端をドラッグで長さ、中央をドラッグで位置、ダブルタップでビブラート。</item>
+        <item># 強弱とビブラート</item>
+        <item>音符の上下の細い帯が強弱カーブ、ビブラートは音符の属性。どちらもプロジェクトに保存されます。</item>
+        <item># 編集操作</item>
+        <item>範囲選択で複数選んでまとめて移動・削除。グリッド吸着は既定で 8 分音符、メニューで変更可。「+」は伸ばしで、前の音符を続けて歌わせます。</item>
+        <item># 書き出し</item>
+        <item>書き出すのはミックス済み音声。あとで編集したいなら「プロジェクトを保存」。</item>
+    </string-array>
+    <string-array name="guide_6_body">
+        <item># .vvproj</item>
+        <item>VOICEVOX エディタのプロジェクト。トーク画面のメニューから導入も書き出しもでき、導入するとカードになります。</item>
+        <item># 歌唱プロジェクト .vvmproj</item>
+        <item>歌唱は拡張子 .vvmproj で、独自のシェルに紐づくのでトーク側に紛れません。</item>
+        <item># ファイルマネージャから開く</item>
+        <item>ファイルをタップ →「他のアプリで開く」→ VOICEVOX Mobile がトークか歌唱かを判断して正しい画面へ（0.30.0 から）。アイコンは 1 つのまま。</item>
+        <item># 拡張子は変えない</item>
+        <item>形式は中身で判定し、拡張子では判定しません。変えると「開き方」の候補から外れるだけです。</item>
+    </string-array>
+    <string-array name="guide_7_body">
+        <item># システム読み上げ設定を開く</item>
+        <item>設定 →「システム読み上げ設定」。音声モデルとスタイルを選び、速度・音高・抑揚を調整。1 文合成画面と同じパラメータです。</item>
+        <item># ほかのアプリで選ぶ</item>
+        <item>システム設定 → 言語と入力 → テキスト読み上げ → 優先エンジンで VOICEVOX Mobile。ニュース、スクリーンリーダー、電子書籍がこれで読みます。</item>
+        <item># 動かないとき</item>
+        <item>アプリ独自の読み上げでシステム TTS を迂回するもの、システム既定エンジンしか受け付けないものがあります。別のアプリで試し、そこで鳴れば相手側の問題です。</item>
+    </string-array>
+    <string-array name="guide_8_body">
+        <item># ローカル API を有効に</item>
+        <item>設定でスイッチを入れ、ポートを設定（既定 50021）。同じ Wi-Fi なら PC からそのアドレスに繋げます。</item>
+        <item># 2 つのプロトコル</item>
+        <item>公式 ENGINE API（/audio_query、/synthesis など）と UtauTTS の簡易プロトコルの両方に対応。どちらを使うかはクライアント次第。</item>
+        <item># セルフテスト</item>
+        <item>設定の「API セルフテスト」が 1 回リクエストを送り、ステータスコードと所要時間を下に出します。失敗したらまずポートの競合を疑ってください。</item>
+        <item># トークン</item>
+        <item>LAN 内の誰でも繋がるので、気になるならトークンを有効に。以降は Authorization ヘッダが必要です。</item>
+    </string-array>
+    <string-array name="guide_9_body">
+        <item># 表示言語</item>
+        <item>3 言語：簡体中文・English・日本語。切り替えると UI が即座に変わり、音声モデル名も翻訳されます。</item>
+        <item># 加速モード</item>
+        <item>CPU と NNAPI の 2 バックエンド。切り替えるとシンセサイザを再構築しますが、導入済みの音声モデルは消えません。スマホでは NNAPI が速いことが多いですが、機種によっては不安定です。</item>
+        <item># キャッシュとログ</item>
+        <item>設定で合成キャッシュを消せます。一番下が今回のセッションのログ。不具合時はコピーして送ってください。</item>
+        <item># ライセンス</item>
+        <item>「ライセンスとクレジット」に同梱条項とクレジット文字列。再配布時は一緒に持って行ってください。</item>
+    </string-array>
 </resources>

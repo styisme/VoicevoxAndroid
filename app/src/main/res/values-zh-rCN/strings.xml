@@ -430,4 +430,142 @@
     <string name="settings_diag_copy">复制诊断日志</string>
     <string name="diag_copied">诊断日志已复制到剪贴板</string>
     <string name="diag_share_unavailable">没有可分享的应用，已复制到剪贴板</string>
+
+    <!-- ================= 0.32.0 应用内操作指南 ================= -->
+    <string name="guide_title">操作指南</string>
+    <string name="guide_toc">目录</string>
+    <string name="guide_toc_hint">从任意一节开始都可以</string>
+    <string name="guide_begin">从第 1 节开始</string>
+    <string name="guide_prev">上一节</string>
+    <string name="guide_next">下一节</string>
+    <string name="guide_done">完成</string>
+    <string name="guide_step_of">第 %1$d / %2$d 节</string>
+    <string name="guide_chevron">›</string>
+    <string name="guide_intro_title">九节，大约三分钟</string>
+    <string name="guide_intro_body">这份指南按「第一次打开应用的人会怎么摸索」来排：先让一句话出声，再让声库变多，最后才把声音借给别的软件。每一节都能单独看，也能从下面的目录直接跳过去。</string>
+    <string name="guide_intro_hint">下面每一条都可以点。每节末尾通常还有一个按钮，直接把你送到那个页面。</string>
+    <string name="guide_ask_title">要看操作指南吗？</string>
+    <string name="guide_ask_message">第一次用？跟着九节走一遍，大概三分钟：怎么合成第一句话、怎么换声库、怎么唱歌、怎么让别的软件用上它。也可以先跳过，之后在菜单里随时打开。</string>
+    <string name="guide_ask_start">从第 1 节开始</string>
+    <string name="guide_ask_skip">跳过，我先自己试试</string>
+    <string name="guide_settings_desc">九节教学，可从任意一节开始，也可以随时从这里重看。</string>
+    <string name="guide_open_toc">打开操作指南</string>
+    <string name="guide_open_chat">回到对话页</string>
+    <string name="guide_open_voicebanks">打开声库管理</string>
+    <string name="guide_open_synth">打开单句合成</string>
+    <string name="guide_open_song">打开唱歌页</string>
+    <string name="guide_open_tts">打开系统朗读设置</string>
+    <string name="guide_open_settings">打开设置</string>
+    <string name="guide_1_title">让一句话出声</string>
+    <string name="guide_1_sum">对话页的最小闭环：选声库、输入、合成。</string>
+    <string name="guide_2_title">卡片、连续播放、导出</string>
+    <string name="guide_2_sum">一屏里的所有操作。</string>
+    <string name="guide_3_title">声库：内置、下载、导入自己的</string>
+    <string name="guide_3_sum">想多要几个角色时看这一节。</string>
+    <string name="guide_4_title">单句合成与三个参数</string>
+    <string name="guide_4_sum">只要一句、只想调参数时用它。</string>
+    <string name="guide_5_title">唱歌页与钢琴帘</string>
+    <string name="guide_5_sum">从音符到力度、颤音、延音。</string>
+    <string name="guide_6_title">三种工程文件</string>
+    <string name="guide_6_sum">说话、唱歌、文件管理器直接打开。</string>
+    <string name="guide_7_title">系统朗读</string>
+    <string name="guide_7_sum">让别的 App 用你的声库念字。</string>
+    <string name="guide_8_title">本地 API</string>
+    <string name="guide_8_sum">把声库借给电脑上的软件。</string>
+    <string name="guide_9_title">设置、语言、日志</string>
+    <string name="guide_9_sum">剩下那些开关都在这里。</string>
+    <string-array name="guide_1_body">
+        <item># 1. 选一个声库</item>
+        <item>页面顶部有个下拉框，列的是随包的ずんだもん、四国めたん等角色与风格。第一次不用换，默认就能出声。</item>
+        <item># 2. 输入一句话</item>
+        <item>在下面的输入框里打字，中文、日文、英文都行。断句是自动的，长句会按标点拆成几句分别合成。</item>
+        <item># 3. 按发送</item>
+        <item>右侧的发送键一按就开始合成。第一次要装引擎和声库，进度条走完才有声，之后都是秒出。</item>
+        <item># 4. 点卡片播放</item>
+        <item>结果是卡片，一句一张。点卡片上的播放键就出声，长按它进逐音节编辑。</item>
+        <item># 如果没声音</item>
+        <item>先看设置里的「加速模式」是不是选错了后端，再看声库是不是被删了。设置页最下面的日志会写出错在哪一步。</item>
+    </string-array>
+    <string-array name="guide_2_body">
+        <item># 卡片是什么</item>
+        <item>每合成一句就是一张卡片：文字、角色、时长。能单独重播，也能删掉。</item>
+        <item># 连续播放</item>
+        <item>菜单里的「连续播放」把所有卡片按顺序读一遍，再点一次是停。</item>
+        <item># 朗读时自动追踪</item>
+        <item>菜单里可以开关。打开时读到哪张卡就把哪张滚进视野并加底色；你手动滑动后，它等两秒半再接管。</item>
+        <item># 导出全部音频</item>
+        <item>菜单「导出全部音频」把整段对话拼成一个文件，存到你选的位置。只要一句的话，用单句合成页更直接。</item>
+    </string-array>
+    <string-array name="guide_3_body">
+        <item># 随包的两个</item>
+        <item>0.vvm 是说话模型（4 个角色 10 种风格），s0.vvm 是歌唱模型（约 30 个角色 82 种风格）。都在安装包里，装完就能用。</item>
+        <item># 下载与从 GitHub 安装</item>
+        <item>「管理声库」按角色列出全部包，点下载会校验大小和 sha256，下完直接热加载，不用重启。刚发布、还没进内置列表的，用「从 GitHub 安装…」去官方仓库取。</item>
+        <item># 导入自己的声库</item>
+        <item>菜单里「导入声库…」选一个 .vvm 就能装进来（0.31.0 起）：拷进私有目录、校验、热加载。别人给的、自己编译的都行。</item>
+        <item># 文件管理器里直接点</item>
+        <item>点 .vvm →「用其他应用打开」→ VOICEVOX Mobile，会直接进声库页开始导入。</item>
+        <item># 会被拒绝的情况</item>
+        <item>名字撞 0.vvm / s0.vvm、同名文件已存在、同一个声库换名再导、根本不是 .vvm 的，都会拒绝并写明原因。想换同一角色的新版：先在「我的声库」删掉旧的，重启再导入——引擎能加载模型，但不能单独卸载一个。</item>
+    </string-array>
+    <string-array name="guide_4_body">
+        <item># 三个滑杆</item>
+        <item>速度、音高、抑扬。拖动时右边的数字跟着变，改完立刻对下一次合成生效。</item>
+        <item># 断句开关</item>
+        <item>打开时按标点自动拆句，每句单独合成再拼回去；关掉就整段一次合成，语气更连贯，但长句容易拖。</item>
+        <item># 合成并播放 / 导出 WAV</item>
+        <item>两个按钮：一个直接放出来，一个存成 WAV。WAV 能直接拖进剪辑软件。</item>
+        <item># 断句提示</item>
+        <item>文本下面那行「N 句 · 最长 M 字」是断句的结果，字太长就再调一次断句开关。</item>
+    </string-array>
+    <string-array name="guide_5_body">
+        <item># 先选歌唱声库</item>
+        <item>唱歌用的是歌唱模型 s0.vvm，带 82 种歌唱风格。进页面先选角色与风格。</item>
+        <item># 钢琴帘</item>
+        <item>横向是时间，纵向是音高。音符是方块：拖边改长度，拖中间改位置，双击加颤音。</item>
+        <item># 力度与颤音</item>
+        <item>音符上下的细条是力度曲线；颤音在音符属性里开。两者随工程保存。</item>
+        <item># 编辑动作</item>
+        <item>框选可以多选、一起移动或删除；网格吸附默认八分音符，可在菜单里换；「+」是延音，让前一个音符接着唱下去。</item>
+        <item># 导出</item>
+        <item>导出的是混好的音频。想留能再编辑的，用「保存工程」。</item>
+    </string-array>
+    <string-array name="guide_6_body">
+        <item># .vvproj</item>
+        <item>VOICEVOX 编辑器的工程文件。对话页菜单能导入、也能导出，导进来会变成卡片。</item>
+        <item># 唱歌工程 .vvmproj</item>
+        <item>唱歌工程的扩展名是 .vvmproj，绑定它自己的外壳，导入时不会串到说话这边。</item>
+        <item># 在文件管理器里点开</item>
+        <item>点文件 →「用其他应用打开」→ VOICEVOX Mobile，会自动判断是说话还是唱歌，直接进对的页面（0.30.0 起）。桌面图标还是一个。</item>
+        <item># 不要改后缀</item>
+        <item>格式按内容判断，不按后缀；改后缀只会让文件管理器不再给你「打开方式」。</item>
+    </string-array>
+    <string-array name="guide_7_body">
+        <item># 打开系统朗读设置</item>
+        <item>设置页 →「系统朗读设置」。选声库与风格，调速度、音高、抑扬，和单句合成页是同一套参数。</item>
+        <item># 在别的 App 里选它</item>
+        <item>系统设置 → 语言与输入 → 文字转语音 → 首选引擎选「VOICEVOX Mobile」。之后新闻、读屏、电子书都会用它念。</item>
+        <item># 用不了的时候</item>
+        <item>有的 App 自带朗读、会绕过系统 TTS；也有 App 只认系统默认引擎。先换一个 App 试，能出声就说明是对方的问题。</item>
+    </string-array>
+    <string-array name="guide_8_body">
+        <item># 开本地 API</item>
+        <item>设置页里打开开关、设端口（默认 50021）。同一个 Wi-Fi 下，电脑用这个地址就能连。</item>
+        <item># 两种协议</item>
+        <item>官方 ENGINE API（/audio_query、/synthesis 那一套）和 UtauTTS 的简化协议都支持，用哪个看你接的软件。</item>
+        <item># 自检</item>
+        <item>设置页的「API 自检」会替你发一遍请求，返回码与耗时写在下面。失败先查端口有没有被占。</item>
+        <item># 令牌</item>
+        <item>局域网里谁都能连，介意就开令牌；开了之后请求要带 Authorization 头。</item>
+    </string-array>
+    <string-array name="guide_9_body">
+        <item># 界面语言</item>
+        <item>三语：简体中文、English、日本語。切换后界面立刻变，声库名字也会跟着翻译。</item>
+        <item># 加速模式</item>
+        <item>CPU 与 NNAPI 两种后端。换后端会重建合成器，已装好的声库不会丢。手机上 NNAPI 通常更快，个别机型反而更不稳。</item>
+        <item># 缓存与日志</item>
+        <item>设置页能清合成缓存。最下面是本次会话的日志，出问题把它复制出来发我。</item>
+        <item># 许可</item>
+        <item>「许可与署名」里是随包条款原文和署名串，二次分发时要一起带上。</item>
+    </string-array>
 </resources>

@@ -134,6 +134,13 @@
                  OpenWithActivity 仍然认 ACTION_SEND，只是不从系统分享面板注册入口。 -->
         </activity>
 
+        <!-- 0.32.0：应用内操作指南。目录与正文同页，可从任意一节开始 -->
+        <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:label="@string/guide_title"
+            android:parentActivityName=".ChatActivity" />
+
         <!-- 声库管理页：按包下载 voicevox_vvm 的全部声库 -->
         <activity
             android:name=".VoicebankActivity"

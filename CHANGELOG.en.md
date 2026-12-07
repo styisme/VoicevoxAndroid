@@ -3,7 +3,42 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.31.0 = 40); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.32.0 = 41); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.32.0] - 2026-12-07
+
+First-time users no longer have to guess the menus: **there is now a nine-chapter in-app guide**, running from
+"make one sentence speak" to "lend the voicebanks to your computer". Read it straight through, or jump to any chapter.
+The first launch asks once whether you want it; skip and it never asks again, while the guide itself stays
+reachable from the menu and from Settings.
+
+### Added
+
+- **In-app guide** (`GuideActivity`): contents and chapter body share one screen. You land on the contents,
+  tap any chapter, and "back/next" only walks the chapter sequence; the last one turns into "Done".
+- **Nine chapters**: first sentence, cards and continuous play, voicebanks (bundled/downloaded/your own),
+  single-sentence synth and the three sliders, singing and the piano roll, three project formats,
+  system TTS, local API, settings and license. Ordered by "make a sound, add voices, lend them out".
+- **A jump button at the end of each chapter**: finish the voicebank chapter and get "Open voicebank manager";
+  finish singing and get "Open the singing screen". Finding the screen is the part people fail at, not reading.
+- **First-launch prompt**: `ChatActivity` asks once, after the engine warm-up, "Want the guided tour?"
+  Start goes straight into chapter 1; Skip records the flag.
+- **Two permanent entry points**: "Guide" in the chat overflow menu (opens the contents) and a Guide card in Settings.
+  Skipping the prompt never means losing the guide.
+
+### Changed
+
+- "Asked once" and "read it" are tracked separately (`UiPrefs.guideAsked`): the dialog appears once,
+  the guide can always be reopened.
+- Every index goes through `GuideCatalog.clamp`, so a stale index restored from `onSaveInstanceState`
+  (or passed in from outside) cannot push the page out of range. `-1` means "contents" and is kept out of the sequence.
+- All copy lives in the three-language `strings.xml` `guide_` keys (one `string-array` per chapter; an item
+  starting with `# ` renders as a subheading). `GuideActivity` only lays out; no hard-coded Chinese.
+
+### Tests
+
+`GuideCatalogTest`, 8 cases (chapter count and uniqueness, first/last chapter, valid index, clamping,
+endpoints of previous/next, stale indices never escaping), **88 tests** total, all passing.
 
 ## [0.31.0] - 2026-12-07
 

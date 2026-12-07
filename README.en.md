@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.31.0)
+# VOICEVOX Mobile (Android port / 0.32.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.31.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.32.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,29 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-8. 0.32.0: knowing what to tap on first launch
+
+Since 0.31.0 this app has nine areas: chat, single-sentence synth, singing, voicebanks, system TTS, local API,
+three project formats, language, logs. For daily users the menu is muscle memory; for a first install, eight
+overflow items are a wall. "Which one first" is harder than "how". This version adds an in-app guide.
+
+- **Contents and body on one screen**: a guide is something you read while poking around. If the body were a
+  second Activity, pressing back in chapter 5 would drop you to the launcher instead of the contents, which is
+  not what anyone expects. So `GuideActivity` runs both modes inside one `ScrollView`, and back leaves the guide.
+- **Start anywhere**: all nine rows in the contents are tappable. "Back/Next" only moves within the chapter
+  sequence and turns into "Done" at the end, so someone who only needs chapter 3 is not pushed through all nine.
+- **A jump button per chapter**: the voicebank chapter ends with "Open voicebank manager", system TTS ends with
+  its settings screen. Reading is rarely the failure; failing to find the screen afterwards is.
+- **Ask once on first launch**: `ChatActivity` asks after the engine warm-up, posted rather than shown
+  immediately, because covering the first frame with a half-screen dialog just feels slow. Skip writes the flag too:
+  asked once should mean asked once, and skipping a tutorial is not the same as not wanting the document.
+- **"Asked" and "read" are separate**: `UiPrefs.guideAsked` only records that the prompt appeared. The guide has
+  no "read" state, so it stays reachable from the chat menu and the Settings card.
+- **Copy in `string-array`s**: one array per chapter, items starting with `# ` become subheadings. Adding a chapter
+  touches only the resources and `GuideCatalog.chapters`, and the three languages stay aligned (a missing item fails the build).
+- **Every index is clamped**: `GuideCatalog.clamp` keeps external indices inside `0..8`, so a stale index restored
+  from `onSaveInstanceState` or passed in later from a notification cannot go out of range.
 
 ## 7s-7. 0.31.0: importing your own voicebanks
 

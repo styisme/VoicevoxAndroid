@@ -244,6 +244,32 @@ class ChatActivity : AppCompatActivity() {
         pendingImport = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? Uri
 
         warmUpEngine()
+        maybeAskGuide()
+    }
+
+    /**
+     * 首次启动问一次「要不要看操作指南」（0.32.0）。
+     *
+     * 放在引擎热启动之后、用 post 排队：弹窗必须在页面上，不能和首帧抢焦点；
+     * 引擎还在装的时候弹一个覆盖半屏的对话框，用户只会觉得卡。
+     * 「跳过」也写标记——问过就不再问，指南永远能从菜单再打开（见 action_guide）。
+     */
+    private fun maybeAskGuide() {
+        if (UiPrefs.guideAsked(this)) return
+        ui.post {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.guide_ask_title)
+                .setMessage(R.string.guide_ask_message)
+                .setPositiveButton(R.string.guide_ask_start) { _, _ ->
+                    UiPrefs.setGuideAsked(this, true)
+                    startActivity(GuideActivity.intent(this, 0))
+                }
+                .setNegativeButton(R.string.guide_ask_skip) { _, _ ->
+                    UiPrefs.setGuideAsked(this, true)
+                }
+                .setCancelable(false)
+                .show()
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -303,6 +329,11 @@ class ChatActivity : AppCompatActivity() {
         }
         R.id.action_voicebanks -> {
             startActivity(android.content.Intent(this, VoicebankActivity::class.java))
+            true
+        }
+        R.id.action_guide -> {
+            // 从菜单进：先给目录，不强行从第 1 节开始
+            startActivity(GuideActivity.intent(this))
             true
         }
         R.id.action_language -> {

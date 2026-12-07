@@ -60,6 +60,10 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnSynth.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
         }
+        // 0.32.0：指南入口常驻，跳过首次询问的人也能从这里回来看（打开的是目录，可挑章节）
+        binding.btnGuide.setOnClickListener {
+            startActivity(GuideActivity.intent(this))
+        }
 
         logObserver = LogStore.observe { ui.post { binding.log.text = LogStore.snapshot() } }
         binding.log.text = LogStore.snapshot()
