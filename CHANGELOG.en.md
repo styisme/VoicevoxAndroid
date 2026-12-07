@@ -3,7 +3,13 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.33.0 = 43); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.33.1 = 44); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.33.1] - 2026-12-07
+
+Coming from the written guide's "open this screen and start the tour", only the singing page actually started one:
+the chat page never called `startIfRequested`, so nothing happened on arrival. `ChatActivity` now calls it after
+`setContentView`. Copy and steps are unchanged.
 
 ## [0.33.0] - 2026-12-07
 

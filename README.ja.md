@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.33.0）
+# VOICEVOX Mobile（Android 移植版 / 0.33.1）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.33.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.33.1-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 

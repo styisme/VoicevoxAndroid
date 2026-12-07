@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.33.0）
+# VOICEVOX Mobile（Android 移植版 / 0.33.1）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.33.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.33.1-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 

@@ -210,6 +210,7 @@ class ChatActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chat)
+        GuideTour.startIfRequested(this, "chat")
 
         toolbar = findViewById(R.id.toolbar)
         voiceField = findViewById(R.id.voiceField)
