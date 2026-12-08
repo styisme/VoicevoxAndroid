@@ -74,10 +74,13 @@ object GuideTour {
             TourStep(R.id.btnTtsSystem, TourMode.TAP, R.string.tour_tts_2_t, R.string.tour_tts_2_b),
             TourStep(R.id.sliderMora, TourMode.SHOW, R.string.tour_tts_3_t, R.string.tour_tts_3_b),
         )),
+        // 设置页只做「指示」：不要求点任何东西，四步全靠气泡上的按钮推进。
+        // 原因：这一页的每一行都会把用户带走（进声库、进朗读设置、开服务器），
+        // 点一下就把导览剩下的话说不完了。
         TourPage("settings", SettingsActivity::class.java, listOf(
-            TourStep(R.id.btnVoicebanks, TourMode.TAP, R.string.tour_set_1_t, R.string.tour_set_1_b),
+            TourStep(R.id.btnVoicebanks, TourMode.SHOW, R.string.tour_set_1_t, R.string.tour_set_1_b),
             TourStep(R.id.swApi, TourMode.SHOW, R.string.tour_set_2_t, R.string.tour_set_2_b),
-            TourStep(R.id.btnTts, TourMode.TAP, R.string.tour_set_3_t, R.string.tour_set_3_b),
+            TourStep(R.id.btnTts, TourMode.SHOW, R.string.tour_set_3_t, R.string.tour_set_3_b),
             TourStep(R.id.toolbar, TourMode.SHOW, R.string.tour_set_4_t, R.string.tour_set_4_b),
         )),
     )

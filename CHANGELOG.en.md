@@ -3,7 +3,19 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.34.0 = 45); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.34.1 = 46); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.34.1] - 2026-12-07
+
+The settings segment is now explanation only: none of its four steps asks for a tap, the bubble button advances.
+
+### Changed
+
+- Every step on the settings page is a `SHOW`. The first (voicebanks) and third (read-aloud settings) were `TAP`,
+  and tapping them leaves the page before the rest of the sentence is read. Every row here takes the user
+  somewhere, so none of them is a good target for a trial tap.
+- Copy now points instead of asks: "this row leads to ...", no more "tap here".
+- A new test locks it in: the settings segment may not contain a TAP.
 
 ## [0.34.0] - 2026-12-07
 

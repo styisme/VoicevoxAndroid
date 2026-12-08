@@ -597,12 +597,12 @@
     <string name="tour_tts_3_t">长短音与停顿</string>
     <string name="tour_tts_3_b">这里的滑块管朗读节奏：音拍长度、句间停顿、前后留白。按自己的听感调，不用一次调准。</string>
 
-    <string name="tour_set_1_t">设置页也能直接进声库</string>
-    <string name="tour_set_1_b">所有设置的入口都在这一页。点这里就和上一站是同一个地方，只是少走几步。</string>
+    <string name="tour_set_1_t">这一行通往声库管理</string>
+    <string name="tour_set_1_b">所有设置的入口都集中在这一页。这一行连到上一站那个声库页，只是少走几步。这一屏不用点，看一遍认个位置就行。</string>
     <string name="tour_set_2_t">把声库借给电脑</string>
     <string name="tour_set_2_b">打开这个开关会起一个本地服务，电脑上的软件填上地址就能用这里的声库合成，不用装第二份模型。</string>
-    <string name="tour_set_3_t">朗读设置也在这里</string>
-    <string name="tour_set_3_b">点这一行进系统朗读的详细设置。导览到这里就结束了，之后从主页那个按钮还能再走一遍。</string>
+    <string name="tour_set_3_t">朗读的详细设置也在这里</string>
+    <string name="tour_set_3_b">这一行通往系统朗读的详细设置，前面那一站的参数就在里面调。导览到这里结束，之后主页那个按钮还能再走一遍。</string>
     <string name="tour_synth_4_t">循环与导出在右上角</string>
     <string name="tour_synth_4_b">菜单里能导出这一句的音频、把它存成工程，或者拿它试不同的念法。</string>
     <string name="tour_set_4_t">这一页的其余开关</string>

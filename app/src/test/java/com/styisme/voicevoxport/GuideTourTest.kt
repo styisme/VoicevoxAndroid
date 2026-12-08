@@ -70,6 +70,15 @@ class GuideTourTest {
     }
 
     @Test
+    fun settingsSegmentNeverAsksForATap() {
+        // 设置页每一行点下去都会跳走（进声库、进朗读设置、开服务器），
+        // 所以这一页只做指示，一个 TAP 都不能有，否则用户点完就听不到后半句了
+        GuideTour.stepsFor("settings").forEach { step ->
+            assertEquals(TourMode.SHOW, step.mode)
+        }
+    }
+
+    @Test
     fun unknownPageHasNoTour() {
         assertTrue(!GuideTour.hasTour(""))
         assertTrue(!GuideTour.hasTour("nope"))

@@ -597,12 +597,12 @@
     <string name="tour_tts_3_t">音拍の長さと間</string>
     <string name="tour_tts_3_b">ここのスライダーは読み出しのリズム：音拍の長さ、文の間の休み、前後の余白。耳で合わせればよく、一度で決める必要はありません。</string>
 
-    <string name="tour_set_1_t">設定からも声庫へ行けます</string>
-    <string name="tour_set_1_b">設定の入口はすべてこのページにあります。ここを押すと前の立ち寄り先と同じ場所へ、少し短い道で行けます。</string>
+    <string name="tour_set_1_t">この行は声庫へ続きます</string>
+    <string name="tour_set_1_b">設定の入口はすべてこのページにあります。この行は前の立ち寄り先と同じ声庫ページへ、少し短い道で行けます。ここでは押す必要はなく、場所を覚えておけば十分です。</string>
     <string name="tour_set_2_t">声庫を PC に貸す</string>
     <string name="tour_set_2_b">このスイッチを入れるとローカルサーバーが起動します。PC のソフトがアドレスを指定すれば、ここの声庫で合成できます。モデルをもう 1 部入れる必要はありません。</string>
-    <string name="tour_set_3_t">読み出しの設定もここ</string>
-    <string name="tour_set_3_b">この行を押すとシステム読み出しの詳細設定へ。ガイドはここまでです。会話ページのボタンからいつでももう一度歩けます。</string>
+    <string name="tour_set_3_t">読み出しの詳細設定もここ</string>
+    <string name="tour_set_3_b">この行はシステム読み出しの詳細設定へ続き、前の立ち寄り先のスライダーはそこで調整します。ガイドはここまでです。会話ページのボタンからいつでももう一度歩けます。</string>
     <string name="tour_synth_4_t">ループと書き出しは右上</string>
     <string name="tour_synth_4_b">メニューからこの文の音声を書き出し、プロジェクトに保存し、別の読み方も試せます。</string>
     <string name="tour_set_4_t">このページの残りのスイッチ</string>
