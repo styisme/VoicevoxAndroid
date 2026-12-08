@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.36.0）
+# VOICEVOX Mobile（Android 移植版 / 0.37.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.36.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.37.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,25 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之三四、0.37.0：更新在应用里查，下载源自己选
+
+以前发新版只能靠人盯着 GitHub 和 HiWear。这一版把这件事搬进应用：设置页有「应用更新」卡，
+启动时每天静默查一次（可关）。查到新版本后**不让应用替用户决定从哪下**——弹窗给两个按钮，
+GitHub 主按钮标「推荐」，HiWear 作次按钮。
+
+- **为什么 GitHub 优先**：GitHub Release 是发布源，说明完整、两个 ABI 的包名固定
+  （`VoicevoxAndroid-<版本>-<abi>-release.apk`），直连资产地址就行；HiWear 在国内更快，
+  但服务器资源有限，能分流就分流。
+- **GitHub 走 atom 而不是 REST**：REST 对未授权请求按 IP 限流（每小时 60 次），
+  家庭宽带或共享出口很容易被用光；`releases.atom` 没有这个限制，正文里也有更新说明。
+  HiWear 那边用公开的 `getResourceDetail`，游客即可读。
+- **两边取更高版本**：两个来源的版本号可能不同步（比如 GitHub 刚发、HiWear 还在审），
+  合并时按版本号取更高的一个，并且只挂同版本的下载地址；另一个来源没有同版本就只显示一个按钮。
+- **下载与安装**：应用内下载到 `Android/data/<包名>/files/updates`，弹窗里有百分比和「稍后」（等于取消）；
+  下完用 `FileProvider` 交给系统安装器。没授权「安装未知应用」时先跳系统设置，授权后重试即可。
+- **自动检查只查一次/天**：`UiPrefs.lastUpdateCheck` 记录上次检查时刻，成败都写——
+  失败立刻重试只会让被墙或限流的接口更糟。
 
 ## 七之三三、0.36.0：让日语音库读中文
 

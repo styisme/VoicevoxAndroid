@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.36.0）
+# VOICEVOX Mobile（Android 移植版 / 0.37.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.36.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.37.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1076,6 +1076,27 @@ float で 460 MB になるためです。
   「失敗 → フォールバック」の経路はコード上で閉じています；
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
+
+## 7s-14. 0.37.0：更新もアプリの中で、ダウンロード元は自分で選ぶ
+
+これまで新しい版は GitHub と HiWear を人が見張るしかありませんでした。今回はそれをアプリの中へ移します。
+設定に「アプリの更新」カードがあり、起動時には1日1回まで静かに確認します（オフにできます）。
+新しい版が出ると、どこから取るかをアプリが決めません。ダイアログは二つのボタンを出し、
+GitHub が「推奨」付きの主ボタン、HiWear が副ボタンです。
+
+- **GitHub を先に勧める理由**：GitHub Releases はリリース元で、説明が完全で、両 ABI の資産名も固定です
+  （`VoicevoxAndroid-<版>-<abi>-release.apk`）。そのため資産 URL を直接組み立てられます。HiWear は中国本土では
+  速いもののサーバーの余力が限られており、負荷を分けることに意味があります。
+- **GitHub は REST ではなく atom**：REST は未認証の IP ごとに制限され（1時間60回）、家庭の回線や共有出口では
+  すぐに使い切ります。`releases.atom` には制限がなく、更新説明も含まれます。HiWear は公開の `getResourceDetail`
+  を使い、ゲストでも読めます。
+- **高い方の版を採用**：二つの出所の版はずれることがあります（GitHub が先に出し、HiWear が審査中など）。
+  統合時は版の高い方を採り、同じ版のダウンロード先だけを結びます。もう片方に同じ版が無ければボタンは一つだけです。
+- **ダウンロードとインストール**：アプリ内で `Android/data/<パッケージ>/files/updates` へ落とし、進捗率と
+  「あとで」（中止）を出します。終わったら `FileProvider` でシステムのインストーラーへ渡します。
+  「不明なアプリのインストール」が未許可なら先にシステム設定を開き、許可後に再試行すれば通ります。
+- **自動確認は1日1回だけ**：`UiPrefs.lastUpdateCheck` に前回の時刻を記録し、成功も失敗も書きます。
+  すぐ再試行すると、遮断や制限のかかった相手をさらに悪くするだけです。
 
 ## 7s-13. 0.36.0：日本語音源で中国語を読む
 

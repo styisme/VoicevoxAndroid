@@ -3,7 +3,29 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.36.0 = 48），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.37.0 = 49），不套 `主*10000+次*100+修订` 那套。
+
+## [0.37.0] - 2026-12-08
+
+应用内更新：设置页能直接查 GitHub 与 HiWear 上的新版本，启动时每天自动查一次（可关）。
+查到新版本后由用户选下载源——GitHub 做主按钮并标注「推荐」，HiWear 只作为国内更快的备选。
+
+### 新增
+
+- **更新检查**（`UpdateService`）：GitHub 走 `releases.atom`（REST 按 IP 限流，atom 没有这个限制），
+  HiWear 走公开的 `getResourceDetail`；两边版本号可能不同步，合并时取更高版本，并且只挂同版本的下载地址。
+- **两条下载源**：GitHub 按固定命名拼出当前 ABI 的包（`VoicevoxAndroid-<版本>-<abi>-release.apk`），
+  HiWear 用 `version/<id>/download`。弹窗主按钮「从 GitHub 下载（推荐）」，次按钮「从 HiWear 下载」，
+  只有一个可用时只显示一个。
+- **下载与安装**（`UpdateFlow`）：应用内下载到 `Android/data/<包名>/files/updates`，有百分比进度、可取消；
+  下载完用 `FileProvider` 交给系统安装器，未授权「安装未知应用」时先跳系统设置。
+- **设置页新卡「应用更新」**：显示当前版本、自动检查开关、立即检查按钮与状态行。
+- **启动时静默检查**：`ChatActivity` 启动后每天最多查一次（`UiPrefs.lastUpdateCheck`），失败不打扰。
+
+### 说明
+
+- 只查「最新版本」，不做增量更新；每个 APK 仍是完整包（约 226 MB）。
+- GitHub 与 HiWear 下载的是同一份签名包；GitHub 直连发布源，HiWear 在国内更快但服务器资源有限。
 
 ## [0.36.0] - 2026-12-08
 

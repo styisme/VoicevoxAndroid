@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.36.0)
+# VOICEVOX Mobile (Android port / 0.37.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.36.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.37.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,28 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-14. 0.37.0: updates live in the app, and you pick the source
+
+Until now a new release meant watching GitHub and HiWear by hand. This version moves it inside the app:
+settings has an "App updates" card, and launch does a silent check at most once a day (switchable).
+When a new version shows up, the app does not decide where to download from — the dialog offers two buttons,
+GitHub as the primary with a "recommended" label, HiWear as the secondary.
+
+- **Why GitHub first**: GitHub Releases is the release source, with full notes and stable asset names for both
+  ABIs (`VoicevoxAndroid-<version>-<abi>-release.apk`), so the asset URL can be built directly. HiWear is faster
+  in mainland China but has limited server capacity; spreading the load is the point.
+- **GitHub goes through atom, not REST**: the REST API is rate-limited per unauthenticated IP (60 requests/hour),
+  and home broadband or shared egress hits that easily; `releases.atom` does not, and it carries the release notes.
+  HiWear is queried through the public `getResourceDetail`, readable as a guest.
+- **The higher version wins**: the two sources can drift (GitHub ships first, HiWear may still be reviewing), so the
+  merge picks the higher version and attaches download URLs only for that same version; if the other source has no
+  matching build, only one button is shown.
+- **Download and install**: the APK is downloaded inside the app to `Android/data/<package>/files/updates`, with a
+  percentage and a "Later" button that cancels; afterwards `FileProvider` hands it to the system installer. Without
+  the "install unknown apps" grant the app opens that system setting first, and the retry succeeds.
+- **Auto-check once a day**: `UiPrefs.lastUpdateCheck` records the last attempt, success or failure — retrying
+  immediately only makes a blocked or rate-limited endpoint worse.
 
 ## 7s-13. 0.36.0: Japanese voicebanks read Chinese
 

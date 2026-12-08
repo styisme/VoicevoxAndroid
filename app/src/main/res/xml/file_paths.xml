@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用内更新下载目录：外部私有目录为主，内部存储兜底（外部不可用时）。 -->
+<paths>
+    <external-files-path
+        name="updates"
+        path="updates/" />
+    <files-path
+        name="updates_internal"
+        path="updates/" />
+</paths>

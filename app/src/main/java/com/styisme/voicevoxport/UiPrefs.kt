@@ -39,6 +39,22 @@ object UiPrefs {
         prefs(context).edit().putBoolean("zh_to_ja", value).apply()
     }
 
+    // ------------------------------------------------------------------
+    // 应用内更新（0.37.0）
+    // ------------------------------------------------------------------
+
+    /** 启动时自动检查更新（每天最多一次）。默认开，但可以在设置页关掉。 */
+    fun autoUpdateCheck(context: Context) = prefs(context).getBoolean("auto_update_check", true)
+    fun setAutoUpdateCheck(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("auto_update_check", value).apply()
+    }
+
+    /** 上次检查更新的时刻（毫秒）。成败都会写，用来限制频率。 */
+    fun lastUpdateCheck(context: Context) = prefs(context).getLong("last_update_check", 0L)
+    fun setLastUpdateCheck(context: Context, value: Long) {
+        prefs(context).edit().putLong("last_update_check", value).apply()
+    }
+
     fun autoFollow(context: Context) = prefs(context).getBoolean("auto_follow", true)
     fun setAutoFollow(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("auto_follow", value).apply()

@@ -3,7 +3,34 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.36.0 = 48); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.37.0 = 49); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.37.0] - 2026-12-08
+
+In-app updates: settings can check GitHub and HiWear for a newer build, and the app checks once a day on launch
+(switchable). When a new version appears, the user picks the download source — GitHub is the primary, recommended
+button; HiWear is only the faster-in-China alternative.
+
+### Added
+
+- **Update check** (`UpdateService`): GitHub via `releases.atom` (the REST API is rate-limited per IP, the atom feed
+  is not), HiWear via the public `getResourceDetail`; the two versions may drift, so the higher one wins and only
+  download URLs for that same version are attached.
+- **Two download sources**: GitHub URLs follow the fixed asset naming
+  (`VoicevoxAndroid-<version>-<abi>-release.apk`); HiWear uses `version/<id>/download`. The dialog's primary button
+  is "Download from GitHub (recommended)", the secondary is "Download from HiWear"; when only one exists, only that
+  one is shown.
+- **Download and install** (`UpdateFlow`): downloads to `Android/data/<package>/files/updates` with a percentage
+  progress bar and a cancel button, then hands the APK to the system installer through `FileProvider`; if
+  "install unknown apps" is not granted, the user is sent to the system setting first.
+- **New settings card "App updates"**: current version, auto-check switch, a check-now button and a status line.
+- **Silent check on launch**: `ChatActivity` checks at most once a day (`UiPrefs.lastUpdateCheck`); failures stay quiet.
+
+### Notes
+
+- Only the latest release is checked; there is no delta update — every APK is a full ~226 MB package.
+- GitHub and HiWear serve the same signed APK; GitHub goes straight to the release source, HiWear is faster in
+  mainland China but has limited server capacity.
 
 ## [0.36.0] - 2026-12-08
 

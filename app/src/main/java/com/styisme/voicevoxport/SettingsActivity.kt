@@ -85,6 +85,7 @@ class SettingsActivity : AppCompatActivity() {
 
         setupApi()
         setupZhToJa()
+        setupUpdate()
         setupAcceleration()
         setupCache()
     }
@@ -274,6 +275,32 @@ class SettingsActivity : AppCompatActivity() {
         binding.swZhToJa.setOnCheckedChangeListener { _, checked ->
             UiPrefs.setZhToJa(this, checked)
             LogStore.add("settings", "zh_to_ja=$checked")
+        }
+    }
+
+    /**
+     * 0.37.0：应用更新。自动检查只写偏好；「立即检查」在后台线程打两个接口，
+     * 有新版本就弹出来让用户选下载源。
+     */
+    private fun setupUpdate() {
+        binding.updateCurrentVersion.text =
+            getString(R.string.update_current, UpdateService.currentVersion(this))
+        binding.swAutoUpdate.isChecked = UiPrefs.autoUpdateCheck(this)
+        binding.swAutoUpdate.setOnCheckedChangeListener { _, checked ->
+            UiPrefs.setAutoUpdateCheck(this, checked)
+        }
+        binding.btnCheckUpdate.setOnClickListener {
+            binding.btnCheckUpdate.isEnabled = false
+            binding.updateStatus.visibility = android.view.View.VISIBLE
+            UpdateFlow.checkManually(
+                this,
+                onStatus = { text ->
+                    binding.updateStatus.text = text
+                    binding.updateStatus.visibility =
+                        if (text.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+                },
+                onDone = { binding.btnCheckUpdate.isEnabled = true },
+            )
         }
     }
 

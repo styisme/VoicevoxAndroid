@@ -258,6 +258,8 @@ class ChatActivity : AppCompatActivity() {
 
         warmUpEngine()
         maybeAskGuide()
+        // 0.37.0：每天一次的静默更新检查；出错不打扰人，检查到新版本才弹窗
+        UpdateFlow.autoCheck(this)
     }
 
     /**

@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 应用内更新：下载完 APK 后交给系统安装器（仍由用户在系统界面确认安装） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".VoicevoxApp"
@@ -19,6 +21,18 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.VoicevoxPort">
+
+        <!-- 0.37.0：把下载到 files/updates 的 APK 用 content:// 交给安装器，
+             不用 file://（Android 7 起会直接 FileUriExposedException）。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- API 32 以下で per-app locale を永続化するための AppCompat のフック。
              これが無いと、アプリ内で言語を切り替えても再起動後にシステム言語へ戻る。 -->
