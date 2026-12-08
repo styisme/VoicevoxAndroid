@@ -1,8 +1,8 @@
-# VOICEVOX Mobile（Android 移植版 / 0.34.1）
+# VOICEVOX Mobile（Android 移植版 / 0.35.0）
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.34.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.35.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
@@ -1077,7 +1077,31 @@ float で 460 MB になるためです。
 - キャッシュの効果はテキストの重複度に依存します：連続再生、全音声の書き出し、同じ文を繰り返すシステム読み上げで
   最も効果が出ます。
 
-## 7s-11. 0.34.0：6 つの画面を 1 本の道で、入口はホームに 1 つ
+## 7s-12. 0.35.0：初回起動の五ページ
+
+以前は新規インストールでも会話ページに着地し、空の入力欄と声のドロップダウンだけが置かれていました。
+今回は**初回セットアップ**を足し、しかも初回だけ出します。
+
+```
+ようこそ → 規約（最後までスクロールで同意可）→ 既定の声 → ガイドの確認 → 完了 → ホーム
+```
+
+- **規約のゲートは「最後まで」で、「どれだけ動かしたか」ではありません**。`canScrollVertically(1)` は
+  ウィンドウ自身が「下へまだ動くか」を答えたもので、まさに必要な判定です。割合で見ると小さい画面や
+  大きい文字で早く通ってしまいます。同意しない場合は終了のみ。
+- **三つの既定は独立**: 話す `UiPrefs.styleId`、歌う 新規 `UiPrefs.singStyleId`、Android 読み上げ
+  `TtsPrefs.styleId`。歌唱は以前「教師以外の最初の一人」で、声庫を複数入れると事実上ランダムでした。
+  同じページにシステム読み上げの現在値も出し、設定への入口も用意します——優先エンジンにする操作は
+  ユーザーがそこで行うしかありません。
+- **ガイドの確認は、あの一本道の入口のひとつ**: 「いま見せてほしい」で 18 ステップを歩き、終わると 5 ページ目へ。
+  途中でスキップしても 5 ページ目へ戻り、設定画面に取り残されません。選ばない場合は `guide_asked` を書き、
+  あとでホームのボタンから開けます。
+- **既存ユーザーは邪魔しない**: `oobe_done` が無いとき `style_id` があれば、アップデートしてきた端末は
+  すでに使っているので通します。新規だけがどちらも無く、五ページを見ます。
+- **設定からやり直せる**: 消えるのは「初回セットアップ完了」の印だけ。言語、加速、API ポート、声庫、
+  プロジェクトはそのままです。
+
+## ## 7s-11. 0.34.0：6 つの画面を 1 本の道で、入口はホームに 1 つ
 
 0.33.x で歩けるのは会話と歌唱だけでした。画面が増えるほど、各画面にボタンを置くと「入口だらけ」に戻ります。
 今回は固定の道にします。

@@ -209,6 +209,18 @@ class ChatActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // 0.35.0：新装第一次打开，先把初次设置那五页走完，再让人面对一个空输入框。
+        // 放在最前面（setContentView 之前）：否则会先闪一下对话页再被跳走。
+        if (shouldDetourToOobe()) {
+            startActivity(
+                Intent(this, OobeActivity::class.java)
+                    .putExtra(Oobe.EXTRA_STEP, UiPrefs.oobeStep(this))
+            )
+            finish()
+            return
+        }
+
         setContentView(R.layout.activity_chat)
         GuideTour.startIfRequested(this)
 
@@ -249,11 +261,31 @@ class ChatActivity : AppCompatActivity() {
     }
 
     /**
+     * 这次启动要不要先去走初次设置。
+     *
+     * 三种情况**不拦**：
+     *  - 已经做完（含 0.35.0 之前就在用的老用户，判定见 `UiPrefs.oobeDone`）；
+     *  - 这次是被导览带过来的（带 `EXTRA_SEGMENT`）——初次设置第 4 页正是靠这条路把遮罩铺上来；
+     *  - 从外部打开文件（action 不是 MAIN）：用户点了一个 .vvproj，先给他看文件，别拿欢迎词挡住。
+     */
+    private fun shouldDetourToOobe(): Boolean {
+        if (UiPrefs.oobeDone(this)) return false
+        val intent = intent ?: return true
+        if (intent.getIntExtra(GuideTour.EXTRA_SEGMENT, -1) >= 0) return false
+        if (intent.action != null && intent.action != Intent.ACTION_MAIN) return false
+        return true
+    }
+
+    /**
      * 首次启动问一次「要不要看操作指南」（0.32.0）。
      *
      * 放在引擎热启动之后、用 post 排队：弹窗必须在页面上，不能和首帧抢焦点；
      * 引擎还在装的时候弹一个覆盖半屏的对话框，用户只会觉得卡。
      * 「跳过」也写标记——问过就不再问，指南永远能从菜单再打开（见 action_guide）。
+     *
+     * 0.35.0：新装的用户这一问已经挪到初次设置第 4 页了，走完那里 `guide_asked` 就是 true，
+     * 这里不会重复弹。留着它是给「0.34.x 升级上来、还从没被问过」的那批人——
+     * 他们不经过初次设置，但仍该被问一次。
      */
     private fun maybeAskGuide() {
         if (UiPrefs.guideAsked(this)) return

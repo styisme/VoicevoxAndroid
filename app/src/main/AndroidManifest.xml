@@ -141,6 +141,16 @@
             android:label="@string/guide_title"
             android:parentActivityName=".ChatActivity" />
 
+        <!-- 0.35.0：初次设置五页（欢迎 / 条款 / 默认声库 / 指南询问 / 完成）。
+             由对话页在「OOBE 还没做完」时转过来，桌面图标仍是对话页；
+             返回键自己处理（第一页问一句再退，其余页退回上一页）。 -->
+        <activity
+            android:name=".OobeActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 声库管理页：按包下载 voicevox_vvm 的全部声库 -->
         <activity
             android:name=".VoicebankActivity"

@@ -607,4 +607,74 @@
     <string name="tour_synth_4_b">メニューからこの文の音声を書き出し、プロジェクトに保存し、別の読み方も試せます。</string>
     <string name="tour_set_4_t">このページの残りのスイッチ</string>
     <string name="tour_set_4_b">キャッシュの削除、高速化(CPU / GPU)、ログとクラッシュ記録は下の行にあります。ガイドはここまでです。</string>
+
+    <!-- ================= 初回セットアップ（0.35.0） ================= -->
+    <string name="oobe_step_welcome">ようこそ</string>
+    <string name="oobe_step_terms">規約</string>
+    <string name="oobe_step_banks">既定の声</string>
+    <string name="oobe_step_guide">ガイド</string>
+    <string name="oobe_step_done">完了</string>
+    <string name="oobe_back">戻る</string>
+    <string name="oobe_begin">はじめる</string>
+    <string name="oobe_next">次へ</string>
+    <string name="oobe_agree_continue">同意して続ける</string>
+    <string name="oobe_enter_app">アプリを開く</string>
+
+    <string name="oobe_welcome_title">この端末で、文字を声に</string>
+    <string name="oobe_welcome_body">VOICEVOX のエンジンはアプリに同梱されています。文章は送信されず、順番待ちもなく、機内モードでも読みます。残りは四つ——規約を眺め、既定の声を選び、ガイドを付けるか決めて、使い始めます。</string>
+    <string name="oobe_welcome_points_title">できること</string>
+    <string name="oobe_welcome_point_1">· 一文ずつ読む：入力、文分割、合成、生成しながら再生。</string>
+    <string name="oobe_welcome_point_2">· 歌も歌う：歌詞と音符をピアノロールに置き、WAV か MP3 で書き出し。</string>
+    <string name="oobe_welcome_point_3">· 他のアプリにも貸す：UtauTTS、システムの読み上げ、127.0.0.1 のローカル API へ。</string>
+
+    <string name="oobe_terms_title">規約とライセンス</string>
+    <string name="oobe_terms_intro">以下は定型文ではありません。このアプリが実際に依存している条件です。最後までスクロールしてから決めてください。</string>
+    <string name="oobe_terms_scroll_hint">最後までスクロールすると「同意して続ける」が押せます</string>
+    <string name="oobe_terms_more">規約全文を読む（クレジットはコピーできます）</string>
+    <string name="oobe_terms_decline">同意せず終了</string>
+    <string name="oobe_terms_body">一、これは何か\n本アプリは VOICEVOX CORE の Android 向け非公式移植です。音声合成はすべて端末内で完結し、どこにも送信しません。モデルと辞書は APK に同梱されています。\n\n二、音源とキャラクター\n同梱の声は VOICEVOX 公式の音声モデルに由来し、各キャラクターの利用規約に従います（全文は assets/licenses にあり、「ライセンスとクレジット」からも読めます）。動画・配信・二次創作で公開するときは規約どおりにクレジットし、公序良俗に反する内容には使わないでください。\n\n三、クレジット表記\nVOICEVOX CORE、ONNX Runtime、Open JTalk 辞書、JUMP3R（LAME 移植）はそれぞれ MIT / LGPL-2.1 / BSD-3 などの条件で提供されています。本アプリや派生作品を配布するときは、「ライセンスとクレジット」のクレジット文字列と条文を残してください。\n\n四、あなたの内容\n入力した文章、読み込んだプロジェクト、書き出した音声は、端末内のアプリ領域とご自身が選んだ場所にだけ残ります。収集も統計送信もせず、ストレージ権限も要求しません。\n\n五、ネットワーク\n通信を使うのは二つの場合だけです：GitHub から声をダウンロードするとき（ご自身で操作したとき）と、127.0.0.1 で他アプリ向けの API を開くとき。後者は既定で無効で、開いてもループバックだけを待ち受けます。\n\n六、免責\n合成結果はモデルが自動生成するため、読み方・抑揚・感情に差が出ることがあります。用途に合うかご自身で確認してください。合成音声の利用で生じた問題は利用者が負担します。\n\n七、変更\n規約や同梱の第三者部品が変わった場合は、更新情報と「ライセンスとクレジット」に反映します。使い続けることは変更後の規約への同意とみなします。</string>
+
+    <string name="oobe_banks_title">まず既定の声を三つ</string>
+    <string name="oobe_banks_intro">三つは独立しています。話す声、歌う声、システム読み上げの声を別々に決められます。あとから各画面でいつでも変えられます。</string>
+    <string name="oobe_bank_speak">話すときの既定の声</string>
+    <string name="oobe_bank_sing">歌うときの既定の声</string>
+    <string name="oobe_bank_tts">Android 読み上げの既定の声</string>
+    <string name="oobe_tts_title">Android のシステム読み上げ</string>
+    <string name="oobe_tts_intro">本アプリ自体がシステムの音声合成エンジンです。他のアプリ（読書、地図、チャット）に VOICEVOX の声を出させるには、システム設定で優先エンジンに選ぶ必要があります。</string>
+    <string name="oobe_tts_is_default">現在のシステムエンジン：VOICEVOX（準備完了）</string>
+    <string name="oobe_tts_not_default">現在のシステムエンジン：%1$s。下のボタンからシステム設定で「VOICEVOX Mobile」に切り替えてください。</string>
+    <string name="oobe_tts_unknown">この端末ではシステムエンジンを読めません。下のボタンからご自身で確認してください。</string>
+    <string name="oobe_tts_open">システム読み上げ設定を開く</string>
+
+    <string name="oobe_guide_title">いま一緒に触ってみますか？</string>
+    <string name="oobe_guide_intro">「はい」なら画面を暗くして、押すところだけを残します。実際の画面で押すと次に進みます：一文を話す、声の管理、歌、単文合成、読み上げ設定、最後に設定画面。一分ほどで、途中で飛ばせます。</string>
+    <string name="oobe_guide_yes">いま見せてほしい</string>
+    <string name="oobe_guide_yes_desc">会話画面から始まり、六つの画面を回ってここに戻ります。</string>
+    <string name="oobe_guide_no">自分で触ってみる</string>
+    <string name="oobe_guide_no_desc">ホーム右上のファインダーアイコンからいつでも開き直せます。</string>
+    <string name="oobe_guide_note">ガイドはこのアプリの中だけを歩きます。他のアプリを開かず、設定も変えません。</string>
+    <string name="oobe_guide_start">ガイドを開始</string>
+
+    <string name="oobe_done_title">設定できました</string>
+    <string name="oobe_done_body">「アプリを開く」でホームに移ります。あとで探すときの場所を三つだけ。</string>
+    <string name="oobe_done_points_title">覚えておく三か所</string>
+    <string name="oobe_done_point_1">· ホーム右上のファインダーアイコン：ガイド全体をもう一度。入り口はここだけ。</string>
+    <string name="oobe_done_point_2">· 設定画面の「ガイド」カード：文章版の目次。どこからでも読めます。</string>
+    <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の五ページをもう一度。</string>
+
+    <string name="oobe_quit_title">まだ終わっていません</string>
+    <string name="oobe_quit_message">ここで終了すると、次に開いたときはここからやり直しになります。</string>
+    <string name="oobe_quit_yes">終了する</string>
+    <string name="oobe_quit_no">続ける</string>
+    <string name="oobe_decline_title">同意がないと先へ進めません</string>
+    <string name="oobe_decline_message">本アプリは音声を合成・再生し、第三者のモデルも同梱します。規約は利用の前提です。同意しない場合は終了するしかありません。</string>
+    <string name="oobe_decline_quit">アプリを終了</string>
+    <string name="oobe_decline_back">戻って読む</string>
+
+    <string name="settings_oobe_title">初回セットアップ</string>
+    <string name="settings_oobe_desc">ようこそ、規約、既定の声、ガイドの確認、完了の五ページをもう一度。既存の設定は消えません。</string>
+    <string name="settings_oobe_run">初回セットアップをやり直す</string>
+    <string name="settings_oobe_confirm">この五ページをもう一度歩きますか？声の選択と既存のプロジェクトはそのままです。</string>
+    <string name="settings_oobe_yes">やり直す</string>
+
 </resources>

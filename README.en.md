@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.34.1)
+# VOICEVOX Mobile (Android port / 0.35.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.34.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.35.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1105,7 +1105,31 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
-## 7s-11. 0.34.0: one route through six screens, one entry on the home page
+## 7s-12. 0.35.0: the five pages on first launch
+
+A fresh install used to land straight on the chat page: one empty input, one voice dropdown, no introduction.
+This version adds **first-run setup**, and it happens exactly once.
+
+```
+welcome → terms (unlocked at the end) → default voices → the guide question → done → home
+```
+
+- **The terms gate is "at the end", not "how far you dragged"**. `canScrollVertically(1)` is the widget's own
+  answer to "can it still scroll down", which is exactly the question; a percentage rule lets small screens or
+  large fonts through early. Disagreeing leaves only quitting.
+- **The three defaults are independent**: speaking `UiPrefs.styleId`, singing the new `UiPrefs.singStyleId`,
+  Android read-aloud `TtsPrefs.styleId`. Singing used to pick "the first non-teacher character", which was
+  effectively random with several voicebanks installed. The page also shows the current system TTS engine and
+  offers the settings entry — selecting it as the preferred engine can only be done by the user there.
+- **The guide question is one of the entries to that single route**: "walk me through it" runs all 18 steps and
+  returns to page 5; skipping halfway also returns to page 5 and does not strand anyone in settings. Declining
+  records `guide_asked`, and the home button reopens it later.
+- **Existing users are left alone**: when `oobe_done` is absent, the presence of `style_id` means an upgraded
+  device that has been in use, so it is let through; only a fresh install has neither and sees the five pages.
+- **Settings can run it again**: that clears the "setup completed" mark only; language, acceleration, API port,
+  voicebanks and projects stay as they are.
+
+## ## 7s-11. 0.34.0: one route through six screens, one entry on the home page
 
 In 0.33.x only chat and singing could be walked through. As screens multiply, a button on each one just brings
 back "entry points everywhere". This version makes it a fixed route:

@@ -52,6 +52,65 @@ object UiPrefs {
         prefs(context).edit().putInt("style_id", value).apply()
     }
 
+    // ------------------------------------------------------------------
+    // 唱歌的默认歌手（0.35.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 唱歌页新建音轨时默认挑谁唱。
+     *
+     * 以前是「列表里第一个不是教师的角色」，这在装了多个声库的设备上等于随机——
+     * 初次设置里让用户选一次，之后每条新轨道都从这个开始。-1 表示没选过，走原来的启发式。
+     */
+    fun singStyleId(context: Context) = prefs(context).getInt("sing_style_id", -1)
+    fun setSingStyleId(context: Context, value: Int) {
+        prefs(context).edit().putInt("sing_style_id", value).apply()
+    }
+
+    // ------------------------------------------------------------------
+    // 初次设置（OOBE，0.35.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 初次设置是否已经做完。
+     *
+     * 兼容老用户：0.35.0 之前升级上来的机器里没有 `oobe_done` 这一项，
+     * 但多半已经有 `style_id`（对话页选过声库）——有它就说明这人早就在用了，
+     * 不能再拿五页欢迎词把人拦在门外。全新安装两项都没有，于是照常走一遍。
+     */
+    fun oobeDone(context: Context): Boolean {
+        val prefs = prefs(context)
+        return if (prefs.contains(KEY_OOBE_DONE)) {
+            prefs.getBoolean(KEY_OOBE_DONE, false)
+        } else {
+            prefs.contains("style_id")
+        }
+    }
+
+    fun setOobeDone(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_OOBE_DONE, value).apply()
+    }
+
+    /** 上次停在第几页：走到第 4 页被电话打断/被系统杀掉，回来接着走，不用从欢迎页重来。 */
+    fun oobeStep(context: Context) = prefs(context).getInt(KEY_OOBE_STEP, 0)
+    fun setOobeStep(context: Context, value: Int) {
+        prefs(context).edit().putInt(KEY_OOBE_STEP, value).apply()
+    }
+
+    /**
+     * 设置页的「重新运行初次设置」：三件事一起回退。
+     *
+     * 除了 `oobe_done`，还要把 `guide_asked` 清掉——否则第 4 页问了「要不要看指南」，
+     * 用户选了「现在带我看」，而对话页那边记着「问过了」，下次启动就不再提，行为对不上。
+     */
+    fun resetOobe(context: Context) {
+        prefs(context).edit()
+            .putBoolean(KEY_OOBE_DONE, false)
+            .putInt(KEY_OOBE_STEP, 0)
+            .putBoolean("guide_asked", false)
+            .apply()
+    }
+
     /** ずんだもん / ノーマル，0.vvm 里就有，保证首次启动一定有可用声库。 */
     const val DEFAULT_STYLE_ID = 3
 
@@ -68,4 +127,7 @@ object UiPrefs {
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    private const val KEY_OOBE_DONE = "oobe_done"
+    private const val KEY_OOBE_STEP = "oobe_step"
 }

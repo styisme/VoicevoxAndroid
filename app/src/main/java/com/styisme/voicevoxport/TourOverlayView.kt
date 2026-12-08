@@ -294,6 +294,8 @@ class TourOverlayView(
         removeCallbacks(follow)
         GuideTour.release()
         (parent as? ViewGroup)?.removeView(this)
+        // 初次设置里跳过之后还有第 5 页要走，得让人回去；平时跳过就留在原地
+        host?.let { GuideTour.onSkipped(it) }
     }
 
     private fun getStringFmt(resId: Int, vararg args: Any): String = resources.getString(resId, *args)

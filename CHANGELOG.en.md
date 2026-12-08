@@ -3,8 +3,50 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.34.1 = 46); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.35.0 = 47); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.35.0] - 2026-12-08
+
+First-run setup (OOBE): a fresh install opens onto five pages, the terms only unlock once scrolled to the end,
+one page walks the user straight into the tour and returns to the last page afterwards, and settings keeps a
+"run first-time setup again" entry.
+
+### Added
+
+- **Five pages** (`OobeActivity`): welcome, terms, default voices, the guide question, done. The order and the
+  button labels live in `Oobe.kt` (pure data, unit tested); only one page view is attached at a time — not a
+  ViewPager, because later pages depend on earlier answers and the button has to say what it will do.
+- **Terms gate**: `canScrollVertically(1) == false` is what counts as the end; only then does "Agree and
+  continue" light up. No percentage rule: the text grows with the system font size, and a ratio would let small
+  screens through early. Disagreeing leaves quitting as the only option.
+- **Default voices**: speaking (`UiPrefs.styleId`), singing (new `UiPrefs.singStyleId`) and Android read-aloud
+  (`TtsPrefs.styleId`) are chosen separately on one page. The same page shows the current system TTS engine and
+  offers the system settings entry — making this app the preferred engine can only be done there by the user.
+- **Guide question**: choosing "walk me through it" goes straight into chat and runs the whole 18-step route;
+  `GuideTour.oobeMode` returns to page 5 via `CLEAR_TOP` when it finishes, and "skip" also returns to page 5
+  instead of stranding the user in settings. Declining records `guide_asked`; the home button reopens it later.
+- **Done page**: names the three entry points (viewfinder icon on the home page, guide card in settings, run
+  first-time setup again) and "Enter the app" lands on the home page.
+- **Launch detour**: `ChatActivity` checks before `setContentView`, sends a not-yet-set-up install to
+  `OobeActivity` with the last page index, so a phone call in the middle does not restart from welcome. It does
+  not detour when setup is done, when the tour itself brought it here (`EXTRA_SEGMENT`), or when a file is being
+  opened from outside (action is not MAIN).
+- **Run again**: a new "first-time setup" card at the bottom of settings; after confirmation it clears
+  `oobe_done` and `guide_asked` and opens page 1 at once. Language, acceleration, API port, downloaded voicebanks
+  and existing projects are untouched.
+- **Existing users are not bothered**: when `oobe_done` is absent, `UiPrefs.oobeDone` looks for `style_id` — an
+  upgraded device has been in use already and should not be stopped by five pages of welcome copy; a fresh
+  install has neither and goes through the flow.
+- Singing uses `UiPrefs.singStyleId` for new tracks instead of "the first non-teacher character", which was
+  effectively random on devices with several voicebanks.
+- All copy in three languages, all pages Material 3 (`MaterialCardView` / ExposedDropdownMenu / TonalButton /
+  RadioButton).
+
+### Tests
+
+- `OobeTest`, 6 cases: page order, every page titled, the terms gate, the page-4 button following the choice,
+  index round-trip, out-of-range fallback.
+- 111 unit tests pass in total.
 ## [0.34.1] - 2026-12-07
 
 The settings segment is now explanation only: none of its four steps asks for a tap, the bubble button advances.

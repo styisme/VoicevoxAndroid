@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.34.1）
+# VOICEVOX Mobile（Android 移植版 / 0.35.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.34.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.35.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1037,7 +1037,27 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
 
-## 七之三一、0.34.0：一条路线走完六块功能，入口留在主页
+## 七之三二、0.35.0：第一次打开的那五页
+
+之前新装的人一落地就是对话页：一个空输入框、一个声库下拉，没有任何铺垫。这一版补上**初次设置**，
+而且只在第一次打开时出现一次。
+
+```
+欢迎 → 条款（滑到底才可同意）→ 默认声库 → 指南询问 → 完成 → 主页
+```
+
+- **条款页的门禁是「到底」，不是「滑了多少」**。`canScrollVertically(1)` 由控件自己算，
+  正好是「往下还能不能滚」；按百分比判断会在小屏或大字号下提前放行。不同意只能退出应用。
+- **三个默认声库互不影响**：说话 `UiPrefs.styleId`、唱歌新增的 `UiPrefs.singStyleId`、安卓朗读
+  `TtsPrefs.styleId`。唱歌这一项以前是「列表里第一个不是教师的角色」，装了几个声库就等于随机。
+  系统朗读引擎的当前值也在这一页显示，并提供跳系统设置的入口——把它设成首选引擎只能由用户在那里点。
+- **指南询问页是那唯一一条路线的入口之一**：选「现在带我看」就进对话页跑完 18 步，走完回第 5 页；
+  中途跳过也回第 5 页，不把人丢在设置页里。不选就记 `guide_asked`，之后从主页那个按钮再开。
+- **不打扰老用户**：`oobe_done` 没写过时看有没有 `style_id`——升级上来的机器早就用过，直接放过；
+  全新安装两项都没有，才走这五页。
+- **设置页最下面可以重跑**：只回退「初次设置做完了」这条标记，语言、加速、API 端口、声库、工程都不动。
+
+## ## 七之三一、0.34.0：一条路线走完六块功能，入口留在主页
 
 0.33.x 只有对话页和唱歌页能被带着走。页面一多，逐页挂按钮就变回「到处是入口」。这一版改成一条固定路线：
 

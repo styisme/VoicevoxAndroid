@@ -43,6 +43,17 @@ object GuideTour {
     internal const val EXTRA_SEGMENT = "guide_tour_segment"
     internal const val EXTRA_SINGLE = "guide_tour_single"
 
+    /**
+     * 0.35.0：这一次导览是从初次设置的第 4 页点进来的。
+     *
+     * 差别只在收尾：平时走完一圈回对话页（用户就在那儿继续用）；
+     * 初次设置里走完要把人送回第 5 页——他还有一页「欢迎使用」没看完。
+     * 跳过也一样，不能把人丢在设置页里。
+     */
+    internal const val EXTRA_OOBE = "guide_tour_oobe"
+
+    private var oobeMode = false
+
     private var current: TourOverlayView? = null
 
     /** 固定路线：从「开口说」一路走到「借给电脑」。 */
@@ -108,6 +119,7 @@ object GuideTour {
 
     /** 主页那一个按钮：从头开始，第一段就是对话页。 */
     fun startTour(activity: Activity) {
+        oobeMode = false
         startSegment(activity, 0, single = false)
     }
 
@@ -115,14 +127,16 @@ object GuideTour {
     fun startSingle(activity: Activity, page: String) {
         val i = indexOf(page)
         if (i < 0) return
+        oobeMode = false
         startSegment(activity, i, single = true)
     }
 
-    fun startSegment(activity: Activity, index: Int, single: Boolean) {
+    fun startSegment(activity: Activity, index: Int, single: Boolean, oobe: Boolean = false) {
         dismiss()
         val page = pages.getOrNull(index) ?: return
         val container = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         if (page.steps.isEmpty()) return
+        oobeMode = oobe
         val overlay = TourOverlayView(activity, container, page.steps, index, single)
         container.addView(
             overlay,
@@ -145,19 +159,32 @@ object GuideTour {
         val index = intent.getIntExtra(EXTRA_SEGMENT, -1)
         if (index < 0) return
         val single = intent.getBooleanExtra(EXTRA_SINGLE, false)
+        val oobe = intent.getBooleanExtra(EXTRA_OOBE, false)
         intent.removeExtra(EXTRA_SEGMENT)
         intent.removeExtra(EXTRA_SINGLE)
+        intent.removeExtra(EXTRA_OOBE)
         activity.window.decorView.postDelayed({
-            startSegment(activity, index, single)
+            startSegment(activity, index, single, oobe)
         }, 350)
     }
 
-    /** 这一段走完：还有下一段就带过去，到最后一段回到对话页收尾。 */
+    /**
+     * 这一段走完：还有下一段就带过去。
+     *
+     * 到最后一段分两种收尾：
+     *  - 平时回对话页（CLEAR_TOP 把导览用过的 Activity 一起清掉）；
+     *  - 初次设置里回第 5 页，因为用户还有一页没看完。
+     */
     internal fun onSegmentFinished(activity: Activity, pageIndex: Int, single: Boolean) {
         current = null
         if (single) return
         val next = pageIndex + 1
         if (next >= pages.size) {
+            if (oobeMode) {
+                oobeMode = false
+                returnToOobe(activity)
+                return
+            }
             // 走完一圈：回到对话页，把导览用的 Activity 从栈上清掉
             val back = Intent(activity, ChatActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -166,8 +193,35 @@ object GuideTour {
         }
         val target = pages[next]
         activity.startActivity(
-            Intent(activity, target.activity).putExtra(EXTRA_SEGMENT, next)
+            Intent(activity, target.activity)
+                .putExtra(EXTRA_SEGMENT, next)
+                .putExtra(EXTRA_OOBE, oobeMode)
         )
+    }
+
+    /**
+     * 中途按「跳过引导」。
+     *
+     * 平时跳过就留在原地——用户正看着这一页，不想再被带走。
+     * 初次设置里不行：跳过之后还剩第 5 页，必须回去把它走完。
+     */
+    internal fun onSkipped(activity: Activity) {
+        if (!oobeMode) return
+        oobeMode = false
+        returnToOobe(activity)
+    }
+
+    /**
+     * 回到初次设置第 5 页。
+     *
+     * 用 CLEAR_TOP 而不是新建一个：OOBE 本来就在栈底（初次设置是它开的头），
+     * 这样对话页、声库、唱歌页那些导览途中打开的都一起收掉，返回键不会把用户退回遮罩里。
+     */
+    private fun returnToOobe(activity: Activity) {
+        val intent = Intent(activity, OobeActivity::class.java)
+            .putExtra(Oobe.EXTRA_STEP, Oobe.indexOf(Oobe.Step.DONE))
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        activity.startActivity(intent)
     }
 
     fun dismiss() {

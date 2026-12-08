@@ -607,4 +607,74 @@
     <string name="tour_synth_4_b">菜单里能导出这一句的音频、把它存成工程，或者拿它试不同的念法。</string>
     <string name="tour_set_4_t">这一页的其余开关</string>
     <string name="tour_set_4_b">缓存清理、加速方式（CPU / GPU）、日志与崩溃记录都在下面几行，导览到这里结束。</string>
+
+    <!-- ================= 初次设置（0.35.0） ================= -->
+    <string name="oobe_step_welcome">欢迎</string>
+    <string name="oobe_step_terms">条款</string>
+    <string name="oobe_step_banks">默认声库</string>
+    <string name="oobe_step_guide">操作指南</string>
+    <string name="oobe_step_done">完成</string>
+    <string name="oobe_back">上一步</string>
+    <string name="oobe_begin">开始</string>
+    <string name="oobe_next">下一步</string>
+    <string name="oobe_agree_continue">同意并继续</string>
+    <string name="oobe_enter_app">进入应用</string>
+
+    <string name="oobe_welcome_title">在这台手机上，把文字说成声音</string>
+    <string name="oobe_welcome_body">VOICEVOX 的引擎整个装在手机里：句子不上传、不排队，飞行模式也能念。接下来四步——看一眼条款、挑几个默认声库、决定要不要跟着点一遍，然后就能用了。</string>
+    <string name="oobe_welcome_points_title">你会得到什么</string>
+    <string name="oobe_welcome_point_1">· 一句一句地念：打字、断句、逐句合成，边生成边播。</string>
+    <string name="oobe_welcome_point_2">· 也能唱：把歌词和音符排进钢琴帘，导出 WAV 或 MP3。</string>
+    <string name="oobe_welcome_point_3">· 还能借给别人用：给 UtauTTS、给系统朗读、给本机 127.0.0.1 上的接口。</string>
+
+    <string name="oobe_terms_title">条款与许可</string>
+    <string name="oobe_terms_intro">下面这些不是套话，是这个应用真正依赖的东西。请滑到底再决定。</string>
+    <string name="oobe_terms_scroll_hint">滑到条款底部，「同意并继续」才会亮</string>
+    <string name="oobe_terms_more">查看完整条款原文（可复制署名）</string>
+    <string name="oobe_terms_decline">不同意并退出</string>
+    <string name="oobe_terms_body">一、这是什么\n本应用是 VOICEVOX CORE 在 Android 上的非官方移植。语音合成全部在本机完成，不上传到任何服务器；模型与词典随包分发。\n\n二、音源与角色条款\n随包的声库来自 VOICEVOX 官方「音声モデル」，使用时须遵守各角色的利用規約（原文在随包的 assets/licenses 里，也可在「许可与署名」页读）。用于视频、直播、二次创作时请按角色条款署名；不要用于违反公序良俗的内容。\n\n三、署名义务\nVOICEVOX CORE、ONNX Runtime、Open JTalk 词典、JUMP3R（LAME 的移植）分别适用各自的许可（MIT / LGPL-2.1 / BSD-3 等）。分发本应用或基于它的衍生作品时，须保留「许可与署名」页里的署名串与条款原文。\n\n四、你的内容\n输入的文本、导入的工程、导出的音频只存在本机的应用目录和你自己选择的位置。本应用不收集、不做统计上报、不申请存储权限。\n\n五、网络\n只在两种情况下使用网络：从 GitHub 下载声库（由你手动触发），以及在本机 127.0.0.1 上开一个接口给其他应用调用。后者默认关闭，开启后也只监听回环地址。\n\n六、免责\n合成结果是模型自动生成的，读音、语调、情绪可能有偏差。请自行确认使用场景是否合适；因使用合成语音产生的纠纷由使用者承担。\n\n七、变更\n条款或随包第三方组件发生变更时，会在更新说明与「许可与署名」页同步；继续使用即视为接受变更后的条款。</string>
+
+    <string name="oobe_banks_title">先定三个默认声库</string>
+    <string name="oobe_banks_intro">这三处互不影响：说话挑一个人，唱歌可以换另一个人，系统朗读也能单独指定。之后在各自页面里随时能改。</string>
+    <string name="oobe_bank_speak">说话默认声库</string>
+    <string name="oobe_bank_sing">唱歌默认声库</string>
+    <string name="oobe_bank_tts">安卓朗读默认声库</string>
+    <string name="oobe_tts_title">安卓系统朗读</string>
+    <string name="oobe_tts_intro">本应用本身就是一个系统朗读引擎。要让别的应用（阅读器、导航、聊天）念出 VOICEVOX 的声音，需要在系统设置里把它选成首选引擎。</string>
+    <string name="oobe_tts_is_default">当前系统朗读引擎：VOICEVOX（已就绪）</string>
+    <string name="oobe_tts_not_default">当前系统朗读引擎：%1$s。点下面的按钮去系统设置里换成「VOICEVOX Mobile」。</string>
+    <string name="oobe_tts_unknown">读不到系统朗读引擎（部分系统限制读取），请点下面的按钮自行确认。</string>
+    <string name="oobe_tts_open">打开系统朗读设置</string>
+
+    <string name="oobe_guide_title">要不要现在跟着点一遍？</string>
+    <string name="oobe_guide_intro">选「现在」，我会把界面盖上一层暗色、只留出该点的地方，你在真实页面上点一下就走一步：说一句、进声库、唱歌、单句合成、朗读设置，最后到设置页。大约一分钟，中途可以跳过。</string>
+    <string name="oobe_guide_yes">现在带我看一遍</string>
+    <string name="oobe_guide_yes_desc">从对话页开始，走完六个页面后回到这里。</string>
+    <string name="oobe_guide_no">先自己试试</string>
+    <string name="oobe_guide_no_desc">主页右上角那个取景框图标随时能重开。</string>
+    <string name="oobe_guide_note">指南只在这个应用里走，不会打开别的应用，也不会改你的任何设置。</string>
+    <string name="oobe_guide_start">开始指南</string>
+
+    <string name="oobe_done_title">都设置好了</string>
+    <string name="oobe_done_body">按「进入应用」就到主页。下面三条是以后找回这些东西的位置。</string>
+    <string name="oobe_done_points_title">记一下这三处</string>
+    <string name="oobe_done_point_1">· 主页右上角的取景框图标：随时重走整条指南，入口只有这一个。</string>
+    <string name="oobe_done_point_2">· 设置页的「操作指南」卡：打开文字版目录，想从哪一节看都行。</string>
+    <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这五页再走一遍。</string>
+
+    <string name="oobe_quit_title">还没设置完</string>
+    <string name="oobe_quit_message">现在退出的话，下次打开会从这里重新开始。</string>
+    <string name="oobe_quit_yes">退出</string>
+    <string name="oobe_quit_no">继续设置</string>
+    <string name="oobe_decline_title">不同意就没办法继续</string>
+    <string name="oobe_decline_message">这个应用会合成并播放声音，也随包分发第三方模型，这些条款是使用的前提。不同意的话只能退出。</string>
+    <string name="oobe_decline_quit">退出应用</string>
+    <string name="oobe_decline_back">回去再看看</string>
+
+    <string name="settings_oobe_title">初次设置</string>
+    <string name="settings_oobe_desc">欢迎页、条款、默认声库、指南询问、完成页，五页再走一遍。已有的设置不会被清掉。</string>
+    <string name="settings_oobe_run">重新运行初次设置</string>
+    <string name="settings_oobe_confirm">重新走一遍这五页？声库选择与已有工程不会动。</string>
+    <string name="settings_oobe_yes">重新开始</string>
+
 </resources>

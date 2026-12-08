@@ -350,6 +350,20 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         LogStore.add("song", "loaded $SING_MODEL in ${System.currentTimeMillis() - started}ms ($count characters)")
     }
 
+    /**
+     * 新音轨默认由谁唱。
+     *
+     * 0.35.0 起优先用初次设置里选的那位（`UiPrefs.singStyleId`）：装了多个声库的设备上，
+     * 原来的「第一个不是教师的角色」等于随机，用户每次都要手动改一遍。
+     * 没选过、或者那位已经被删了声库，退回原来的启发式。
+     */
+    private fun preferredSinger(list: List<VoicevoxEngine.VoiceStyle>): VoicevoxEngine.VoiceStyle? {
+        val saved = UiPrefs.singStyleId(this)
+        return list.firstOrNull { it.styleId == saved }
+            ?: list.firstOrNull { it.styleId != engine?.singingTeacherStyleId() }
+            ?: list.firstOrNull()
+    }
+
     private fun fillSingers(list: List<VoicevoxEngine.VoiceStyle>) {
         singerInput.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, list.map { it.label }))
         singerInput.setOnItemClickListener { _, _, position, _ ->
@@ -359,7 +373,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             }
         }
         // 每条新歌唱轨默认挑一个「frame_decode」的角色唱，而不是教师本身
-        val preferred = list.firstOrNull { it.styleId != engine?.singingTeacherStyleId() } ?: list.first()
+        val preferred = preferredSinger(list) ?: list.first()
         project.tracks.filter { !it.isAudio && it.singerStyleId <= 0 }.forEach { it.singerStyleId = preferred.styleId }
         singerStyleIdOfActive()?.let { id ->
             singers.firstOrNull { it.styleId == id }?.let { singerInput.setText(it.label, false) }
@@ -466,8 +480,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
     private fun addSongTrack() {
         val name = getString(R.string.song_track_default, project.tracks.size + 1)
-        val singer = singers.firstOrNull { it.styleId != engine?.singingTeacherStyleId() }
-            ?: singers.firstOrNull()
+        val singer = preferredSinger(singers) ?: singers.firstOrNull()
         project.addTrack(
             SongTrack(
                 name = name,
@@ -1165,7 +1178,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             return
         }
         if (singers.isNotEmpty()) {
-            val preferred = singers.firstOrNull { it.styleId != teacher } ?: singers.first()
+            val preferred = preferredSinger(singers) ?: singers.first()
             project.tracks.filter { !it.isAudio && it.singerStyleId <= 0 }
                 .forEach { it.singerStyleId = preferred.styleId }
         }

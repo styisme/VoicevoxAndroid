@@ -15,6 +15,7 @@ import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.styisme.voicevoxport.databinding.ActivitySettingsBinding
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -67,6 +68,9 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(GuideActivity.intent(this))
         }
 
+        // 0.35.0：重新运行初次设置。只回退「初次设置做没做完」，声库选择与工程都不动
+        binding.btnOobeReset.setOnClickListener { confirmResetOobe() }
+
         logObserver = LogStore.observe { ui.post { binding.log.text = LogStore.snapshot() } }
         binding.log.text = LogStore.snapshot()
         // 闪退排查入口：崩溃日志（如果有）+ 本次会话日志，一起以文本分享出去
@@ -94,6 +98,27 @@ class SettingsActivity : AppCompatActivity() {
             R.string.settings_language_value,
             languageName(LocaleUtil.current()),
         )
+    }
+
+    /**
+     * 「重新运行初次设置」要确认一次。
+     *
+     * 它不是「恢复出厂」——语言、加速方式、API 端口、已下载的声库全都不动，
+     * 只是把「初次设置做完了」这条标记抹掉，让那五页重新出现。
+     * 之所以还要确认，是因为点下去会立刻离开本页、走到欢迎页去。
+     */
+    private fun confirmResetOobe() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_oobe_title)
+            .setMessage(R.string.settings_oobe_confirm)
+            .setPositiveButton(R.string.settings_oobe_yes) { _, _ ->
+                UiPrefs.resetOobe(this)
+                startActivity(
+                    Intent(this, OobeActivity::class.java).putExtra(Oobe.EXTRA_STEP, 0)
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     // ------------------------------------------------------------------
