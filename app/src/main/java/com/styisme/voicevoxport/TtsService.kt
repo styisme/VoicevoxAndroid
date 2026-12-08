@@ -214,7 +214,8 @@ class TtsService : TextToSpeechService() {
             if (cancelled(myGeneration)) return
 
             val wav = engine.synthesizeForTts(
-                text = chunk,
+                // 第三方应用传来的中文同样先转片假名；偏移量仍按原 chunk 计算
+                text = ZhJa.engine(chunk),
                 styleId = styleId,
                 conf = conf,
                 speedMul = speedMul,

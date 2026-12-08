@@ -144,6 +144,9 @@
     <string name="accel_gpu_fallback">当前后端：CPU（GPU 不可用：%1$s）</string>
     <string name="settings_cache_title">合成缓存</string>
     <string name="settings_cache_hint">文本、声库与参数都没变时，直接复用磁盘上的合成结果。</string>
+    <string name="settings_zh_title">中文读音（ZH→JA）</string>
+    <string name="settings_zh_hint">合成前用普通话音节表把中文转成片假名，日语音库也能把中文读出来。含假名的文本按日语处理、不转换。适用于说话、唱歌与安卓朗读。</string>
+    <string name="settings_zh_switch">中文按普通话近似读</string>
     <string name="cache_status">已用：%1$s</string>
     <string name="cache_clear">清理</string>
     <string name="cache_cleared">已清理缓存，释放 %1$s。</string>

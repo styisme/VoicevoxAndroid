@@ -1,10 +1,10 @@
-# VOICEVOX Mobile（Android 移植版 / 0.35.0）
+# VOICEVOX Mobile（Android 移植版 / 0.36.0）
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.35.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.36.0-green.svg)](CHANGELOG.md)
 
 把 VOICEVOX CORE 0.17.1 做成一个**全离线、纯本地推理**的安卓朗读 App。不需要 Python、不需要 VOICEVOX ENGINE、不需要联网。
 
@@ -1036,6 +1036,30 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 0 长度音符引擎直接拒唱，宁可不动也不能造出来。
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
+
+## 七之三三、0.36.0：让日语音库读中文
+
+中文一直是这个应用里最别扭的一段：文本交给 Open JTalk（日语规则），汉字按日语汉字音读，
+「中国」读成「ちゅうごく」，普通话根本听不出来。这一版把中文先转成片假名再送进引擎——
+日语音库照样发音，读出来的是普通话的音段。
+
+```
+今天天气不错，我们去公园散步吧 → ヂンティェンティェンチブツォ、ウォメンチュゴンユエンサンブバ
+月亮代表我的心 → ユエリャンダイビャオウォドシン
+银行行长很重要 → インハンハンヂャンヘンヂョンヤオ
+```
+
+- **音节表不是逐字母拼音**。普通话的音节是有限集合（400 多个），每个音节整段对应一串片假名：
+  `zhong` → `ヂョン`、`xue` → `シュエ`、`ci` → `ツィ`。表移植自 cn2kana 0.1.1，
+  它的取舍是一律短元音、`-n/-ng` 都收 `ン`、`e` 归 `オ` 列——不追求像日语借音，只追求能听懂。
+- **汉字读音靠内置词表**：随包带 pypinyin 0.55.0 的单字表（2.6 万字）与精简词组表（3300 条含多音字的词），
+  按「最长四字词组 → 单字」匹配，所以「银行」读 `インハン` 而不是 `インシン`。
+  词表放 `assets/zh/*.tsv`，首句合成时在后台线程解析一次，之后常驻内存。
+- **三条链路同一个入口**：聊天卡片逐句合成、单句合成页、安卓朗读都在送进引擎前调用 `ZhJa.engine()`；
+  唱歌的歌词在 `SongScore.toEngineScore()` 里转换，歌词编辑框也不再拒绝纯汉字。
+- **有假名就不转**：文本里出现任何假名就按日语处理，日语歌、日文句子完全不受影响。字母、数字原样透传，
+  中文标点换成日文标点。
+- **开关在设置页**：新卡「中文读音（ZH→JA）」一个开关，默认开，切了立刻生效；正在播的那段不受影响。
 
 ## 七之三二、0.35.0：第一次打开的那五页
 

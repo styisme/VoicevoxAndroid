@@ -27,6 +27,18 @@ object UiPrefs {
      * 朗读时自动追踪（移植自 UtauTTS 的 `auto_follow`）：
      * 读到哪张卡就把它滚进视野、把正在读的那句加底色；用户自己滑动后 2.5 秒内不抢滚动。
      */
+    /**
+     * 中文按普通话近似读（ZH→JA 音素器，0.36.0）。
+     *
+     * 默认开：以前中文是交给日语音库按日语汉字音读的，基本听不懂；
+     * 转成片假名后至少能听出是普通话。含假名的文本会自动跳过，不影响日语歌。
+     * 具体规则见 [ZhJa]。
+     */
+    fun zhToJa(context: Context) = prefs(context).getBoolean("zh_to_ja", true)
+    fun setZhToJa(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("zh_to_ja", value).apply()
+    }
+
     fun autoFollow(context: Context) = prefs(context).getBoolean("auto_follow", true)
     fun setAutoFollow(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("auto_follow", value).apply()

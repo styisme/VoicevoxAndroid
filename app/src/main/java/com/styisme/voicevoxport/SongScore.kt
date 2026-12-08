@@ -365,7 +365,9 @@ data class SongScore(
             if (engineNotes.isEmpty()) pushRest(Math.max(gap, leadRest))
             else if (gap > 0.0) pushRest(gap)
             val frames = framesOf(note.duration)
-            engineNotes.add(Note(null, note.tone.toByte(), Kana.toKana(note.lyric), frames.toLong()))
+            // 歌词里的中文按普通话近似转成片假名；假名歌词原样交给 Kana
+            val lyric = Kana.toKana(ZhJa.engine(note.lyric))
+            engineNotes.add(Note(null, note.tone.toByte(), lyric, frames.toLong()))
             cursorSec = startSec + secondsOf(note.duration)
         }
         // 尾部休止：引擎要求最后一个不是音符

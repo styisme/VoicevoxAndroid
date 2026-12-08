@@ -10,6 +10,8 @@ class VoicevoxApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // ZH→JA 音素器要读偏好与内置词表，先把应用上下文挂上（首句合成在后台线程触发）
+        ZhJa.attach(this)
         CrashLog.install(this)
         CrashLog.markRun(this)
         LogStore.add("app", "start version=${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}")

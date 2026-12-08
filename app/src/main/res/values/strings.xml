@@ -145,6 +145,9 @@
     <string name="accel_gpu_fallback">Current backend: CPU (GPU unavailable: %1$s)</string>
     <string name="settings_cache_title">Synthesis cache</string>
     <string name="settings_cache_hint">Sentences are cached on disk and reused when the text, voice and settings are unchanged.</string>
+    <string name="settings_zh_title">Chinese readings (ZH→JA)</string>
+    <string name="settings_zh_hint">Before synthesis, Chinese text is converted into katakana with a Mandarin-approximate syllable table, so Japanese voicebanks can read it. Text containing kana is treated as Japanese. Applies to chat, singing and Android TTS.</string>
+    <string name="settings_zh_switch">Read Chinese as Mandarin</string>
     <string name="cache_status">Used: %1$s</string>
     <string name="cache_clear">Clear</string>
     <string name="cache_cleared">Cache cleared, %1$s freed.</string>

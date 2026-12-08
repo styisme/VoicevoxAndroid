@@ -1,8 +1,8 @@
-# VOICEVOX Mobile (Android port / 0.35.0)
+# VOICEVOX Mobile (Android port / 0.36.0)
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.35.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.36.0-green.svg)](CHANGELOG.md)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
@@ -1104,6 +1104,32 @@ Verification and limits:
   unverified** — the "fail → fall back" path is closed in code;
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
+
+## 7s-13. 0.36.0: Japanese voicebanks read Chinese
+
+Chinese was the awkward corner of this app: text went into Open JTalk, kanji were read with Japanese on'yomi,
+and 中国 came out as "chuugoku" — Mandarin was nowhere in it. This release converts Chinese into katakana first,
+so a Japanese voicebank pronounces Mandarin segments.
+
+```
+今天天气不错，我们去公园散步吧 → ヂンティェンティェンチブツォ、ウォメンチュゴンユエンサンブバ
+月亮代表我的心 → ユエリャンダイビャオウォドシン
+银行行长很重要 → インハンハンヂャンヘンヂョンヤオ
+```
+
+- **A syllable table, not letter-by-letter pinyin.** Mandarin has a finite syllable inventory (400-odd),
+  and each syllable maps to a katakana string: `zhong` → `ヂョン`, `xue` → `シュエ`, `ci` → `ツィ`.
+  The table is ported from cn2kana 0.1.1; its conventions are short vowels, `-n`/`-ng` both as `ン`,
+  and `e` in the `オ` column — not loanword spelling, just intelligibility.
+- **Readings come from a bundled dictionary.** pypinyin 0.55.0's single-character table (26k characters) plus a
+  trimmed phrase table (3.3k polyphonic words) live in `assets/zh/*.tsv` and are parsed once on a worker thread.
+- **Longest match first**: up to four characters are tried as a word before falling back to single characters,
+  so 银行 reads `インハン`, not `インシン`.
+- **One entry point for three paths**: chat cards, the single-sentence page and Android TTS all call `ZhJa.engine()`
+  before synthesis; song lyrics are converted in `SongScore.toEngineScore()`, and the lyric editor accepts pure Han.
+- **Any kana means Japanese.** Kana text is left untouched, so Japanese songs are unaffected. Latin letters and
+  digits pass through; Chinese punctuation becomes Japanese punctuation.
+- **Settings switch**: the new "Chinese readings (ZH→JA)" card is on by default and takes effect immediately.
 
 ## 7s-12. 0.35.0: the five pages on first launch
 

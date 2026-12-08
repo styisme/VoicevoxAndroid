@@ -776,10 +776,12 @@ class ChatActivity : AppCompatActivity() {
             try {
                 val styleId = styleIdOf(card)
                 val snapshot = card.edit
+                // 没手动调过韵律的句子先过 ZH→JA：中文转片假名，日语文本原样
+                val spoken = if (snapshot.isEdited) sentence else ZhJa.engine(sentence)
                 val wav = if (snapshot.isEdited) {
-                    engine?.synthesizeEdited(sentence, styleId, 1.0, 0.0, 1.0, snapshot)
+                    engine?.synthesizeEdited(spoken, styleId, 1.0, 0.0, 1.0, snapshot)
                 } else {
-                    engine?.synthesizeWav(sentence, styleId, 1.0, 0.0, 1.0)
+                    engine?.synthesizeWav(spoken, styleId, 1.0, 0.0, 1.0)
                 } ?: throw IllegalStateException("engine not ready")
                 val file = File(audioDir, "card_${System.currentTimeMillis()}.wav")
                 file.writeBytes(wav)
@@ -959,10 +961,11 @@ class ChatActivity : AppCompatActivity() {
                             }
                             val parts = sentences.map { sentence ->
                                 val snapshot = card.edit
+                                val spoken = if (snapshot.isEdited) sentence else ZhJa.engine(sentence)
                                 if (snapshot.isEdited) {
-                                    engine!!.synthesizeEdited(sentence, styleIdOf(card), 1.0, 0.0, 1.0, snapshot)
+                                    engine!!.synthesizeEdited(spoken, styleIdOf(card), 1.0, 0.0, 1.0, snapshot)
                                 } else {
-                                    engine!!.synthesizeWav(sentence, styleIdOf(card), 1.0, 0.0, 1.0)
+                                    engine!!.synthesizeWav(spoken, styleIdOf(card), 1.0, 0.0, 1.0)
                                 }
                             }
                             val wav = WavMux.concat(parts)

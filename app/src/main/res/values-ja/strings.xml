@@ -144,6 +144,9 @@
     <string name="accel_gpu_fallback">現在のバックエンド：CPU（GPU 利用不可：%1$s）</string>
     <string name="settings_cache_title">合成キャッシュ</string>
     <string name="settings_cache_hint">テキスト・声・設定が変わっていない場合は、ディスク上の合成結果をそのまま再利用します。</string>
+    <string name="settings_zh_title">中国語の読み（ZH→JA）</string>
+    <string name="settings_zh_hint">合成前に中国語を普通話の音節表で片仮名へ変換し、日本語音源でも中国語を読めるようにします。仮名を含む文は日本語として扱い、変換しません。朗読・歌唱・Android TTS に適用されます。</string>
+    <string name="settings_zh_switch">中国語を普通話ふうに読む</string>
     <string name="cache_status">使用量：%1$s</string>
     <string name="cache_clear">クリア</string>
     <string name="cache_cleared">キャッシュを削除し、%1$s を解放しました。</string>

@@ -1102,7 +1102,8 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
                 val text = lyric.text.toString().trim()
                 // 一个音符可以写多音节（空格分隔，或整串假名按拍拆），逐音节校验
                 val parts = LyricSplit.tokens(text)
-                if (parts.any { !Kana.isSingable(it) }) {
+                // 纯汉字歌词会被 ZH→JA 转成假名，所以也算可唱
+                if (parts.any { !ZhJa.singablePart(it) }) {
                     Toast.makeText(this, R.string.song_lyric_bad, Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }

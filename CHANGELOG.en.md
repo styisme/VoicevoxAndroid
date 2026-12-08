@@ -3,7 +3,32 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.35.0 = 47); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.36.0 = 48); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.36.0] - 2026-12-08
+
+Chinese readings (ZH→JA phonemizer): Mandarin text is converted to katakana before it reaches a Japanese voicebank,
+and all three paths — chat, singing and Android TTS — use it.
+
+### Added
+
+- **ZH→JA phonemizer** (`ZhJa.kt`): ports the syllable table from cn2kana 0.1.1 (418 Mandarin syllables → katakana)
+  together with its punctuation map; character readings come from a bundled pypinyin 0.55.0 single-character table
+  (26k characters) plus a trimmed phrase table (3.3k words containing polyphonic characters, e.g. 银行 `yin hang`),
+  matched longest-word-first (up to four characters), and Chinese punctuation becomes Japanese punctuation.
+- **One entry point for three paths** `ZhJa.engine(text)`: chat cards, the single-sentence page and Android TTS
+  (`TtsService`) all run it before synthesis; song lyrics are converted in `SongScore.toEngineScore()`,
+  and the lyric editor now accepts pure-Han lyrics (`ZhJa.singablePart`).
+- **Language is decided per text**: any kana present means Japanese, so nothing is converted; only pure-Han text is.
+  Japanese songs are unaffected.
+- **New settings card** "Chinese readings (ZH→JA)": a switch stored in `UiPrefs.zhToJa`, on by default, effective immediately.
+
+### Notes
+
+- This is segment approximation, not Japanese kanji readings: short vowels only, `-n/-ng` both become `ン`,
+  `e` goes to the `オ` column, and tones are ignored.
+- Readings are "single-character default + polyphonic word override"; rare polyphones without context can still be wrong.
+- Latin letters, digits and emoji pass through unchanged (same as cn2kana).
 
 ## [0.35.0] - 2026-12-08
 

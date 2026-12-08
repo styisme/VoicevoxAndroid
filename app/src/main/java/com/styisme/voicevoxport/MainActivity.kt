@@ -215,7 +215,8 @@ class MainActivity : AppCompatActivity() {
                     }
                     parts.add(
                         eng.synthesizeWav(
-                            text = sentence,
+                            // 中文先转片假名（ZH→JA），日语文本原样
+                            text = ZhJa.engine(sentence),
                             styleId = styleId,
                             speed = speed,
                             pitch = pitch,

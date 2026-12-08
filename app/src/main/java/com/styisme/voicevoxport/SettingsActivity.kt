@@ -84,6 +84,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         setupApi()
+        setupZhToJa()
         setupAcceleration()
         setupCache()
     }
@@ -262,6 +263,19 @@ class SettingsActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
     // 本地 API
     // ------------------------------------------------------------------
+
+    /**
+     * 0.36.0：中文按普通话近似读（ZH→JA）。
+     *
+     * 开关即时生效，不用重启：下一次合成时才读词表，正在播的音频不受影响。
+     */
+    private fun setupZhToJa() {
+        binding.swZhToJa.isChecked = UiPrefs.zhToJa(this)
+        binding.swZhToJa.setOnCheckedChangeListener { _, checked ->
+            UiPrefs.setZhToJa(this, checked)
+            LogStore.add("settings", "zh_to_ja=$checked")
+        }
+    }
 
     private fun setupApi() {
         binding.swApi.isChecked = ApiPrefs.enabled(this)
