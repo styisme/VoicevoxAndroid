@@ -704,8 +704,8 @@
 
     <!-- ================= Appearance and language (0.38.0) ================= -->
     <string name="oobe_step_appearance">Look</string>
-    <string name="oobe_appearance_title">Language, light or dark, colours</string>
-    <string name="oobe_appearance_intro">All three can be changed later on the settings page; choosing now just saves you a trip.</string>
+    <string name="oobe_appearance_title">Light, dark and colour</string>
+    <string name="oobe_appearance_intro">Both can be changed later on the settings page; take a look at what you want first.</string>
     <string name="oobe_lang_title">Interface language</string>
     <string name="oobe_theme_title">Light or dark</string>
     <string name="oobe_dynamic_title">Colours from the wallpaper</string>

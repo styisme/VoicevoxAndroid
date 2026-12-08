@@ -179,8 +179,36 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 第 1 页：欢迎
+    // 第 1 页：欢迎（+ 界面语言）
     // ------------------------------------------------------------------
+
+    /**
+     * 语言下拉放在第一页（0.38.1）。
+     *
+     * 它决定后面每一页的文案，越早选越好；而这一页除了这一项没有任何输入，
+     * 切换语言导致的重建不会丢东西。重建后靠 `oobeStep` + Intent extra 停在第一页，
+     * 下拉里显示的也就是刚选的那一项。
+     */
+    private fun bindWelcome(page: View) {
+        val input = page.findViewById<MaterialAutoCompleteTextView>(R.id.oobeLangInput) ?: return
+        val tags = listOf(LocaleUtil.AUTO, LocaleUtil.ZH, LocaleUtil.JA, LocaleUtil.EN)
+        val labels = listOf(
+            getString(R.string.lang_system),
+            getString(R.string.lang_zh),
+            getString(R.string.lang_ja),
+            getString(R.string.lang_en),
+        )
+        input.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
+        val position = tags.indexOf(LocaleUtil.current()).takeIf { it >= 0 } ?: 0
+        input.setText(labels[position], false)
+        input.setOnItemClickListener { _, _, which, _ ->
+            val tag = tags.getOrNull(which) ?: return@setOnItemClickListener
+            if (tag != LocaleUtil.current()) {
+                LogStore.add("locale", "switch to '${tag.ifEmpty { "auto" }}' (oobe welcome)")
+                LocaleUtil.apply(tag)
+            }
+        }
+    }
 
     // ------------------------------------------------------------------
     // 第 2 页：条款
@@ -226,19 +254,18 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 第 3 页：语言与外观（0.38.0）
+    // 第 3 页：外观（0.38.1，语言已移到第 1 页）
     // ------------------------------------------------------------------
 
     /**
-     * 三组控件都「改了就生效」，没有「稍后应用」这种中间态：
+     * 两组控件都「改了就生效」，没有「稍后应用」这种中间态：
      * 这一页的意义就是让人先看到自己想要的样子，再往下走。
      *
-     * 语言与深浅色都会让本页重建（AppCompat 自己做的），动态取色要手动 `recreate()`
+     * 深浅色会让本页重建（AppCompat 自己做的），动态取色要手动 `recreate()`
      * 才能重新走一遍 `onActivityPreCreated` 里的主题覆盖。重建后靠 `oobeStep` + Intent extra
      * 回到同一页，所以这一页不放任何未保存的输入。
      */
     private fun bindAppearance(page: View) {
-        val langGroup = page.findViewById<RadioGroup>(R.id.oobeLangGroup)
         val themeGroup = page.findViewById<RadioGroup>(R.id.oobeThemeGroup)
         val dynamic = page.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
             R.id.oobeDynamicSwitch,
@@ -246,17 +273,8 @@ class OobeActivity : AppCompatActivity() {
         val dynamicHint = page.findViewById<TextView>(R.id.oobeDynamicHint)
 
         // 先把勾选摆好再挂监听：否则「初始化勾选」会被当成用户点了一下
-        langGroup?.check(langRadioOf(LocaleUtil.current()))
         themeGroup?.check(themeRadioOf(AppearancePrefs.themeMode(this)))
         dynamic?.isChecked = AppearancePrefs.dynamicColor(this)
-
-        langGroup?.setOnCheckedChangeListener { _, checkedId ->
-            val tag = langTagOf(checkedId)
-            if (tag != LocaleUtil.current()) {
-                LogStore.add("locale", "switch to '${tag.ifEmpty { "auto" }}' (oobe)")
-                LocaleUtil.apply(tag)
-            }
-        }
 
         themeGroup?.setOnCheckedChangeListener { _, checkedId ->
             val mode = themeModeOf(checkedId)
@@ -282,20 +300,6 @@ class OobeActivity : AppCompatActivity() {
             // 主题覆盖是在 Activity 创建时套的，只能重建一次才看得见
             page.post { recreate() }
         }
-    }
-
-    private fun langTagOf(radioId: Int): String = when (radioId) {
-        R.id.oobeLangZh -> LocaleUtil.ZH
-        R.id.oobeLangJa -> LocaleUtil.JA
-        R.id.oobeLangEn -> LocaleUtil.EN
-        else -> LocaleUtil.AUTO
-    }
-
-    private fun langRadioOf(tag: String): Int = when (tag) {
-        LocaleUtil.ZH -> R.id.oobeLangZh
-        LocaleUtil.JA -> R.id.oobeLangJa
-        LocaleUtil.EN -> R.id.oobeLangEn
-        else -> R.id.oobeLangSystem
     }
 
     private fun themeModeOf(radioId: Int): Int = when (radioId) {
@@ -474,6 +478,7 @@ class OobeActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(layout, host, false)
         pages[target] = view
         when (Oobe.at(target)) {
+            Oobe.Step.WELCOME -> bindWelcome(view)
             Oobe.Step.TERMS -> bindTerms(view)
             Oobe.Step.APPEARANCE -> bindAppearance(view)
             Oobe.Step.BANKS -> bindBanks(view)

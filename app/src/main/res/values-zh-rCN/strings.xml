@@ -702,8 +702,8 @@
 
     <!-- ================= 外观与语言（0.38.0） ================= -->
     <string name="oobe_step_appearance">外观</string>
-    <string name="oobe_appearance_title">用什么语言、什么颜色</string>
-    <string name="oobe_appearance_intro">这三项之后都能在设置页改，现在选只是少走一趟。</string>
+    <string name="oobe_appearance_title">深浅色与取色</string>
+    <string name="oobe_appearance_intro">这两项之后都能在设置页改；先看一眼自己想要的样子。</string>
     <string name="oobe_lang_title">界面语言</string>
     <string name="oobe_theme_title">深浅色</string>
     <string name="oobe_dynamic_title">动态取色</string>

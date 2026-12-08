@@ -702,8 +702,8 @@
 
     <!-- ================= 外観と言語（0.38.0） ================= -->
     <string name="oobe_step_appearance">外観</string>
-    <string name="oobe_appearance_title">言語と、明るさと、色</string>
-    <string name="oobe_appearance_intro">どれもあとから設定で変えられます。ここで選べば、その手間が一回減るだけです。</string>
+    <string name="oobe_appearance_title">明るさと色</string>
+    <string name="oobe_appearance_intro">どちらもあとから設定で変えられます。まずは好みの見た目を確認してください。</string>
     <string name="oobe_lang_title">表示言語</string>
     <string name="oobe_theme_title">ライト／ダーク</string>
     <string name="oobe_dynamic_title">壁紙から取る色</string>

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 初次设置 · 第 1 页：欢迎。一句话说清这是什么，再说清后面还有几步 -->
+<!--
+  初次设置 · 第 1 页：欢迎（0.38.0）。
+  一句话说清这是什么，再说清后面还有几步；最下方是界面语言下拉——
+  语言放在第一页，是因为它决定后面每一页的文案，越早选越好（切了只会重建一次，此时还没有任何输入）。
+-->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -63,5 +67,19 @@
             android:layout_marginTop="6dp"
             android:text="@string/oobe_welcome_point_3"
             android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:hint="@string/oobe_lang_title">
+
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                android:id="@+id/oobeLangInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

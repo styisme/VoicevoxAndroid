@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  初次设置 · 第 3 页：语言与外观（0.38.0）。
-  三件事摆在一页：界面语言、深浅色、动态取色。
-  语言切换会重建 Activity，所以必须在第一页之后才给——那时还没有任何输入要保住。
+  初次设置 · 第 3 页：外观（0.38.0）。
+  这里只剩深浅色与动态取色；界面语言已经移到第 1 页（它决定后面每页的文案，越早选越好）。
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -30,46 +29,6 @@
             android:text="@string/oobe_appearance_intro"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <!-- 界面语言 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/oobe_lang_title"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-        <RadioGroup
-            android:id="@+id/oobeLangGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="vertical">
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/oobeLangSystem"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/lang_system" />
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/oobeLangZh"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/lang_zh" />
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/oobeLangJa"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/lang_ja" />
-
-            <com.google.android.material.radiobutton.MaterialRadioButton
-                android:id="@+id/oobeLangEn"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/lang_en" />
-        </RadioGroup>
 
         <!-- 深浅色 -->
         <TextView

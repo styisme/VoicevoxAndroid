@@ -3,7 +3,26 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.38.0 = 50); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.38.1 = 51); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.38.1] - 2026-12-09
+
+Interface language moves from the third setup page to the first (welcome) page; the third page keeps only light/dark
+and dynamic colour.
+
+### Changed
+
+- **The language dropdown sits at the bottom of the welcome page**: language decides the wording of every page that
+  follows, so earlier is better; the welcome page has nothing else to lose, so the rebuild that switching triggers
+  costs nothing. The rebuild lands back on page one via `oobeStep` plus the Intent extra, and the dropdown shows
+  the choice just made.
+- **The third page is now "Appearance"**: only the light/dark choice and the dynamic colour switch, with the copy
+  narrowed to match.
+
+### Notes
+
+- Dark mode **still defaults to following the system** (`AppearancePrefs.MODE_AUTO`); neither the default nor the
+  storage key changed, so anyone who already chose a value keeps it across the upgrade.
 
 ## [0.38.0] - 2026-12-08
 

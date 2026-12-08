@@ -1105,6 +1105,20 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-16. 0.38.1: language moves to the first page
+
+0.38.0 put language on the third page, reasoning that nobody should be rebuilt in the face of the welcome text. But
+that meant reading three pages in a language you may not want before getting to choose it. This version lifts it to
+the bottom of the welcome page: the welcome copy is the only thing there, so switching it immediately is exactly
+what that page is for.
+
+- **Only the position changed, not the defaults**: dark mode still follows the system (`AppearancePrefs.MODE_AUTO`)
+  and the storage keys are untouched, so anyone who already picked dark is not reset to auto by the upgrade.
+- **A rebuild no longer bounces you back to the welcome page**: switching language rebuilds the whole activity
+  through AppCompat, and `oobeStep` plus the Intent extra put you back on page one. Writing that extra back was
+  added in 0.38.0 — without it, arriving from "run setup again" would throw you to page one on every switch.
+- **The third page is now "Appearance"**: just the light/dark choice and the dynamic colour switch.
+
 ## 7s-15. 0.38.0: language, light or dark, and colours on the very first run
 
 Setup used to be five pages. It now has a third one for language and appearance: interface language, light/dark and
