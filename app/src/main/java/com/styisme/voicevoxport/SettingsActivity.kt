@@ -84,6 +84,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         setupApi()
+        setupAppearance()
         setupZhToJa()
         setupUpdate()
         setupAcceleration()
@@ -259,6 +260,53 @@ class SettingsActivity : AppCompatActivity() {
         bytes >= 1024L * 1024 -> String.format(Locale.US, "%.1f MB", bytes / 1048576.0)
         bytes >= 1024L -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
         else -> "$bytes B"
+    }
+
+    // ------------------------------------------------------------------
+    // 外观与语言（0.38.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 深浅色默认跟随系统，动态取色默认关（见 [AppearancePrefs]）。
+     *
+     * 两处都「改了就重建」：夜间模式由 AppCompat 重建，动态取色要自己 `recreate()`——
+     * 主题覆盖只在该 Activity 创建时套一次，不重建就只能等下次冷启动才看见。
+     * 重建后 onCreate 会重新读偏好，勾选状态因此总是对的。
+     */
+    private fun setupAppearance() {
+        binding.themeGroup.check(
+            when (AppearancePrefs.themeMode(this)) {
+                AppearancePrefs.MODE_LIGHT -> R.id.themeLight
+                AppearancePrefs.MODE_DARK -> R.id.themeDark
+                else -> R.id.themeAuto
+            }
+        )
+        binding.themeGroup.setOnCheckedChangeListener { _, checkedId ->
+            val mode = when (checkedId) {
+                R.id.themeLight -> AppearancePrefs.MODE_LIGHT
+                R.id.themeDark -> AppearancePrefs.MODE_DARK
+                else -> AppearancePrefs.MODE_AUTO
+            }
+            if (mode != AppearancePrefs.themeMode(this)) {
+                AppearancePrefs.setThemeMode(this, mode)
+                LogStore.add("ui", "theme_mode=$mode")
+                AppearancePrefs.applyTheme(this)
+            }
+        }
+
+        val supported = AppearancePrefs.dynamicSupported()
+        binding.swDynamic.isChecked = AppearancePrefs.dynamicColor(this)
+        binding.swDynamic.isEnabled = supported
+        if (!supported) {
+            // 灰开关 + 一句说明。低版本上点它不会有任何变化，那比置灰更让人困惑
+            binding.dynamicHint.text = getString(R.string.settings_dynamic_unsupported)
+        }
+        binding.swDynamic.setOnCheckedChangeListener { _, checked ->
+            if (checked == AppearancePrefs.dynamicColor(this)) return@setOnCheckedChangeListener
+            AppearancePrefs.setDynamicColor(this, checked)
+            LogStore.add("ui", "dynamic_color=$checked")
+            binding.root.post { recreate() }
+        }
     }
 
     // ------------------------------------------------------------------

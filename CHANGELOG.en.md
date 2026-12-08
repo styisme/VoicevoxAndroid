@@ -3,7 +3,38 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.37.0 = 49); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.38.0 = 50); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.38.0] - 2026-12-08
+
+Language and appearance can be set on the very first run: first-time setup gains a third page for them,
+and dark mode plus dynamic colour now have their own switches on the settings page.
+
+### Added
+
+- **Third setup page**: interface language (follow system / Simplified Chinese / Japanese / English), light or dark
+  (follow system / light / dark) and a dynamic colour switch, each taking effect the moment it is chosen.
+  Five pages became six; the old "Done" page is now the sixth.
+- **New "Appearance and language" card in settings**: the language entry moved here from the voicebanks card, joined
+  by the light/dark choice and the dynamic colour switch; on Android 11 and below the switch is greyed out with a
+  note saying why.
+- **Dark palette** (`values-night/colors.xml`): a second set of `md_` values. Themes, cards and drawables all
+  reference those names, so the UI goes dark without touching a single layout.
+- **System bars follow suit**: status and navigation bar colours now read `?attr/colorSurface`, with icon lightness
+  driven by `@bool/light_system_bars`, so dark mode no longer leaves a light strip at the top and bottom.
+- **Piano roll reads theme attributes**: reading `@color/md_*` directly only gets the bundled green baseline —
+  dynamic colour overlays the theme at runtime and does not change resources, so the roll would have stayed green.
+
+### Notes
+
+- Defaults: dark mode **follows the system**, dynamic colour is **off**. Dynamic colour replaces the whole palette
+  with one derived from the wallpaper, which is a noticeable departure from the bundled green; turn it on if you
+  want that.
+- Dynamic colour needs Android 12 (API 31) or above; flipping it rebuilds the UI once, since the theme overlay has
+  to be applied again.
+- Language and light/dark changes already rebuild the UI through AppCompat; during first-time setup the current
+  page is remembered via `oobeStep` plus an Intent extra, so a rebuild keeps you on page three instead of sending
+  you back to the welcome screen.
 
 ## [0.37.0] - 2026-12-08
 

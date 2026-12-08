@@ -12,6 +12,9 @@ class VoicevoxApp : Application() {
         super.onCreate()
         // ZH→JA 音素器要读偏好与内置词表，先把应用上下文挂上（首句合成在后台线程触发）
         ZhJa.attach(this)
+        // 外观（0.38.0）：夜间模式与动态取色都必须在第一个 Activity 建起来之前定好，
+        // 晚了就会先闪一帧浅色再变深，或者动态取色只对之后打开的页面生效
+        AppearancePrefs.install(this)
         CrashLog.install(this)
         CrashLog.markRun(this)
         LogStore.add("app", "start version=${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}")

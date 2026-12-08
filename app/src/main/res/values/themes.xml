@@ -19,8 +19,13 @@
         <item name="colorOutline">@color/md_outline</item>
         <item name="colorError">@color/md_error</item>
         <item name="colorOnError">@color/md_on_error</item>
-        <item name="android:statusBarColor">@color/md_surface</item>
-        <item name="android:navigationBarColor">@color/md_surface</item>
+        <!-- 0.38.0：状态栏/导航栏不再写死浅色，跟着 colorSurface 走——
+             深色模式与动态取色下 surface 会变，写死就会出现「深色页面配浅色状态栏」的接缝。
+             图标明暗由 @bool/light_system_bars 决定（values-night 里是 false）。 -->
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
     </style>
 
     <!-- 0.30.0：系统级「用其他应用打开」的透明路由页。没有布局、不进最近任务，

@@ -211,14 +211,31 @@ class PianoRollView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    private val primary by lazy { ContextCompat.getColor(context, R.color.md_primary) }
+    // 0.38.0：改从主题取色而不是直接读 @color/md_*。
+    // 直接读资源只能拿到「随包绿色基线」，深色模式勉强能靠 values-night 跟上，
+    // 但动态取色是运行时套一层主题覆盖、不会改资源本身——那样琴键和音符会留在绿色，
+    // 和周围卡片不是一个色系。走 attr 则两条路径都对。
+    private fun attrColor(attr: Int, fallback: Int): Int {
+        val value = android.util.TypedValue()
+        return if (context.theme.resolveAttribute(attr, value, true)) value.data
+        else ContextCompat.getColor(context, fallback)
+    }
+
+    // nonTransitiveRClass 开着，主题属性不在本模块的 R 里，得从 appcompat 拿
+    private val primary by lazy { attrColor(androidx.appcompat.R.attr.colorPrimary, R.color.md_primary) }
     /** 力度曲线用的颜色（和音高曲线区分开）。 */
-    private val volumeColor by lazy { ContextCompat.getColor(context, R.color.md_tertiary) }
-    private val primaryContainer by lazy { ContextCompat.getColor(context, R.color.md_primary_container) }
-    private val onPrimaryContainer by lazy { ContextCompat.getColor(context, R.color.md_on_primary_container) }
-    private val surfaceVariant by lazy { ContextCompat.getColor(context, R.color.md_surface_variant) }
-    private val outline by lazy { ContextCompat.getColor(context, R.color.md_outline) }
-    private val surface by lazy { ContextCompat.getColor(context, R.color.md_surface) }
+    private val volumeColor by lazy { attrColor(com.google.android.material.R.attr.colorTertiary, R.color.md_tertiary) }
+    private val primaryContainer by lazy {
+        attrColor(com.google.android.material.R.attr.colorPrimaryContainer, R.color.md_primary_container)
+    }
+    private val onPrimaryContainer by lazy {
+        attrColor(com.google.android.material.R.attr.colorOnPrimaryContainer, R.color.md_on_primary_container)
+    }
+    private val surfaceVariant by lazy {
+        attrColor(com.google.android.material.R.attr.colorSurfaceVariant, R.color.md_surface_variant)
+    }
+    private val outline by lazy { attrColor(com.google.android.material.R.attr.colorOutline, R.color.md_outline) }
+    private val surface by lazy { attrColor(com.google.android.material.R.attr.colorSurface, R.color.md_surface) }
 
     init {
         setBackgroundColor(surface)

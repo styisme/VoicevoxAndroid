@@ -682,7 +682,7 @@
     <string name="oobe_done_points_title">覚えておく三か所</string>
     <string name="oobe_done_point_1">· ホーム右上のファインダーアイコン：ガイド全体をもう一度。入り口はここだけ。</string>
     <string name="oobe_done_point_2">· 設定画面の「ガイド」カード：文章版の目次。どこからでも読めます。</string>
-    <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の五ページをもう一度。</string>
+    <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の六ページをもう一度。</string>
 
     <string name="oobe_quit_title">まだ終わっていません</string>
     <string name="oobe_quit_message">ここで終了すると、次に開いたときはここからやり直しになります。</string>
@@ -694,9 +694,27 @@
     <string name="oobe_decline_back">戻って読む</string>
 
     <string name="settings_oobe_title">初回セットアップ</string>
-    <string name="settings_oobe_desc">ようこそ、規約、既定の声、ガイドの確認、完了の五ページをもう一度。既存の設定は消えません。</string>
+    <string name="settings_oobe_desc">ようこそ、規約、言語と外観、既定の声、ガイドの確認、完了の六ページをもう一度。既存の設定は消えません。</string>
     <string name="settings_oobe_run">初回セットアップをやり直す</string>
-    <string name="settings_oobe_confirm">この五ページをもう一度歩きますか？声の選択と既存のプロジェクトはそのままです。</string>
+    <string name="settings_oobe_confirm">この六ページをもう一度歩きますか？声・外観・既存のプロジェクトはそのままです。</string>
     <string name="settings_oobe_yes">やり直す</string>
+
+
+    <!-- ================= 外観と言語（0.38.0） ================= -->
+    <string name="oobe_step_appearance">外観</string>
+    <string name="oobe_appearance_title">言語と、明るさと、色</string>
+    <string name="oobe_appearance_intro">どれもあとから設定で変えられます。ここで選べば、その手間が一回減るだけです。</string>
+    <string name="oobe_lang_title">表示言語</string>
+    <string name="oobe_theme_title">ライト／ダーク</string>
+    <string name="oobe_dynamic_title">壁紙から取る色</string>
+    <string name="settings_appearance_title">外観と言語</string>
+    <string name="settings_appearance_hint">言語を変えると画面が作り直され、下の二つもすぐ反映されます。</string>
+    <string name="settings_theme_title">ライト／ダーク</string>
+    <string name="settings_theme_auto">システムに従う</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_dynamic_switch">ダイナミックカラー（壁紙から）</string>
+    <string name="settings_dynamic_hint">Android 12 以降で使えます。切り替えると画面が一度作り直されます。</string>
+    <string name="settings_dynamic_unsupported">Android 12（API 31）以降が必要です。この端末は壁紙から色を取れません。</string>
 
 </resources>

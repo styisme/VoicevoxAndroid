@@ -1105,6 +1105,28 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-15. 0.38.0: language, light or dark, and colours on the very first run
+
+Setup used to be five pages. It now has a third one for language and appearance: interface language, light/dark and
+dynamic colour, each taking effect the moment it is picked. The settings page gained the same switches, and the
+language entry moved from the voicebanks card to a new "Appearance and language" card.
+
+- **Why language sits third**: switching language rebuilds the whole UI (AppCompat per-app locales). Placed after
+  the terms and before the voices, nothing typed or chosen can be lost. The current page is remembered through
+  `oobeStep` plus an Intent extra — without that extra, anyone arriving from "run setup again" (extra = 0) would be
+  thrown back to the welcome page on every rebuild.
+- **Dark mode follows the system by default**: `values-night/colors.xml` carries a second set of `md_` values.
+  Themes, cards and drawables all reference those names, so the UI darkens without touching a layout. Status and
+  navigation bar colours now read `?attr/colorSurface`, with icon lightness left to `@bool/light_system_bars`,
+  which flips in night mode — no more light strip above a dark page.
+- **Dynamic colour is off by default**: Material You derives a whole palette from the wallpaper, a visible
+  departure from the bundled green, so it is opt-in. It uses `DynamicColors.applyToActivitiesIfAvailable` with a
+  precondition that reads the preference live, so a single `recreate()` applies it without restarting the process;
+  below Android 12 the switch is greyed out with the reason spelled out.
+- **The piano roll follows the palette**: it used to read `@color/md_*` directly, which only ever yields the green
+  baseline — dynamic colour overlays the theme at runtime without changing resources, so keys and notes would have
+  stayed green next to cards from another palette. Reading theme attributes fixes both paths at once.
+
 ## 7s-14. 0.37.0: updates live in the app, and you pick the source
 
 Until now a new release meant watching GitHub and HiWear by hand. This version moves it inside the app:

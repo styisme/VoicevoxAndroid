@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  深色调色板（0.38.0）。
+  只覆盖 md_ 这一组名字：主题、卡片、drawable 全都引用它们，
+  所以「夜间变深」只需要在这里另给一套值，不用改任何布局。
+
+  取值是绿色基线的 MD3 深色方案：主色提亮（深底上要看得清），
+  容器色压暗，surface 用带一点绿的黑，避免纯黑割裂。
+-->
+<resources>
+    <color name="md_primary">#8ED4A4</color>
+    <color name="md_on_primary">#00391B</color>
+    <color name="md_primary_container">#0C5229</color>
+    <color name="md_on_primary_container">#B0F1C6</color>
+    <color name="md_secondary">#B6CCB9</color>
+    <color name="md_on_secondary">#223528</color>
+    <color name="md_secondary_container">#384B3C</color>
+    <color name="md_on_secondary_container">#D2E8D5</color>
+    <color name="md_tertiary">#A2CDDA</color>
+    <color name="md_on_tertiary">#063540</color>
+    <color name="md_surface">#101410</color>
+    <color name="md_on_surface">#E0E4DC</color>
+    <color name="md_surface_variant">#40493F</color>
+    <color name="md_on_surface_variant">#C0C9BE</color>
+    <color name="md_outline">#8A9388</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+</resources>

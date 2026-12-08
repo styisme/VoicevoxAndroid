@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  系统栏图标是不是「深色图标画在浅色底上」（0.38.0）。
+  浅色界面要深色图标 → true；深色界面要浅色图标 → false（见 values-night）。
+  单独抽成 bool 而不是两条 themes.xml：带限定符的目录会整份替换同名 style，
+  只改一个布尔值时那样做会把整个主题的其余项一起丢掉。
+-->
+<resources>
+    <bool name="light_system_bars">true</bool>
+</resources>

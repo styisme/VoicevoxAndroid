@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.NestedScrollView
@@ -50,7 +51,7 @@ class OobeActivity : AppCompatActivity() {
     // 第 2 页（条款）
     private var termsAtBottom = false
 
-    // 第 4 页（指南）
+    // 第 5 页（指南）
     private var wantGuide = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +96,10 @@ class OobeActivity : AppCompatActivity() {
         val previous = index
         index = target
         UiPrefs.setOobeStep(this, target)
+        // 0.38.0：把当前页写回 Intent。第 3 页切语言/切深浅色都会让本 Activity 重建，
+        // 重建时 onCreate 会先读 EXTRA_STEP——不写回去的话，从设置页重置（extra=0）
+        // 进来的那次会被每次重建打回欢迎页。
+        intent.putExtra(Oobe.EXTRA_STEP, target)
 
         val incoming = pageView(target)
         if (incoming.parent == null) host.addView(incoming)
@@ -138,8 +143,9 @@ class OobeActivity : AppCompatActivity() {
         when (Oobe.at(index)) {
             Oobe.Step.WELCOME -> show(1, true)
             Oobe.Step.TERMS -> if (Oobe.termsAgreeEnabled(termsAtBottom)) show(2, true)
-            Oobe.Step.BANKS -> show(3, true)
-            Oobe.Step.GUIDE -> if (wantGuide) startGuide() else show(4, true)
+            Oobe.Step.APPEARANCE -> show(3, true)
+            Oobe.Step.BANKS -> show(4, true)
+            Oobe.Step.GUIDE -> if (wantGuide) startGuide() else show(5, true)
             Oobe.Step.DONE -> finishOobe()
         }
     }
@@ -220,7 +226,92 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 第 3 页：默认声库
+    // 第 3 页：语言与外观（0.38.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 三组控件都「改了就生效」，没有「稍后应用」这种中间态：
+     * 这一页的意义就是让人先看到自己想要的样子，再往下走。
+     *
+     * 语言与深浅色都会让本页重建（AppCompat 自己做的），动态取色要手动 `recreate()`
+     * 才能重新走一遍 `onActivityPreCreated` 里的主题覆盖。重建后靠 `oobeStep` + Intent extra
+     * 回到同一页，所以这一页不放任何未保存的输入。
+     */
+    private fun bindAppearance(page: View) {
+        val langGroup = page.findViewById<RadioGroup>(R.id.oobeLangGroup)
+        val themeGroup = page.findViewById<RadioGroup>(R.id.oobeThemeGroup)
+        val dynamic = page.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.oobeDynamicSwitch,
+        )
+        val dynamicHint = page.findViewById<TextView>(R.id.oobeDynamicHint)
+
+        // 先把勾选摆好再挂监听：否则「初始化勾选」会被当成用户点了一下
+        langGroup?.check(langRadioOf(LocaleUtil.current()))
+        themeGroup?.check(themeRadioOf(AppearancePrefs.themeMode(this)))
+        dynamic?.isChecked = AppearancePrefs.dynamicColor(this)
+
+        langGroup?.setOnCheckedChangeListener { _, checkedId ->
+            val tag = langTagOf(checkedId)
+            if (tag != LocaleUtil.current()) {
+                LogStore.add("locale", "switch to '${tag.ifEmpty { "auto" }}' (oobe)")
+                LocaleUtil.apply(tag)
+            }
+        }
+
+        themeGroup?.setOnCheckedChangeListener { _, checkedId ->
+            val mode = themeModeOf(checkedId)
+            if (mode != AppearancePrefs.themeMode(this)) {
+                LogStore.add("ui", "theme_mode=$mode (oobe)")
+                AppearancePrefs.setThemeMode(this, mode)
+                // 交给 AppCompat：它会重建正在显示的 Activity，包括本页
+                AppearancePrefs.applyTheme(this)
+            }
+        }
+
+        val supported = AppearancePrefs.dynamicSupported()
+        dynamic?.isEnabled = supported
+        dynamicHint?.visibility = View.VISIBLE
+        if (!supported) {
+            dynamic?.isChecked = false
+            dynamicHint?.text = getString(R.string.settings_dynamic_unsupported)
+        }
+        dynamic?.setOnCheckedChangeListener { _, checked ->
+            if (checked == AppearancePrefs.dynamicColor(this)) return@setOnCheckedChangeListener
+            LogStore.add("ui", "dynamic_color=$checked (oobe)")
+            AppearancePrefs.setDynamicColor(this, checked)
+            // 主题覆盖是在 Activity 创建时套的，只能重建一次才看得见
+            page.post { recreate() }
+        }
+    }
+
+    private fun langTagOf(radioId: Int): String = when (radioId) {
+        R.id.oobeLangZh -> LocaleUtil.ZH
+        R.id.oobeLangJa -> LocaleUtil.JA
+        R.id.oobeLangEn -> LocaleUtil.EN
+        else -> LocaleUtil.AUTO
+    }
+
+    private fun langRadioOf(tag: String): Int = when (tag) {
+        LocaleUtil.ZH -> R.id.oobeLangZh
+        LocaleUtil.JA -> R.id.oobeLangJa
+        LocaleUtil.EN -> R.id.oobeLangEn
+        else -> R.id.oobeLangSystem
+    }
+
+    private fun themeModeOf(radioId: Int): Int = when (radioId) {
+        R.id.oobeThemeLight -> AppearancePrefs.MODE_LIGHT
+        R.id.oobeThemeDark -> AppearancePrefs.MODE_DARK
+        else -> AppearancePrefs.MODE_AUTO
+    }
+
+    private fun themeRadioOf(mode: Int): Int = when (AppearancePrefs.clamp(mode)) {
+        AppearancePrefs.MODE_LIGHT -> R.id.oobeThemeLight
+        AppearancePrefs.MODE_DARK -> R.id.oobeThemeDark
+        else -> R.id.oobeThemeAuto
+    }
+
+    // ------------------------------------------------------------------
+    // 第 4 页：默认声库
     // ------------------------------------------------------------------
 
     private fun bindBanks(page: View) {
@@ -334,7 +425,7 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 第 4 页：指南
+    // 第 5 页：指南
     // ------------------------------------------------------------------
 
     private fun bindGuide(page: View) {
@@ -352,11 +443,11 @@ class OobeActivity : AppCompatActivity() {
     }
 
     /**
-     * 从第 4 页直接进真实页面走一遍。
+     * 从第 5 页直接进真实页面走一遍。
      *
      * 关键是带上 `EXTRA_SEGMENT`：对话页看到它就知道「这是导览，不是普通启动」，
      * 才不会因为「OOBE 没做完」把人又弹回欢迎页。
-     * 走完之后由 `GuideTour` 用 `CLEAR_TOP` 回到本页的第 5 页。
+     * 走完之后由 `GuideTour` 用 `CLEAR_TOP` 回到本页的第 6 页。
      */
     private fun startGuide() {
         UiPrefs.setGuideAsked(this, true)
@@ -375,6 +466,7 @@ class OobeActivity : AppCompatActivity() {
         val layout = when (Oobe.at(target)) {
             Oobe.Step.WELCOME -> R.layout.view_oobe_welcome
             Oobe.Step.TERMS -> R.layout.view_oobe_terms
+            Oobe.Step.APPEARANCE -> R.layout.view_oobe_appearance
             Oobe.Step.BANKS -> R.layout.view_oobe_banks
             Oobe.Step.GUIDE -> R.layout.view_oobe_guide
             Oobe.Step.DONE -> R.layout.view_oobe_done
@@ -383,6 +475,7 @@ class OobeActivity : AppCompatActivity() {
         pages[target] = view
         when (Oobe.at(target)) {
             Oobe.Step.TERMS -> bindTerms(view)
+            Oobe.Step.APPEARANCE -> bindAppearance(view)
             Oobe.Step.BANKS -> bindBanks(view)
             Oobe.Step.GUIDE -> bindGuide(view)
             else -> Unit

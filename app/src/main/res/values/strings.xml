@@ -645,7 +645,7 @@
     <string name="oobe_enter_app">Enter the app</string>
 
     <string name="oobe_welcome_title">Text into speech, on this phone</string>
-    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Four steps left — skim the terms, pick a few default voices, decide whether to be walked through, then you are in.</string>
+    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Five steps left — skim the terms, set language and colours, pick a few default voices, decide whether to be walked through, then you are in.</string>
     <string name="oobe_welcome_points_title">What you get</string>
     <string name="oobe_welcome_point_1">· Speak it sentence by sentence: type, split, synthesize, play while generating.</string>
     <string name="oobe_welcome_point_2">· Also sing: put lyrics and notes on the piano roll, export WAV or MP3.</string>
@@ -684,7 +684,7 @@
     <string name="oobe_done_points_title">Three places worth remembering</string>
     <string name="oobe_done_point_1">· The viewfinder icon at the top right of the home page: the whole route again, and it is the only entry.</string>
     <string name="oobe_done_point_2">· The "Guide" card on the settings page: the text table of contents, any chapter, any time.</string>
-    <string name="oobe_done_point_3">· "Run first-time setup again" at the bottom of settings: these five pages, once more.</string>
+    <string name="oobe_done_point_3">· "Run first-time setup again" at the bottom of settings: these six pages, once more.</string>
 
     <string name="oobe_quit_title">Setup is not finished</string>
     <string name="oobe_quit_message">If you quit now, the next launch starts again from here.</string>
@@ -696,9 +696,27 @@
     <string name="oobe_decline_back">Go back and read</string>
 
     <string name="settings_oobe_title">First-time setup</string>
-    <string name="settings_oobe_desc">Welcome, terms, default voices, the guide question, done: five pages again. Existing settings are kept.</string>
+    <string name="settings_oobe_desc">Welcome, terms, language and appearance, default voices, the guide question, done: six pages again. Existing settings are kept.</string>
     <string name="settings_oobe_run">Run first-time setup again</string>
-    <string name="settings_oobe_confirm">Walk through those five pages again? Voice choices and existing projects stay as they are.</string>
+    <string name="settings_oobe_confirm">Walk through those six pages again? Voices, appearance and existing projects stay as they are.</string>
     <string name="settings_oobe_yes">Start over</string>
+
+
+    <!-- ================= Appearance and language (0.38.0) ================= -->
+    <string name="oobe_step_appearance">Look</string>
+    <string name="oobe_appearance_title">Language, light or dark, colours</string>
+    <string name="oobe_appearance_intro">All three can be changed later on the settings page; choosing now just saves you a trip.</string>
+    <string name="oobe_lang_title">Interface language</string>
+    <string name="oobe_theme_title">Light or dark</string>
+    <string name="oobe_dynamic_title">Colours from the wallpaper</string>
+    <string name="settings_appearance_title">Appearance and language</string>
+    <string name="settings_appearance_hint">Switching language rebuilds the UI; the two options below take effect immediately as well.</string>
+    <string name="settings_theme_title">Light or dark</string>
+    <string name="settings_theme_auto">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_switch">Dynamic colour (from wallpaper)</string>
+    <string name="settings_dynamic_hint">Available on Android 12 and above; the UI rebuilds once when you flip it.</string>
+    <string name="settings_dynamic_unsupported">Needs Android 12 (API 31) or above; this device cannot take colours from the wallpaper.</string>
 
 </resources>

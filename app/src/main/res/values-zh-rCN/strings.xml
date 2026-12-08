@@ -682,7 +682,7 @@
     <string name="oobe_done_points_title">记一下这三处</string>
     <string name="oobe_done_point_1">· 主页右上角的取景框图标：随时重走整条指南，入口只有这一个。</string>
     <string name="oobe_done_point_2">· 设置页的「操作指南」卡：打开文字版目录，想从哪一节看都行。</string>
-    <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这五页再走一遍。</string>
+    <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这六页再走一遍。</string>
 
     <string name="oobe_quit_title">还没设置完</string>
     <string name="oobe_quit_message">现在退出的话，下次打开会从这里重新开始。</string>
@@ -694,9 +694,27 @@
     <string name="oobe_decline_back">回去再看看</string>
 
     <string name="settings_oobe_title">初次设置</string>
-    <string name="settings_oobe_desc">欢迎页、条款、默认声库、指南询问、完成页，五页再走一遍。已有的设置不会被清掉。</string>
+    <string name="settings_oobe_desc">欢迎页、条款、语言与外观、默认声库、指南询问、完成页，六页再走一遍。已有的设置不会被清掉。</string>
     <string name="settings_oobe_run">重新运行初次设置</string>
-    <string name="settings_oobe_confirm">重新走一遍这五页？声库选择与已有工程不会动。</string>
+    <string name="settings_oobe_confirm">重新走一遍这六页？声库、外观与已有工程都不会动。</string>
     <string name="settings_oobe_yes">重新开始</string>
+
+
+    <!-- ================= 外观与语言（0.38.0） ================= -->
+    <string name="oobe_step_appearance">外观</string>
+    <string name="oobe_appearance_title">用什么语言、什么颜色</string>
+    <string name="oobe_appearance_intro">这三项之后都能在设置页改，现在选只是少走一趟。</string>
+    <string name="oobe_lang_title">界面语言</string>
+    <string name="oobe_theme_title">深浅色</string>
+    <string name="oobe_dynamic_title">动态取色</string>
+    <string name="settings_appearance_title">外观与语言</string>
+    <string name="settings_appearance_hint">语言切换会立即重建界面，下面两项同样即时生效。</string>
+    <string name="settings_theme_title">深浅色</string>
+    <string name="settings_theme_auto">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_dynamic_switch">动态取色（跟随壁纸）</string>
+    <string name="settings_dynamic_hint">Android 12 及以上可用；切换后界面会重建一次。</string>
+    <string name="settings_dynamic_unsupported">需要 Android 12（API 31）及以上；这台机器还不能从壁纸取色。</string>
 
 </resources>
