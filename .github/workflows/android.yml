@@ -132,7 +132,9 @@ jobs:
           for src in "$OUT"/app-*-"$BUILD_TYPE".apk; do
             [ -f "$src" ] || continue
             abi=$(basename "$src" | sed -E "s/^app-(.+)-${BUILD_TYPE}\\.apk$/\\1/")
-            dst="out/VoicevoxAndroid-v${VERSION}-${abi}.apk"
+            # 命名必须与 App 内更新器拼的地址一致（UpdateService.githubApkUrl）：
+            # VoicevoxAndroid-<版本>-<abi>-release.apk，否则用户点「从 GitHub 下载」会 404。
+            dst="out/VoicevoxAndroid-${VERSION}-${abi}-${BUILD_TYPE}.apk"
             cp "$src" "$dst"
 
             # 包名/版本必须对得上 gradle 里的值，防止改名漏改
@@ -147,7 +149,7 @@ jobs:
             fi
           done
 
-          ( cd out && sha256sum ./*.apk > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          ( cd out && sha256sum ./*.apk > "SHA256SUMS-${VERSION}.txt" && cat "SHA256SUMS-${VERSION}.txt" )
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -155,7 +157,7 @@ jobs:
           name: voicevox-android-${{ env.VERSION }}-${{ env.BUILD_TYPE }}
           path: |
             out/*.apk
-            out/SHA256SUMS.txt
+            out/SHA256SUMS-*.txt
           retention-days: 30
 
       # 打 tag（v0.18.1）自动建 Release。
@@ -177,7 +179,7 @@ jobs:
           条款原文随包放在 assets/licenses/，逐项说明见仓库 LICENSE-SCOPE.md。
           公开使用合成音频时请署名 VOICEVOX:角色名。
           EOF
-            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS.txt \
+            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS-*.txt \
               --title "VoicevoxAndroid ${GITHUB_REF_NAME}" --notes-file "$NOTES"
           else
             cat > "$NOTES" <<EOF
@@ -186,6 +188,6 @@ jobs:
           配置 secrets 后可出正式包：ANDROID_KEYSTORE_BASE64 / VOICEVOX_STORE_PASSWORD /
           VOICEVOX_KEY_ALIAS / VOICEVOX_KEY_PASSWORD。
           EOF
-            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS.txt \
+            gh release create "${GITHUB_REF_NAME}" out/*.apk out/SHA256SUMS-*.txt \
               --title "VoicevoxAndroid ${GITHUB_REF_NAME} (debug)" --prerelease --notes-file "$NOTES"
           fi
