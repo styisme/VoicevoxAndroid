@@ -1105,6 +1105,30 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-18. 0.39.0: tune the read-aloud voice before you are in
+
+Setup used to ask only who reads aloud; the three things that actually decide how it sounds sat a layer down in
+settings. This version splits them onto their own page: page five, "Read-aloud" — pick the voice, set speed and
+pauses, set the pitch range, then hear a sentence right there.
+
+- **One page, one job**: the voice dropdown, mora length (speed), pause between sentences (breath) and intonation
+  (how far the pitch moves), plus a "preview a sentence" button. Drag a slider, press it again, and the difference
+  is audible without leaving for another app.
+- **Defaults unchanged**: 120 ms per mora, 180 ms pause, 4.00 intonation (neutral), the same `synth_settings` file
+  the read-aloud settings page uses. What you set here applies everywhere else immediately, and vice versa.
+- **Unsure? Just listen**: with no voice chosen, preview says so; a failed synthesis puts the reason in the status
+  line on that page.
+- **The system engine card came along**: the status line and the shortcut into system settings moved here from the
+  voices page, so it still tells you which engine is current and how to switch.
+- **Fine detail stays in settings**: leading silence and the five waveform switches are tuning-level, so they stay
+  out of first-run setup behind a "more voice parameters" row at the bottom.
+- **Page count changed**: six to seven, and the top bar reads "1 / 7". The primary button now advances along the
+  page table instead of hard-coded indices.
+
+Verification: 131 unit tests, 0 failures (two new assertions: read-aloud follows the voices page, seven pages total);
+both ABI release packages build, signed with the same certificate as earlier versions. Tapping through it on a real
+device is still yours to confirm — there is no Android hardware here.
+
 ## 7s-17. 0.38.2: language moves to the top bar
 
 0.38.1 tucked the language dropdown at the end of the welcome page text, which made it a feature nobody could see:

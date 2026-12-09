@@ -3,7 +3,41 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.38.2 = 52); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.39.0 = 53); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.39.0] - 2026-12-09
+
+First-time setup gains a fifth page, "Read-aloud": voice, speed, pauses and pitch, adjusted and heard right there.
+
+### Added
+
+- **A fifth page for Android read-aloud**: the read-aloud voice dropdown, three sliders (mora length, pause between
+  sentences, intonation strength) and a "preview a sentence" button, plus a card with the current system
+  text-to-speech engine and a shortcut into system settings. A "more voice parameters" row at the bottom opens the
+  full read-aloud settings page.
+- The preview synthesizes one sentence with exactly the values on screen; if synthesis fails, the reason is shown on
+  the page instead of a silent nothing.
+- Tapping preview before a voice is chosen says so in the status line.
+
+### Changed
+
+- **The voices page lost its read-aloud card**: it now only asks who speaks and who sings. The read-aloud voice and
+  the system-engine shortcut moved to the new page, which also makes that page short enough to see without scrolling.
+- Setup is seven pages instead of six; the primary button now advances along `Oobe.steps` rather than hard-coded
+  indices, so inserting a page only touches the page table.
+
+### Implementation
+
+- Sliders are written to `TtsPrefs` on release, sharing the same `synth_settings` file as the read-aloud settings
+  page: tune it here and every other app hears the same values.
+- The preview reuses one single-thread executor; the `MediaPlayer` is released when leaving the page and in
+  `onDestroy`.
+- The voice list shares the single engine request made on the voices page, so models are not loaded twice.
+
+### Verification
+
+- 131 unit tests, 0 failures (two new assertions: read-aloud sits right after voices, and the page count is seven).
+- Both ABI release packages build and are signed with the same certificate as 0.38.x (CN=styisme).
 
 ## [0.38.2] - 2026-12-09
 

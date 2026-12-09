@@ -6,29 +6,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 初次设置的六页与门禁是纯数据，能在 JVM 上验：
- * 页序对不对、条款是不是「到底才可同意」、第 4 页的按钮说不说它要做的事。
+ * 初次设置的七页与门禁是纯数据，能在 JVM 上验：
+ * 页序对不对、条款是不是「到底才可同意」、每页主按钮说不说它要做的事。
  *
- * 不测引擎加载与系统朗读状态：那需要真实 Context 与设备。
+ * 不测引擎加载、试听与系统朗读状态：那需要真实 Context 与设备。
  */
 class OobeTest {
 
     @Test
-    fun sixStepsInFixedOrder() {
+    fun sevenStepsInFixedOrder() {
         // 顺序是产品决定：先讲清楚是什么，再让人同意，再定语言与外观，再挑声库，
-        // 再问指南，最后才进应用（语言切早了会让用户刚看到欢迎词就被重建）
+        // 再单独一页调朗读的声音（0.39.0），再问指南，最后才进应用
         assertEquals(
             listOf(
                 Oobe.Step.WELCOME,
                 Oobe.Step.TERMS,
                 Oobe.Step.APPEARANCE,
                 Oobe.Step.BANKS,
+                Oobe.Step.TTS,
                 Oobe.Step.GUIDE,
                 Oobe.Step.DONE,
             ),
             Oobe.steps
         )
-        assertEquals(6, Oobe.COUNT)
+        assertEquals(7, Oobe.COUNT)
         assertEquals(Oobe.steps.size, Oobe.COUNT)
     }
 
@@ -55,9 +56,10 @@ class OobeTest {
         // 其余几页不该被 wantGuide 影响
         assertEquals(R.string.oobe_begin, Oobe.primaryLabel(0, wantGuide = true))
         assertEquals(R.string.oobe_agree_continue, Oobe.primaryLabel(1, wantGuide = true))
-        // 外观页只是一步过渡，按钮就该写「下一步」
+        // 外观页与朗读页都只是一步过渡，按钮就该写「下一步」
         assertEquals(R.string.oobe_next, Oobe.primaryLabel(2, wantGuide = true))
-        assertEquals(R.string.oobe_enter_app, Oobe.primaryLabel(5, wantGuide = true))
+        assertEquals(R.string.oobe_next, Oobe.primaryLabel(Oobe.indexOf(Oobe.Step.TTS), wantGuide = true))
+        assertEquals(R.string.oobe_enter_app, Oobe.primaryLabel(Oobe.indexOf(Oobe.Step.DONE), wantGuide = true))
     }
 
     @Test
@@ -73,7 +75,15 @@ class OobeTest {
         // 从设置重置和启动拦截进来的 extra 可能被篡改或残留旧值，这里不能崩
         assertEquals(Oobe.Step.WELCOME, Oobe.at(-3))
         assertEquals(Oobe.Step.DONE, Oobe.at(99))
-        assertEquals("1 / 6", Oobe.stepLabel(0))
-        assertEquals("6 / 6", Oobe.stepLabel(5))
+        assertEquals("1 / 7", Oobe.stepLabel(0))
+        assertEquals("7 / 7", Oobe.stepLabel(6))
+    }
+
+    @Test
+    fun readAloudSitsRightAfterVoices() {
+        // 朗读页紧跟在声库页后面：声库列表刚在上一步加载完，进来就能选、能试听
+        assertEquals(Oobe.indexOf(Oobe.Step.BANKS) + 1, Oobe.indexOf(Oobe.Step.TTS))
+        // 指南页的回程目标是最后一页，插页不该把它算错
+        assertEquals(Oobe.COUNT - 1, Oobe.indexOf(Oobe.Step.DONE))
     }
 }

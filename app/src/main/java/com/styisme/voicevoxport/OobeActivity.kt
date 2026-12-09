@@ -18,6 +18,7 @@ import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.radiobutton.MaterialRadioButton
+import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textview.MaterialTextView
 import java.util.concurrent.Executors
@@ -41,6 +42,10 @@ class OobeActivity : AppCompatActivity() {
 
     private val ui = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "oobe-worker") }
+
+    /** 第 5 页试听用完就放；页面切走时释放，别让 MediaPlayer 拖着 Activity。 */
+    private var player: android.media.MediaPlayer? = null
+    private val audioDir by lazy { java.io.File(cacheDir, "oobe_tts").apply { mkdirs() } }
 
     private var index = 0
 
@@ -132,7 +137,14 @@ class OobeActivity : AppCompatActivity() {
         if (target == Oobe.indexOf(Oobe.Step.TERMS)) {
             incoming.post { checkTermsScroll(initial = true) }
         }
-        if (target == Oobe.indexOf(Oobe.Step.BANKS)) requestVoices()
+        if (target == Oobe.indexOf(Oobe.Step.BANKS) || target == Oobe.indexOf(Oobe.Step.TTS)) {
+            // 两页都要声库列表：一页填「说话/唱歌」，一页填「朗读」，共用同一份请求
+            requestVoices()
+        }
+        if (target == Oobe.indexOf(Oobe.Step.TTS)) {
+            refreshTtsEngineStatus()
+        }
+        if (target != Oobe.indexOf(Oobe.Step.TTS)) stopPreview()
     }
 
     private fun refreshPrimary() {
@@ -146,12 +158,15 @@ class OobeActivity : AppCompatActivity() {
     }
 
     private fun onPrimary() {
+        // 0.39.0：页数变成七页，这里不再写死序号——插一页只改 `Oobe.steps` 就够
+        val next = (index + 1).coerceAtMost(Oobe.COUNT - 1)
         when (Oobe.at(index)) {
-            Oobe.Step.WELCOME -> show(1, true)
-            Oobe.Step.TERMS -> if (Oobe.termsAgreeEnabled(termsAtBottom)) show(2, true)
-            Oobe.Step.APPEARANCE -> show(3, true)
-            Oobe.Step.BANKS -> show(4, true)
-            Oobe.Step.GUIDE -> if (wantGuide) startGuide() else show(5, true)
+            Oobe.Step.WELCOME -> show(next, true)
+            Oobe.Step.TERMS -> if (Oobe.termsAgreeEnabled(termsAtBottom)) show(next, true)
+            Oobe.Step.APPEARANCE -> show(next, true)
+            Oobe.Step.BANKS -> show(next, true)
+            Oobe.Step.TTS -> show(next, true)
+            Oobe.Step.GUIDE -> if (wantGuide) startGuide() else show(next, true)
             Oobe.Step.DONE -> finishOobe()
         }
     }
@@ -329,13 +344,149 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
+    // 第 5 页：安卓朗读（0.39.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 三个滑块直接写 [TtsPrefs]，松手才落盘（和朗读设置页同一套做法）。
+     *
+     * 之所以只放这三个：初次设置里用户还没听过自己的声音，
+     * 「音节时长 / 句间停顿 / 语调强度」是唯一能当场听出差别、又不用解释的三项；
+     * 前置静音和五个波形开关都留在朗读设置页，从这一页底部一步就能进去。
+     */
+    private fun bindTts(page: View) {
+        val prefs = TtsPrefs.of(this)
+        val mora = page.findViewById<Slider>(R.id.oobeTtsMora)
+        val pause = page.findViewById<Slider>(R.id.oobeTtsPause)
+        val intonation = page.findViewById<Slider>(R.id.oobeTtsIntonation)
+        val valueMora = page.findViewById<TextView>(R.id.oobeTtsValueMora)
+        val valuePause = page.findViewById<TextView>(R.id.oobeTtsValuePause)
+        val valueIntonation = page.findViewById<TextView>(R.id.oobeTtsValueIntonation)
+
+        // 先摆值再挂监听，否则「初始化」会被当成用户拖动而多写一次
+        mora?.value = prefs.mora().toFloat().coerceIn(20f, 1000f)
+        pause?.value = prefs.pause().toFloat().coerceIn(0f, 3000f)
+        intonation?.value = prefs.intonation().coerceIn(0f, 8f)
+        valueMora?.text = getString(R.string.tts_value_ms, prefs.mora())
+        valuePause?.text = getString(R.string.tts_value_ms, prefs.pause())
+        valueIntonation?.text = String.format(java.util.Locale.US, "%.2f", prefs.intonation())
+        page.findViewById<TextView>(R.id.oobeTtsLoading)?.visibility =
+            if (voices.isEmpty()) View.VISIBLE else View.GONE
+
+        fun persist() {
+            val current = TtsPrefs.of(this)
+            current.save(
+                mora = mora?.value?.toInt() ?: current.mora(),
+                pause = pause?.value?.toInt() ?: current.pause(),
+                lead = current.lead(),
+                intonation = intonation?.value ?: current.intonation(),
+                boundary = current.boundary(),
+                stretch = current.stretch(),
+                pauseContext = current.pauseContext(),
+                timingWarp = current.timingWarp(),
+                microProsody = current.microProsody(),
+            )
+        }
+
+        mora?.addOnChangeListener { _, v, _ -> valueMora?.text = getString(R.string.tts_value_ms, v.toInt()) }
+        pause?.addOnChangeListener { _, v, _ -> valuePause?.text = getString(R.string.tts_value_ms, v.toInt()) }
+        intonation?.addOnChangeListener { _, v, _ ->
+            valueIntonation?.text = String.format(java.util.Locale.US, "%.2f", v)
+        }
+        listOfNotNull(mora, pause, intonation).forEach { slider ->
+            slider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+                override fun onStartTrackingTouch(slider: Slider) = Unit
+                override fun onStopTrackingTouch(slider: Slider) = persist()
+            })
+        }
+
+        page.findViewById<MaterialButton>(R.id.oobeTtsPreview)?.setOnClickListener {
+            previewTts(page)
+        }
+        page.findViewById<MaterialButton>(R.id.oobeTtsOpen)?.setOnClickListener {
+            openSystemTtsSettings()
+        }
+        page.findViewById<MaterialButton>(R.id.oobeTtsMore)?.setOnClickListener {
+            startActivity(Intent(this, TtsSettingsActivity::class.java))
+        }
+
+        // 声库列表可能已经在第 4 页加载好了，直接填；没加载完由 requestVoices 回来补
+        if (voices.isNotEmpty()) fillVoices()
+        refreshTtsEngineStatus()
+    }
+
+    /**
+     * 当场用当前参数合成一句并播放——这一页存在的意义就是这个。
+     *
+     * 引擎在第 4 页就已经被 `requestVoices` 拉起来了，所以这里通常不用再等模型加载；
+     * 万一用户跳着进到这一页，`VoicevoxRuntime.get` 自己会把引擎起起来。
+     */
+    private fun previewTts(page: View) {
+        val prefs = TtsPrefs.of(this)
+        val styleId = prefs.styleId().takeIf { it >= 0 }
+            ?: voices.firstOrNull()?.styleId
+            ?: VoicevoxRuntime.peek()?.styles?.firstOrNull()?.styleId
+        if (styleId == null || styleId < 0) {
+            // 还没选出声库：让状态行说清楚，而不是静默什么都不发生
+            page.findViewById<TextView>(R.id.oobeTtsPreviewStatus)?.apply {
+                visibility = View.VISIBLE
+                text = getString(R.string.oobe_tts_no_voice)
+            }
+            return
+        }
+        val button = page.findViewById<MaterialButton>(R.id.oobeTtsPreview)
+        val status = page.findViewById<TextView>(R.id.oobeTtsPreviewStatus)
+        status?.visibility = View.VISIBLE
+        status?.text = getString(R.string.tts_preview_working)
+        button?.isEnabled = false
+        worker.execute {
+            val started = System.currentTimeMillis()
+            val result = runCatching {
+                val engine = VoicevoxRuntime.get(applicationContext)
+                val wav = engine.synthesizeForTts(
+                    text = getString(R.string.tts_preview_text),
+                    styleId = styleId,
+                    conf = prefs.conf(),
+                    speedMul = 1.0,
+                )
+                java.io.File(audioDir, "preview.wav").apply { writeBytes(wav) }
+            }
+            ui.post {
+                button?.isEnabled = true
+                result.onSuccess { file ->
+                    status?.text = getString(R.string.tts_preview_ok, System.currentTimeMillis() - started)
+                    playPreview(file)
+                }.onFailure { error ->
+                    LogStore.error("oobe-tts", error)
+                    status?.text = getString(R.string.tts_preview_failed, error.message ?: "?")
+                }
+            }
+        }
+    }
+
+    private fun playPreview(file: java.io.File) {
+        runCatching {
+            player?.runCatching { stop(); release() }
+            val mp = android.media.MediaPlayer()
+            mp.setDataSource(file.absolutePath)
+            mp.prepare()
+            mp.start()
+            player = mp
+        }.onFailure { LogStore.error("oobe-tts", it) }
+    }
+
+    private fun stopPreview() {
+        player?.runCatching { if (isPlaying) stop(); release() }
+        player = null
+    }
+
+    // ------------------------------------------------------------------
     // 第 4 页：默认声库
     // ------------------------------------------------------------------
 
     private fun bindBanks(page: View) {
-        page.findViewById<MaterialButton>(R.id.oobeTtsOpen)?.setOnClickListener {
-            openSystemTtsSettings()
-        }
+        // 0.39.0：朗读的声库与语音参数搬到了下一页，这里不再有按钮要接
+        page.findViewById<TextView>(R.id.oobeBankLoading)?.visibility = View.VISIBLE
     }
 
     /**
@@ -370,24 +521,31 @@ class OobeActivity : AppCompatActivity() {
     }
 
     private fun setBankLoading(loading: Boolean) {
-        val page = pages[Oobe.indexOf(Oobe.Step.BANKS)] ?: return
-        page.findViewById<TextView>(R.id.oobeBankLoading)?.visibility =
-            if (loading) View.VISIBLE else View.GONE
+        listOf(Oobe.Step.BANKS, Oobe.Step.TTS).forEach { step ->
+            val page = pages[Oobe.indexOf(step)] ?: return@forEach
+            val id = if (step == Oobe.Step.BANKS) R.id.oobeBankLoading else R.id.oobeTtsLoading
+            page.findViewById<TextView>(id)?.visibility =
+                if (loading) View.VISIBLE else View.GONE
+        }
     }
 
     private fun fillVoices() {
-        val page = pages[Oobe.indexOf(Oobe.Step.BANKS)] ?: return
         if (voices.isEmpty()) return
         val labels = voices.map { it.label }
 
-        bindBank(page, R.id.oobeSpeakInput, labels, UiPrefs.styleId(this)) {
-            if (it >= 0) UiPrefs.setStyleId(this, it)
+        pages[Oobe.indexOf(Oobe.Step.BANKS)]?.let { page ->
+            bindBank(page, R.id.oobeSpeakInput, labels, UiPrefs.styleId(this)) {
+                if (it >= 0) UiPrefs.setStyleId(this, it)
+            }
+            bindBank(page, R.id.oobeSingInput, labels, UiPrefs.singStyleId(this)) {
+                if (it >= 0) UiPrefs.setSingStyleId(this, it)
+            }
         }
-        bindBank(page, R.id.oobeSingInput, labels, UiPrefs.singStyleId(this)) {
-            if (it >= 0) UiPrefs.setSingStyleId(this, it)
-        }
-        bindBank(page, R.id.oobeTtsInput, labels, TtsPrefs.of(this).styleId()) {
-            if (it >= 0) TtsPrefs.of(this).setStyleId(it)
+        // 朗读的声库跟着 TTS 页：这一页可能还没 inflate 过，那就等它挂上来时再填
+        pages[Oobe.indexOf(Oobe.Step.TTS)]?.let { page ->
+            bindBank(page, R.id.oobeTtsInput, labels, TtsPrefs.of(this).styleId()) {
+                if (it >= 0) TtsPrefs.of(this).setStyleId(it)
+            }
         }
     }
 
@@ -414,7 +572,8 @@ class OobeActivity : AppCompatActivity() {
     }
 
     private fun refreshTtsEngineStatus() {
-        val page = pages[Oobe.indexOf(Oobe.Step.BANKS)] ?: return
+        // 0.39.0：状态行跟着朗读页走，声库页不再提系统引擎
+        val page = pages[Oobe.indexOf(Oobe.Step.TTS)] ?: return
         val status = page.findViewById<TextView>(R.id.oobeTtsStatus) ?: return
         val current = currentSystemTtsEngine()
         status.text = when {
@@ -486,6 +645,7 @@ class OobeActivity : AppCompatActivity() {
             Oobe.Step.TERMS -> R.layout.view_oobe_terms
             Oobe.Step.APPEARANCE -> R.layout.view_oobe_appearance
             Oobe.Step.BANKS -> R.layout.view_oobe_banks
+            Oobe.Step.TTS -> R.layout.view_oobe_tts
             Oobe.Step.GUIDE -> R.layout.view_oobe_guide
             Oobe.Step.DONE -> R.layout.view_oobe_done
         }
@@ -495,6 +655,7 @@ class OobeActivity : AppCompatActivity() {
             Oobe.Step.TERMS -> bindTerms(view)
             Oobe.Step.APPEARANCE -> bindAppearance(view)
             Oobe.Step.BANKS -> bindBanks(view)
+            Oobe.Step.TTS -> bindTts(view)
             Oobe.Step.GUIDE -> bindGuide(view)
             else -> Unit
         }
@@ -508,6 +669,7 @@ class OobeActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        stopPreview()
         worker.shutdownNow()
         ui.removeCallbacksAndMessages(null)
         super.onDestroy()
