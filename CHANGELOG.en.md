@@ -3,7 +3,33 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.39.0 = 53); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.39.1 = 54); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.39.1] - 2026-12-09
+
+Fixes the tour freezing the settings page on its second step.
+
+### Fixed
+
+- **Cause**: that step is about lending the voicebanks to a computer, and its target is the "local API server"
+  switch far down the settings page. The overlay dims the page and swallows every gesture, so the user cannot
+  scroll; the old bubble placement only tried "below the hole / above the hole", and with the target outside the
+  viewport it produced a coordinate off the screen. The bubble — and the "next" button on it — became invisible
+  and untappable while scrolling was blocked, which reads as a freeze.
+- **The target scrolls itself into view**: each step hands the target to `requestRectangleOnScreen`, so the nearest
+  scroll container (a NestedScrollView on the settings page) brings it into place with 96 dp of room above and
+  below for the bubble. Steps whose target is already visible are left alone, so the page does not jump for no
+  reason.
+- **The bubble is always clamped inside the container**: placement still prefers below, then above, then the bottom
+  edge, and is then forced into `0..containerHeight - bubbleHeight`. Whether the hole is off-screen or hidden under
+  the app bar, the button stays on screen.
+
+### Verification
+
+- New `TourGeometry` plus 8 unit tests: hole in the lower half flips the bubble above; a hole far below the screen
+  sticks to the bottom without overflowing; a hole above the screen clamps to zero; a zero-height container does not
+  crash; and when scrolling is or is not needed.
+- 139 unit tests, 0 failures; both ABI release packages build, same signing certificate.
 
 ## [0.39.0] - 2026-12-09
 

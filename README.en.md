@@ -1105,6 +1105,28 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-19. 0.39.1: the tour no longer freezes on settings step two
+
+The report was specific: "the guide hangs on the second step of the settings page". It turned out not to be an ANR
+but something **invisible and untappable**: the overlay dims the whole page and swallows every gesture, while that
+step's target — the "local API server" switch — sits far below the viewport on a long page.
+
+- **The old placement only tried above and below the hole**: with the target outside the viewport, both candidates
+  landed off-screen, so the bubble and its "next" button went with them. You could not scroll (the overlay eats
+  gestures) and could not tap (the button was off-screen). That is the "freeze".
+- **The target now scrolls itself into view**: each step hands it to `requestRectangleOnScreen`, so the nearest
+  scroll container brings it in with 96 dp of clearance above and below for the bubble. Steps already visible are
+  left alone, so the page does not jump for no reason.
+- **The bubble is always clamped inside the container**: it prefers below, then above, then the bottom edge, and is
+  finally forced into `0..containerHeight - bubbleHeight`. Off-screen hole or an app bar on top, the button stays
+  reachable.
+- **Extracted so it can be tested**: placement and the scroll decision live in `TourGeometry`, with 8 unit tests
+  covering this exact case (target at 3200 dp, screen 2000 dp) and the zero-height first frame.
+
+Verification: 139 unit tests, 0 failures; both ABI release packages build. To confirm on a device, take this path:
+first-time setup → "walk me through it now" → keep pressing next until the settings page, and check that step two
+scrolls to "local API server" and shows the bubble button.
+
 ## 7s-18. 0.39.0: tune the read-aloud voice before you are in
 
 Setup used to ask only who reads aloud; the three things that actually decide how it sounds sat a layer down in

@@ -135,12 +135,51 @@ class TourOverlayView(
         }
         tapHint.visibility = if (step.mode == TourMode.TAP) View.VISIBLE else View.GONE
         pulsing = step.mode == TourMode.TAP
+        // 0.39.1：目标可能滚出了视口（设置页的「本地 API」在长页面很靠下）。
+        // 遮罩会吞掉所有手势，用户自己滑不动，所以这里替他把目标滚进来，
+        // 否则洞和气泡都会落在屏幕外，看着就是「卡死」。
+        bringIntoView(view)
         addressTarget()
+    }
+
+    /**
+     * 把目标滚进视口——只在它真的在视口外时才滚，已经看得见就别让页面莫名其妙跳一下。
+     *
+     * `requestRectangleOnScreen` 交给最近的可滚动父容器（设置页是 NestedScrollView），
+     * 滚动动画走完再量一次洞；没有可滚动父容器时它自己就是空操作。
+     */
+    private fun bringIntoView(view: View) {
+        val here = Rect()
+        view.getDrawingRect(here)
+        val measured = try {
+            container.offsetDescendantRectToMyCoords(view, here)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+        val margin = dp(96f)
+        if (!measured || !TourGeometry.needsScroll(
+                here.top.toFloat(), here.bottom.toFloat(), height, margin,
+            )
+        ) {
+            return
+        }
+        // requestRectangleOnScreen 要的是控件自己的坐标系，不是容器坐标
+        val request = Rect()
+        view.getDrawingRect(request)
+        request.inset(0, -margin.toInt())
+        view.requestRectangleOnScreen(request, true)
+        // 滚动是平滑的：400 ms 的跟随循环会兜底，这里先补一次近点的重排
+        postDelayed({
+            measureHole()
+            placeBubble()
+            invalidate()
+        }, 320)
     }
 
     /** 等目标完成布局再量洞的位置：动画、软键盘、滚动都会改它，所以每帧重算。 */
     private fun addressTarget() {
-        val view = target ?: return
+        if (target == null) return
         if (!placed) {
             // 首次显示时页面可能还在做入场动画，等一帧避免洞框在旧位置
             post {
@@ -188,14 +227,15 @@ class TourOverlayView(
         val w = bubble.measuredWidth
         val gap = dp(16f)
 
-        val below = hole.bottom + gap
-        val above = hole.top - gap - h
-        val fitsBelow = below + h <= height
-        val top = when {
-            fitsBelow -> below
-            above >= 0 -> above
-            else -> (height - h) / 2f
-        }
+        // 洞可能在视口外（目标还没滚到位 / 太长滚不动）：落点一律夹回容器内，
+        // 否则气泡会被排到屏幕外，用户点不到「下一步」，整页看着就是卡住
+        val top = TourGeometry.bubbleTop(
+            holeTop = hole.top,
+            holeBottom = hole.bottom,
+            bubbleHeight = h,
+            containerHeight = height,
+            gap = gap,
+        )
         val left = (width - w) / 2f
         val lp = bubble.layoutParams as FrameLayout.LayoutParams
         lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
