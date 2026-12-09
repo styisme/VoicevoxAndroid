@@ -1105,6 +1105,32 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-20. 0.40.0: settings you can carry, and a shorter first run
+
+Two things in this release: **settings became something you can move between phones**, and
+**three options that used to hide in Settings now show up during first-time setup**.
+
+- **Import / export**: write a small `voicevox-settings.json` (or copy it as plain text) holding
+  appearance (theme, dynamic colour), the three default voices (speak / sing / read-aloud),
+  read-aloud parameters (mora, pause, lead, intonation and the five waveform switches), acceleration,
+  Chinese readings, auto-update, and the local API switch and port. **The local API token is never
+  exported** — it is a per-device key, and copying it out is handing over the key to your own door.
+- **Two media, two directions**: files go through the system picker (open / save-as); the clipboard
+  takes a copy and a paste. Both entry points, one codec.
+- **Import sits on page 3**, after the terms and before any option. A successful import jumps to
+  page 9 (Done) and skips appearance, voices, read-aloud and acceleration entirely — someone who
+  already configured everything should not be asked again. Not importing? Next works as before.
+- **Page 7, "acceleration and updates"**: synthesis acceleration (CPU / GPU), Chinese readings
+  (ZH→JA) and automatic update checks. Switching acceleration rebuilds the engine right there, the
+  status line reports the backend actually in use, and a GPU request on unsupported hardware falls
+  back to CPU with the reason spelled out.
+- **Checked on the way in**: the file carries `app` and `schema`; other apps' JSON and newer schemas
+  are refused, numbers are clamped to their ranges, the language must be one of the known tags, and
+  a `NaN` intonation is rejected at decode time (it would make the engine emit empty audio).
+
+Verified: 150 unit tests, 0 failures (9 new `SettingsTransferTest` cases, 2 more in `OobeTest` for
+page 3 and the jump to the last page).
+
 ## 7s-19. 0.39.1: the tour no longer freezes on settings step two
 
 The report was specific: "the guide hangs on the second step of the settings page". It turned out not to be an ANR

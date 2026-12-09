@@ -643,7 +643,7 @@
     <string name="oobe_enter_app">アプリを開く</string>
 
     <string name="oobe_welcome_title">この端末で、文字を声に</string>
-    <string name="oobe_welcome_body">VOICEVOX のエンジンはアプリに同梱されています。文章は送信されず、順番待ちもなく、機内モードでも読みます。残りは六つ——規約を眺め、既定の声を選び、読み上げの音を整え、ガイドを付けるか決めて、使い始めます。</string>
+    <string name="oobe_welcome_body">VOICEVOX のエンジンはアプリに同梱されています。文章は送信されず、順番待ちもなく、機内モードでも読みます。残りは八つ——規約を眺め、必要なら前の端末から設定を取り込み、外観と言語を選び、既定の声を選び、読み上げの音を整え、高速化と更新を決め、ガイドを付けるか決めて、使い始めます。</string>
     <string name="oobe_welcome_points_title">できること</string>
     <string name="oobe_welcome_point_1">· 一文ずつ読む：入力、文分割、合成、生成しながら再生。</string>
     <string name="oobe_welcome_point_2">· 歌も歌う：歌詞と音符をピアノロールに置き、WAV か MP3 で書き出し。</string>
@@ -688,7 +688,7 @@
     <string name="oobe_done_points_title">覚えておく三か所</string>
     <string name="oobe_done_point_1">· ホーム右上のファインダーアイコン：ガイド全体をもう一度。入り口はここだけ。</string>
     <string name="oobe_done_point_2">· 設定画面の「ガイド」カード：文章版の目次。どこからでも読めます。</string>
-    <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の七ページをもう一度。</string>
+    <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の九ページをもう一度。</string>
 
     <string name="oobe_quit_title">まだ終わっていません</string>
     <string name="oobe_quit_message">ここで終了すると、次に開いたときはここからやり直しになります。</string>
@@ -700,7 +700,7 @@
     <string name="oobe_decline_back">戻って読む</string>
 
     <string name="settings_oobe_title">初回セットアップ</string>
-    <string name="settings_oobe_desc">ようこそ、規約、言語と外観、既定の声、Android 読み上げ、ガイドの確認、完了の七ページをもう一度。既存の設定は消えません。</string>
+    <string name="settings_oobe_desc">ようこそ、規約、設定の取り込み、言語と外観、既定の声、Android 読み上げ、高速化と更新、ガイドの確認、完了の九ページをもう一度。既存の設定は消えません。</string>
     <string name="settings_oobe_run">初回セットアップをやり直す</string>
     <string name="settings_oobe_confirm">この七ページをもう一度歩きますか？声・外観・既存のプロジェクトはそのままです。</string>
     <string name="settings_oobe_yes">やり直す</string>
@@ -722,5 +722,35 @@
     <string name="settings_dynamic_switch">ダイナミックカラー（壁紙から）</string>
     <string name="settings_dynamic_hint">Android 12 以降で使えます。切り替えると画面が一度作り直されます。</string>
     <string name="settings_dynamic_unsupported">Android 12（API 31）以降が必要です。この端末は壁紙から色を取れません。</string>
+
+
+    <!-- 0.40.0：設定の取り込み / 書き出し・高速化/読み上げ/更新ページ -->
+    <string name="oobe_step_transfer">設定の取り込み</string>
+    <string name="oobe_step_extras">高速化と更新</string>
+    <string name="oobe_transfer_title">設定の取り込みと書き出し</string>
+    <string name="oobe_transfer_intro">前のスマホで VOICEVOX を設定済み、あるいは友だちの設定をもらった？外観、既定の声、読み上げのパラメータ、高速化と更新の設定を一度に移せます。</string>
+    <string name="oobe_transfer_hint">取り込みに成功すると、このページより後の選択はすべて飛ばして最後のページへ進みます。取り込まないときは「次へ」でそのまま進めます。</string>
+    <string name="transfer_title">設定の取り込み / 書き出し</string>
+    <string name="transfer_hint">外観、既定の声、読み上げのパラメータ、高速化、更新の設定をまとめた小さな JSON ファイルです。ローカル API のトークンは書き出しません。</string>
+    <string name="transfer_import_file">ファイルから取り込む</string>
+    <string name="transfer_import_clip">クリップボードから取り込む</string>
+    <string name="transfer_export_file">ファイルへ書き出す</string>
+    <string name="transfer_export_clip">クリップボードへコピー</string>
+    <string name="transfer_export_title">いまの設定を書き出す</string>
+    <string name="transfer_empty_clip">クリップボードにテキストがありません</string>
+    <string name="transfer_imported">設定を取り込みました</string>
+    <string name="transfer_exported_clip">クリップボードにコピーしました</string>
+    <string name="transfer_exported_file">%1$s に保存しました</string>
+    <string name="transfer_bad_file">このファイルを読めません</string>
+    <string name="transfer_bad_write">このファイルに書けません</string>
+    <string name="transfer_no_picker">この端末にファイル選択画面がありません</string>
+    <string name="transfer_failed">取り込みに失敗しました：%1$s</string>
+    <string name="transfer_err_empty">テキストが空です</string>
+    <string name="transfer_err_not_json">JSON 文書ではありません</string>
+    <string name="transfer_err_not_ours">VOICEVOX Mobile の設定ファイルではありません</string>
+    <string name="transfer_err_too_new">より新しいバージョンのアプリが書き出したものです</string>
+    <string name="oobe_transfer_done">取り込みました。最後のページへ進みます</string>
+    <string name="oobe_extras_title">高速化・読み上げ・更新</string>
+    <string name="oobe_extras_intro">この三つは以前は設定画面にしかありませんでした。ここで決めても、あとでいつでも変えられます。</string>
 
 </resources>

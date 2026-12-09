@@ -3,7 +3,43 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.39.1 = 54); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.40.0 = 55); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.40.0] - 2026-12-09
+
+First-time setup grows from seven pages to nine: page 3 imports settings from another phone,
+page 7 covers acceleration, Chinese readings and auto-update; Settings gains an import/export card.
+After a successful import, every remaining option is skipped and you land on the last page.
+
+### Added
+
+- **Import / export settings**: one small JSON file (`voicevox-settings.json`) carrying appearance
+  (theme, dynamic colour), default voices (speak / sing / read-aloud), read-aloud parameters
+  (mora, pause, lead, intonation and the five waveform switches), acceleration, Chinese readings,
+  auto-update, plus the local API switch and port. **The local API token is never exported.**
+- Both entry points work through **files** (system file picker: open / save-as) and the **clipboard**
+  (copy a block of text / read it back).
+- **Setup page 3, "Import"**: placed right after the terms and before every option, as requested.
+  A successful import jumps straight to page 9 (Done), so appearance, voices, read-aloud and
+  acceleration are all skipped. Not importing? Tap Next and continue as usual.
+- **Setup page 7, "Acceleration and updates"**: synthesis acceleration (CPU / GPU), Chinese readings
+  (ZH→JA) and automatic update checks — the three settings that used to live only in Settings.
+  Switching acceleration rebuilds the engine on the spot, and the status line reports the backend
+  actually in use (including the fallback reason).
+
+### Changed
+
+- Settings has a new "Import / export settings" card: import from file, import from clipboard,
+  export to file, copy to clipboard, with results reported in the card.
+- Page-count wording updated to nine pages (welcome "eight steps left", done "these nine pages",
+  the reset description in Settings).
+
+### Verified
+
+- New `SettingsTransferTest` (9 cases): round-trip equality, unknown keys ignored, missing keys fall
+  back to defaults, out-of-range values clamped, NaN intonation rejected, non-JSON / foreign files /
+  newer-schema files refused, and no token in the exported text.
+- 150 unit tests, 0 failures; both ABI release builds pass with the same signing key.
 
 ## [0.39.1] - 2026-12-09
 

@@ -643,7 +643,7 @@
     <string name="oobe_enter_app">进入应用</string>
 
     <string name="oobe_welcome_title">在这台手机上，把文字说成声音</string>
-    <string name="oobe_welcome_body">VOICEVOX 的引擎整个装在手机里：句子不上传、不排队，飞行模式也能念。接下来六步——看一眼条款、挑两个默认声库、调一下朗读的声音、决定要不要跟着点一遍，然后就能用了。</string>
+    <string name="oobe_welcome_body">VOICEVOX 的引擎整个装在手机里：句子不上传、不排队，飞行模式也能念。接下来八步——看一眼条款、需要的话从旧手机导入设置、挑外观与语言、挑两个默认声库、调一下朗读的声音、定加速与更新、决定要不要跟着点一遍，然后就能用了。</string>
     <string name="oobe_welcome_points_title">你会得到什么</string>
     <string name="oobe_welcome_point_1">· 一句一句地念：打字、断句、逐句合成，边生成边播。</string>
     <string name="oobe_welcome_point_2">· 也能唱：把歌词和音符排进钢琴帘，导出 WAV 或 MP3。</string>
@@ -688,7 +688,7 @@
     <string name="oobe_done_points_title">记一下这三处</string>
     <string name="oobe_done_point_1">· 主页右上角的取景框图标：随时重走整条指南，入口只有这一个。</string>
     <string name="oobe_done_point_2">· 设置页的「操作指南」卡：打开文字版目录，想从哪一节看都行。</string>
-    <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这七页再走一遍。</string>
+    <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这九页再走一遍。</string>
 
     <string name="oobe_quit_title">还没设置完</string>
     <string name="oobe_quit_message">现在退出的话，下次打开会从这里重新开始。</string>
@@ -700,7 +700,7 @@
     <string name="oobe_decline_back">回去再看看</string>
 
     <string name="settings_oobe_title">初次设置</string>
-    <string name="settings_oobe_desc">欢迎页、条款、语言与外观、默认声库、安卓朗读、指南询问、完成页，七页再走一遍。已有的设置不会被清掉。</string>
+    <string name="settings_oobe_desc">欢迎页、条款、导入设置、语言与外观、默认声库、安卓朗读、加速与更新、指南询问、完成页，九页再走一遍。已有的设置不会被清掉。</string>
     <string name="settings_oobe_run">重新运行初次设置</string>
     <string name="settings_oobe_confirm">重新走一遍这七页？声库、外观与已有工程都不会动。</string>
     <string name="settings_oobe_yes">重新开始</string>
@@ -722,5 +722,35 @@
     <string name="settings_dynamic_switch">动态取色（跟随壁纸）</string>
     <string name="settings_dynamic_hint">Android 12 及以上可用；切换后界面会重建一次。</string>
     <string name="settings_dynamic_unsupported">需要 Android 12（API 31）及以上；这台机器还不能从壁纸取色。</string>
+
+
+    <!-- 0.40.0：导入 / 导出设置 + 加速/读音/更新页 -->
+    <string name="oobe_step_transfer">导入设置</string>
+    <string name="oobe_step_extras">加速与更新</string>
+    <string name="oobe_transfer_title">导入或导出设置</string>
+    <string name="oobe_transfer_intro">上一台手机已经配好了 VOICEVOX，或者同学把自己的设置直接发给你？外观、默认声库、朗读参数、加速与更新，一次就能搬过来。</string>
+    <string name="oobe_transfer_hint">导入成功后，这一页之后的所有选项都会跳过，直接到最后一页。不想导入，按「下一步」照常往下走。</string>
+    <string name="transfer_title">导入 / 导出设置</string>
+    <string name="transfer_hint">一份很小的 JSON 文件，装着外观、默认声库、朗读参数、加速与更新选项。本地 API 的令牌不会导出。</string>
+    <string name="transfer_import_file">从文件导入</string>
+    <string name="transfer_import_clip">从剪贴板导入</string>
+    <string name="transfer_export_file">导出到文件</string>
+    <string name="transfer_export_clip">复制到剪贴板</string>
+    <string name="transfer_export_title">导出当前设置</string>
+    <string name="transfer_empty_clip">剪贴板里没有文本</string>
+    <string name="transfer_imported">设置已导入</string>
+    <string name="transfer_exported_clip">已复制到剪贴板</string>
+    <string name="transfer_exported_file">已保存到 %1$s</string>
+    <string name="transfer_bad_file">读不了这个文件</string>
+    <string name="transfer_bad_write">写不进这个文件</string>
+    <string name="transfer_no_picker">这台设备上没有文件选择器</string>
+    <string name="transfer_failed">导入失败：%1$s</string>
+    <string name="transfer_err_empty">文本是空的</string>
+    <string name="transfer_err_not_json">不是 JSON 文档</string>
+    <string name="transfer_err_not_ours">不是 VOICEVOX Mobile 的设置文件</string>
+    <string name="transfer_err_too_new">由更新版本的应用导出</string>
+    <string name="oobe_transfer_done">已导入，直接去最后一页</string>
+    <string name="oobe_extras_title">加速、读音与更新</string>
+    <string name="oobe_extras_intro">这三项原来只在设置页里。现在顺手定下来，之后想改随时能改。</string>
 
 </resources>

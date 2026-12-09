@@ -13,6 +13,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.PopupMenu
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -89,6 +90,7 @@ class SettingsActivity : AppCompatActivity() {
         setupUpdate()
         setupAcceleration()
         setupCache()
+        setupTransfer()
     }
 
     override fun onResume() {
@@ -122,6 +124,98 @@ class SettingsActivity : AppCompatActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    // ------------------------------------------------------------------
+    // 导入 / 导出设置（0.40.0）
+    // ------------------------------------------------------------------
+
+    private val importSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: android.net.Uri? -> if (uri != null) readSettings(uri) }
+
+    private val exportSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: android.net.Uri? -> if (uri != null) writeSettings(uri) }
+
+    /**
+     * 四个按钮对应两种介质 × 两个方向。错误一律落在卡里的状态行，不弹对话框——
+     * 导入失败多半是选错了文件，换一个再试就行，不该逼用户先点掉一个窗。
+     */
+    private fun setupTransfer() {
+        binding.btnTransferImportFile.setOnClickListener {
+            launchPicker { importSettingsLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+        }
+        binding.btnTransferImportClip.setOnClickListener {
+            val text = SettingsTransferFiles.clipboardText(this)
+            if (text.isNullOrBlank()) {
+                transferStatus(getString(R.string.transfer_empty_clip))
+            } else {
+                applyImported(text)
+            }
+        }
+        binding.btnTransferExportFile.setOnClickListener {
+            launchPicker { exportSettingsLauncher.launch(SettingsTransfer.FILE_NAME) }
+        }
+        binding.btnTransferExportClip.setOnClickListener {
+            val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
+            SettingsTransferFiles.copyToClipboard(this, text)
+            transferStatus(getString(R.string.transfer_exported_clip))
+        }
+    }
+
+    private fun launchPicker(block: () -> Unit) {
+        runCatching(block).onFailure {
+            LogStore.error("settings-transfer", it)
+            transferStatus(getString(R.string.transfer_no_picker))
+        }
+    }
+
+    private fun transferStatus(text: String) {
+        binding.transferStatus.visibility = View.VISIBLE
+        binding.transferStatus.text = text
+    }
+
+    private fun readSettings(uri: android.net.Uri) {
+        val text = SettingsTransferFiles.readText(this, uri)
+        if (text.isNullOrBlank()) {
+            transferStatus(getString(R.string.transfer_bad_file))
+            return
+        }
+        applyImported(text)
+    }
+
+    private fun writeSettings(uri: android.net.Uri) {
+        val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
+        val ok = SettingsTransferFiles.writeText(this, uri, text)
+        transferStatus(
+            if (ok) getString(R.string.transfer_exported_file, uri.lastPathSegment ?: SettingsTransfer.FILE_NAME)
+            else getString(R.string.transfer_bad_write),
+        )
+    }
+
+    /**
+     * 导入成功后重建一次本页：语言、深浅色、加速档、各开关全部要按新值显示。
+     *
+     * 不逐项手动刷新是有理由的：这几项里有两项会引发 Activity 重建（语言、夜间模式），
+     * 与其分别判断「哪一个变了」，不如统一重建一次，页面状态一定是对的。
+     */
+    private fun applyImported(text: String) {
+        when (val decoded = SettingsTransfer.decode(text)) {
+            is SettingsTransfer.Decoded.Ok -> {
+                SettingsTransfer.apply(this, decoded.snapshot)
+                LogStore.add("settings", "import settings (settings page): ${text.length} chars")
+                Toast.makeText(this, getString(R.string.transfer_imported), Toast.LENGTH_SHORT).show()
+                AppearancePrefs.applyTheme(this)
+                recreate()
+            }
+            is SettingsTransfer.Decoded.Failed -> transferStatus(
+                getString(
+                    R.string.transfer_failed,
+                    getString(SettingsTransfer.messageOf(decoded.code)),
+                )
+            )
+        }
     }
 
     // ------------------------------------------------------------------

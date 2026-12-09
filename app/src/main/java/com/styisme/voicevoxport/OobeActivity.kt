@@ -1,6 +1,7 @@
 package com.styisme.voicevoxport
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.PopupMenu
 import android.widget.RadioGroup
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
@@ -22,9 +24,10 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textview.MaterialTextView
 import java.util.concurrent.Executors
+import android.widget.Toast
 
 /**
- * 初次设置（OOBE，0.35.0）：五页，一页一件事。
+ * 初次设置（OOBE，0.35.0）：九页（0.40.0），一页一件事。
  *
  * 为什么不做成一个 ViewPager：这五页不是并列的「广告页」，后一页依赖前一页的结果
  * （条款没同意不许往下、指南要跨 Activity 再回来），按钮也要跟着页换文案。
@@ -58,8 +61,24 @@ class OobeActivity : AppCompatActivity() {
     // 第 2 页（条款）
     private var termsAtBottom = false
 
-    // 第 5 页（指南）
+    // 第 8 页（指南）
     private var wantGuide = true
+
+    /** 第 7 页切加速时挡掉「初始化勾选」触发的回调，并在切换期间禁用单选。 */
+    private var suppressAccel = false
+    private var accelBusy = false
+
+    // ------------------------------------------------------------------
+    // 第 3 页：导入 / 导出（0.40.0，SAF）
+    // ------------------------------------------------------------------
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? -> if (uri != null) readSettings(uri) }
+
+    private val exportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? -> if (uri != null) writeSettings(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,6 +163,9 @@ class OobeActivity : AppCompatActivity() {
         if (target == Oobe.indexOf(Oobe.Step.TTS)) {
             refreshTtsEngineStatus()
         }
+        if (target == Oobe.indexOf(Oobe.Step.EXTRAS)) {
+            refreshAccelStatus()
+        }
         if (target != Oobe.indexOf(Oobe.Step.TTS)) stopPreview()
     }
 
@@ -163,9 +185,12 @@ class OobeActivity : AppCompatActivity() {
         when (Oobe.at(index)) {
             Oobe.Step.WELCOME -> show(next, true)
             Oobe.Step.TERMS -> if (Oobe.termsAgreeEnabled(termsAtBottom)) show(next, true)
+            // 第 3 页：不导入就直接往下；导入成功已经在 handleImport 里跳到最后一页了
+            Oobe.Step.TRANSFER -> show(next, true)
             Oobe.Step.APPEARANCE -> show(next, true)
             Oobe.Step.BANKS -> show(next, true)
             Oobe.Step.TTS -> show(next, true)
+            Oobe.Step.EXTRAS -> show(next, true)
             Oobe.Step.GUIDE -> if (wantGuide) startGuide() else show(next, true)
             Oobe.Step.DONE -> finishOobe()
         }
@@ -602,6 +627,200 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
+    // 第 3 页：导入 / 导出（0.40.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 四个入口都放在这一页：导入两个（文件、剪贴板），导出两个（文件、剪贴板）。
+     *
+     * 导出也放这里，是因为「先备份再换机」和「在新机上恢复」是同一件事的两半；
+     * 让用户在这一页就能把旧机器的设置存下来，比让他先去设置页再回来少绕一趟。
+     */
+    private fun bindTransfer(page: View) {
+        page.findViewById<MaterialButton>(R.id.oobeTransferImportFile)?.setOnClickListener {
+            launchPicker { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+        }
+        page.findViewById<MaterialButton>(R.id.oobeTransferImportClip)?.setOnClickListener {
+            val text = SettingsTransferFiles.clipboardText(this)
+            if (text.isNullOrBlank()) {
+                transferStatus(getString(R.string.transfer_empty_clip))
+            } else {
+                handleImport(text)
+            }
+        }
+        page.findViewById<MaterialButton>(R.id.oobeTransferExportFile)?.setOnClickListener {
+            launchPicker { exportLauncher.launch(SettingsTransfer.FILE_NAME) }
+        }
+        page.findViewById<MaterialButton>(R.id.oobeTransferExportClip)?.setOnClickListener {
+            val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
+            SettingsTransferFiles.copyToClipboard(this, text)
+            transferStatus(getString(R.string.transfer_exported_clip))
+        }
+    }
+
+    /** 少数精简 ROM 没有文件选择器：别让点击静默失效，给一句人话。 */
+    private fun launchPicker(block: () -> Unit) {
+        runCatching(block).onFailure {
+            LogStore.error("oobe-transfer", it)
+            transferStatus(getString(R.string.transfer_no_picker))
+        }
+    }
+
+    private fun transferStatus(text: String) {
+        val page = pages[Oobe.indexOf(Oobe.Step.TRANSFER)] ?: return
+        page.findViewById<TextView>(R.id.oobeTransferStatus)?.apply {
+            visibility = View.VISIBLE
+            this.text = text
+        }
+    }
+
+    private fun readSettings(uri: Uri) {
+        val text = SettingsTransferFiles.readText(this, uri)
+        if (text.isNullOrBlank()) {
+            transferStatus(getString(R.string.transfer_bad_file))
+            return
+        }
+        handleImport(text)
+    }
+
+    private fun writeSettings(uri: Uri) {
+        val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
+        val ok = SettingsTransferFiles.writeText(this, uri, text)
+        transferStatus(
+            if (ok) getString(R.string.transfer_exported_file, uri.lastPathSegment ?: SettingsTransfer.FILE_NAME)
+            else getString(R.string.transfer_bad_write),
+        )
+    }
+
+    /**
+     * 导入成功 = **后面的选项都不用问了**：按用户要求直接跳到最后一页。
+     *
+     * 先 `show()` 再套主题/语言：这两件事会触发 Activity 重建，重建时靠 `oobeStep` 与 Intent extra
+     * 回到「最后一页」，所以页码必须先落盘。
+     */
+    private fun handleImport(text: String) {
+        when (val decoded = SettingsTransfer.decode(text)) {
+            is SettingsTransfer.Decoded.Ok -> {
+                // 先把「最后一页」落盘再写偏好：导入的语言/夜间模式会让本页重建，
+                // 重建时靠 oobeStep 与 Intent extra 定位，顺序反了就会退回第 3 页
+                val done = Oobe.indexOf(Oobe.Step.DONE)
+                UiPrefs.setOobeStep(this, done)
+                intent.putExtra(Oobe.EXTRA_STEP, done)
+                SettingsTransfer.apply(this, decoded.snapshot)
+                LogStore.add("settings", "import settings (oobe): ${text.length} chars")
+                transferStatus(getString(R.string.transfer_imported))
+                Toast.makeText(this, getString(R.string.oobe_transfer_done), Toast.LENGTH_SHORT).show()
+                show(done, animate = true)
+                AppearancePrefs.applyTheme(this)
+            }
+            is SettingsTransfer.Decoded.Failed -> {
+                transferStatus(
+                    getString(
+                        R.string.transfer_failed,
+                        getString(SettingsTransfer.messageOf(decoded.code)),
+                    )
+                )
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 第 7 页：加速 / 中文读音 / 自动更新（0.40.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 三项都是「改一下就生效」，和设置页同一套语义，不另造一套：
+     * 加速改的是引擎后端（要重建引擎，几秒），中文读音与自动更新只写偏好。
+     */
+    private fun bindExtras(page: View) {
+        val group = page.findViewById<RadioGroup>(R.id.oobeAccelGroup)
+        suppressAccel = true
+        if (EnginePrefs.acceleration(this) == Acceleration.GPU) {
+            page.findViewById<MaterialRadioButton>(R.id.oobeAccelGpu)?.isChecked = true
+        } else {
+            page.findViewById<MaterialRadioButton>(R.id.oobeAccelCpu)?.isChecked = true
+        }
+        suppressAccel = false
+        refreshAccelStatus()
+
+        group?.setOnCheckedChangeListener { _, checkedId ->
+            if (suppressAccel) return@setOnCheckedChangeListener
+            val mode = if (checkedId == R.id.oobeAccelGpu) Acceleration.GPU else Acceleration.CPU
+            if (mode != EnginePrefs.acceleration(this)) switchAcceleration(mode)
+        }
+
+        val zh = page.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.oobeZhSwitch,
+        )
+        zh?.isChecked = UiPrefs.zhToJa(this)
+        zh?.setOnCheckedChangeListener { _, checked ->
+            UiPrefs.setZhToJa(this, checked)
+            LogStore.add("settings", "zh_to_ja=$checked (oobe)")
+        }
+
+        val update = page.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.oobeAutoUpdateSwitch,
+        )
+        update?.isChecked = UiPrefs.autoUpdateCheck(this)
+        update?.setOnCheckedChangeListener { _, checked ->
+            UiPrefs.setAutoUpdateCheck(this, checked)
+            LogStore.add("settings", "auto_update=$checked (oobe)")
+        }
+    }
+
+    private fun extrasStatus(): TextView? =
+        pages[Oobe.indexOf(Oobe.Step.EXTRAS)]?.findViewById(R.id.oobeAccelStatus)
+
+    /** 与设置页同一条状态文案：请求 GPU 但引擎回退了，就必须如实写 CPU 和原因。 */
+    private fun refreshAccelStatus() {
+        val status = extrasStatus() ?: return
+        val engine = VoicevoxRuntime.peek()
+        val actual = engine?.activeAcceleration
+        status.text = when {
+            engine == null -> getString(R.string.accel_status_pending)
+            actual == Acceleration.GPU -> getString(R.string.accel_status, "GPU")
+            EnginePrefs.acceleration(this) == Acceleration.GPU && engine.gpuFallbackReason != null ->
+                getString(R.string.accel_gpu_fallback, engine.gpuFallbackReason)
+            else -> getString(R.string.accel_status, "CPU")
+        }
+    }
+
+    private fun switchAcceleration(mode: Acceleration) {
+        if (accelBusy) return
+        accelBusy = true
+        EnginePrefs.setAcceleration(this, mode)
+        val page = pages[Oobe.indexOf(Oobe.Step.EXTRAS)]
+        page?.findViewById<MaterialRadioButton>(R.id.oobeAccelCpu)?.isEnabled = false
+        page?.findViewById<MaterialRadioButton>(R.id.oobeAccelGpu)?.isEnabled = false
+        extrasStatus()?.text = getString(R.string.accel_switching)
+        LogStore.add("engine", "accel switch (oobe) -> ${mode.label}")
+
+        // 重建会话 + 重新装 .vvm 是重活，必须离开主线程；回来再把勾选与状态对齐
+        worker.execute {
+            val started = System.currentTimeMillis()
+            val result = runCatching { VoicevoxRuntime.switchAcceleration(applicationContext, mode) }
+            val actual = result.getOrNull()
+            LogStore.add(
+                "engine",
+                "accel switch (oobe) done: ${actual?.label ?: "failed"} (${System.currentTimeMillis() - started}ms)",
+            )
+            ui.post {
+                accelBusy = false
+                page?.findViewById<MaterialRadioButton>(R.id.oobeAccelCpu)?.isEnabled = true
+                page?.findViewById<MaterialRadioButton>(R.id.oobeAccelGpu)?.isEnabled = true
+                if (actual != mode) {
+                    // 设备不支持 GPU：偏好落回 CPU，勾选跟着变，界面与实际一致
+                    EnginePrefs.setAcceleration(applicationContext, Acceleration.CPU)
+                    suppressAccel = true
+                    page?.findViewById<MaterialRadioButton>(R.id.oobeAccelCpu)?.isChecked = true
+                    suppressAccel = false
+                }
+                refreshAccelStatus()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
     // 第 5 页：指南
     // ------------------------------------------------------------------
 
@@ -643,9 +862,11 @@ class OobeActivity : AppCompatActivity() {
         val layout = when (Oobe.at(target)) {
             Oobe.Step.WELCOME -> R.layout.view_oobe_welcome
             Oobe.Step.TERMS -> R.layout.view_oobe_terms
+            Oobe.Step.TRANSFER -> R.layout.view_oobe_transfer
             Oobe.Step.APPEARANCE -> R.layout.view_oobe_appearance
             Oobe.Step.BANKS -> R.layout.view_oobe_banks
             Oobe.Step.TTS -> R.layout.view_oobe_tts
+            Oobe.Step.EXTRAS -> R.layout.view_oobe_extras
             Oobe.Step.GUIDE -> R.layout.view_oobe_guide
             Oobe.Step.DONE -> R.layout.view_oobe_done
         }
@@ -653,9 +874,11 @@ class OobeActivity : AppCompatActivity() {
         pages[target] = view
         when (Oobe.at(target)) {
             Oobe.Step.TERMS -> bindTerms(view)
+            Oobe.Step.TRANSFER -> bindTransfer(view)
             Oobe.Step.APPEARANCE -> bindAppearance(view)
             Oobe.Step.BANKS -> bindBanks(view)
             Oobe.Step.TTS -> bindTts(view)
+            Oobe.Step.EXTRAS -> bindExtras(view)
             Oobe.Step.GUIDE -> bindGuide(view)
             else -> Unit
         }

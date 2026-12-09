@@ -645,7 +645,7 @@
     <string name="oobe_enter_app">Enter the app</string>
 
     <string name="oobe_welcome_title">Text into speech, on this phone</string>
-    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Six steps left — skim the terms, set language and colours, pick a couple of default voices, tune read-aloud, decide whether to be walked through, then you are in.</string>
+    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Eight steps left — skim the terms, optionally import settings from another phone, set language and colours, pick default voices, tune read-aloud, choose acceleration and updates, decide whether to be walked through, then you are in.</string>
     <string name="oobe_welcome_points_title">What you get</string>
     <string name="oobe_welcome_point_1">· Speak it sentence by sentence: type, split, synthesize, play while generating.</string>
     <string name="oobe_welcome_point_2">· Also sing: put lyrics and notes on the piano roll, export WAV or MP3.</string>
@@ -690,7 +690,7 @@
     <string name="oobe_done_points_title">Three places worth remembering</string>
     <string name="oobe_done_point_1">· The viewfinder icon at the top right of the home page: the whole route again, and it is the only entry.</string>
     <string name="oobe_done_point_2">· The "Guide" card on the settings page: the text table of contents, any chapter, any time.</string>
-    <string name="oobe_done_point_3">· "Run first-time setup again" at the bottom of settings: these seven pages, once more.</string>
+    <string name="oobe_done_point_3">· "Run first-time setup again" at the bottom of settings: these nine pages, once more.</string>
 
     <string name="oobe_quit_title">Setup is not finished</string>
     <string name="oobe_quit_message">If you quit now, the next launch starts again from here.</string>
@@ -702,7 +702,7 @@
     <string name="oobe_decline_back">Go back and read</string>
 
     <string name="settings_oobe_title">First-time setup</string>
-    <string name="settings_oobe_desc">Welcome, terms, language and appearance, default voices, read-aloud, the guide question, done: seven pages again. Existing settings are kept.</string>
+    <string name="settings_oobe_desc">Welcome, terms, importing settings, language and appearance, default voices, read-aloud, acceleration and updates, the guide question, done: nine pages again. Existing settings are kept.</string>
     <string name="settings_oobe_run">Run first-time setup again</string>
     <string name="settings_oobe_confirm">Walk through those seven pages again? Voices, appearance and existing projects stay as they are.</string>
     <string name="settings_oobe_yes">Start over</string>
@@ -724,5 +724,35 @@
     <string name="settings_dynamic_switch">Dynamic colour (from wallpaper)</string>
     <string name="settings_dynamic_hint">Available on Android 12 and above; the UI rebuilds once when you flip it.</string>
     <string name="settings_dynamic_unsupported">Needs Android 12 (API 31) or above; this device cannot take colours from the wallpaper.</string>
+
+
+    <!-- 0.40.0：导入 / 导出设置 + 加速/读音/更新页 -->
+    <string name="oobe_step_transfer">Import</string>
+    <string name="oobe_step_extras">Extras</string>
+    <string name="oobe_transfer_title">Import or export settings</string>
+    <string name="oobe_transfer_intro">Already set up VOICEVOX on another phone, or did a friend send you their configuration? Bring appearance, default voices, read-aloud parameters, acceleration and update options over in one step.</string>
+    <string name="oobe_transfer_hint">A successful import skips every option after this page and jumps straight to the last page. Not importing? Just tap Next.</string>
+    <string name="transfer_title">Import / export settings</string>
+    <string name="transfer_hint">A small JSON file holding appearance, default voices, read-aloud parameters, acceleration and update options. The local API token is never exported.</string>
+    <string name="transfer_import_file">Import from file</string>
+    <string name="transfer_import_clip">Import from clipboard</string>
+    <string name="transfer_export_file">Export to file</string>
+    <string name="transfer_export_clip">Copy to clipboard</string>
+    <string name="transfer_export_title">Export the current settings</string>
+    <string name="transfer_empty_clip">Clipboard has no text</string>
+    <string name="transfer_imported">Settings imported</string>
+    <string name="transfer_exported_clip">Copied to clipboard</string>
+    <string name="transfer_exported_file">Saved to %1$s</string>
+    <string name="transfer_bad_file">Could not read that file</string>
+    <string name="transfer_bad_write">Could not write that file</string>
+    <string name="transfer_no_picker">No file picker on this device</string>
+    <string name="transfer_failed">Import failed: %1$s</string>
+    <string name="transfer_err_empty">the text is empty</string>
+    <string name="transfer_err_not_json">not a JSON document</string>
+    <string name="transfer_err_not_ours">not a VOICEVOX Mobile settings file</string>
+    <string name="transfer_err_too_new">exported by a newer version of the app</string>
+    <string name="oobe_transfer_done">Imported — going to the last page</string>
+    <string name="oobe_extras_title">Acceleration, readings, updates</string>
+    <string name="oobe_extras_intro">These three used to live only in Settings. Set them now, or change them any time later.</string>
 
 </resources>
