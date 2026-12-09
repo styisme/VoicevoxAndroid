@@ -3,7 +3,59 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.40.1 = 56），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.41.0 = 57），不套 `主*10000+次*100+修订` 那套。
+
+## [0.41.0] - 2026-12-10
+
+三件事：**角色名全部译成中文（以萌娘百科条目名为准）**、**界面颜色只剩一条路——全部走主题属性**、
+**删掉被实屏导览取代的旧文字指南**。外加把上一版遗留在文案里的过时说法一起清掉。
+
+### 新增
+
+- **角色译名表按萌娘百科重排**：说话声库与歌唱声库共用同一张 `charZh`，53 个角色全部有中文名。
+  以 `Template:VOICEVOX` 的条目名为准：俊达萌、四国玫碳、春日部䌷、东北俊子 / 东北伊达子 / 东北切蒲英、
+  九州宇宙、中国兔、模型娘饼子、中部剑、Zone子、幽灵酱、冥鸣阳葵、波音Ritsu、櫻歌Miko、麒ヶ岛宗麟……
+  萌娘百科没有独立条目的两个（ちび式じい、ナースロボ＿タイプＴ）按「一眼能懂」自译：迷你式爷爷、护士机器人T型。
+- **`VoiceCatalogNamesTest`（6 例）**：把 53 个角色与全部风格名拉出来，要求中文名与英文名都真的换过名字，
+  并把上表逐条钉住，防止以后被「顺手改得更顺口」改回去。
+- **补齐 tertiary 容器色**：`md_tertiary_container` / `md_on_tertiary_container` 亮暗各一套，
+  头像底色才有三种容器色可轮换。
+
+### 变更
+
+- **颜色全部改走主题属性**：`bg_oobe_terms`（`?attr/colorSurfaceVariant` + `colorOutline`）、
+  `bg_chat_gradient`（`colorPrimaryContainer` → `colorSurface`）、`bg_avatar_circle`（`colorSecondaryContainer`）
+  三个 drawable 不再直接引用 `@color/md_*`——动态取色打开后，这三处原本会留在绿色。
+- **对话页头像**：六个写死的浅色（`0xFFCDEBCF` 之类）换成 `colorPrimaryContainer` / `colorSecondaryContainer` /
+  `colorTertiaryContainer` 三组容器色与对应的 `on*Container` 文字色，同一角色仍稳定落在同一种底色上。
+- **对话卡片描边**：`R.color.md_primary` → 主题 `colorPrimary`。
+- **钢琴帘**：选中音符的白字换成 `colorOnPrimary`，琴键的纯黑 / 纯白换成 `colorOutline` / `colorSurfaceVariant`，
+  键位标注换成 `colorOnSurfaceVariant`，文字画笔默认取 `colorOnSurface`。
+- **导览遮罩**：兜底色从 MD3 默认紫 `0xFF6750A4` 换成绿色基线主色，主题属性缺失时不会再冒出一圈紫环。
+
+### 删除
+
+- **旧的文字版操作指南**：`GuideActivity`、`GuideCatalog`、`GuideSteps` 与 `activity_guide` / `item_guide_*` /
+  `bg_guide_hint` 一并删除，三语共 62 条 `guide_*` 文案与 9 组章节数组跟着删。
+  实屏导览（`GuideTour` + `TourOverlayView` + `TourGeometry`）保留，功能一个没少。
+- **首次启动询问「要不要看指南」**：`ChatActivity.maybeAskGuide()`、`UiPrefs.guideAsked` /
+  `setGuideAsked` 与 `resetOobe` 里的 `guide_asked` 清理一起删掉。同一个功能原来有四个入口
+  （首次询问、主页右上角图标、设置页卡片、初次设置第 8 页），跳过一次之后就再也找不到；
+  现在常驻入口只剩设置页那**一张卡**，点了直接铺遮罩在真实页面上带他点。
+- **对话页右上角的指南图标**：菜单项 `action_guide` 删除，菜单回到「齿轮常驻、其余收进溢出」。
+
+### 文案
+
+- 欢迎页「接下来八步」改成九步；第 3 页标题从「导入或导出设置」改成「从旧手机搬设置」（导出只在设置页）。
+- 完成页两处指向「主页右上角取景框」与「文字版目录」的说明重写为设置页那张卡。
+- 「安卓朗读」统一成「系统朗读」（页面标签、默认声库标题、重置说明、ZH→JA 说明四处）。
+- 对话页两处提示「输入想让她念的话…」改成「输入想让它读的话…」，不再假定角色性别。
+- `guide_title` / `guide_settings_desc` / `guide_start_tour` 三条新文案替换旧的 `guide_open_toc` 一套。
+
+### 验证
+
+- 单测 139 例 0 失败（新增 `VoiceCatalogNamesTest` 6 例；随旧指南一起删掉 28 例）。
+- 双 ABI release 包构建通过，签名与 0.40.1 相同（证书 SHA-256 未变）。
 
 ## [0.40.1] - 2026-12-09
 

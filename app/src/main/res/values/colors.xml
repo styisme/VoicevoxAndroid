@@ -13,6 +13,9 @@
     <color name="md_on_secondary_container">#0C1F13</color>
     <color name="md_tertiary">#3A6470</color>
     <color name="md_on_tertiary">#FFFFFF</color>
+    <!-- 0.41.0：头像底色要三种容器色轮换，补上一套 tertiary 容器（同族青绿） -->
+    <color name="md_tertiary_container">#B8ECF7</color>
+    <color name="md_on_tertiary_container">#001F27</color>
     <color name="md_surface">#F7FBF4</color>
     <color name="md_on_surface">#191D18</color>
     <color name="md_surface_variant">#DBE5DA</color>

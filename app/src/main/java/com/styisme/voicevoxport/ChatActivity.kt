@@ -257,7 +257,6 @@ class ChatActivity : AppCompatActivity() {
         pendingImport = intent?.getParcelableExtra(EXTRA_IMPORT_URI) as? Uri
 
         warmUpEngine()
-        maybeAskGuide()
         // 0.37.0：每天一次的静默更新检查；出错不打扰人，检查到新版本才弹窗
         UpdateFlow.autoCheck(this)
     }
@@ -278,35 +277,10 @@ class ChatActivity : AppCompatActivity() {
         return true
     }
 
-    /**
-     * 首次启动问一次「要不要看操作指南」（0.32.0）。
-     *
-     * 放在引擎热启动之后、用 post 排队：弹窗必须在页面上，不能和首帧抢焦点；
-     * 引擎还在装的时候弹一个覆盖半屏的对话框，用户只会觉得卡。
-     * 「跳过」也写标记——问过就不再问，指南永远能从菜单再打开（见 action_guide）。
-     *
-     * 0.35.0：新装的用户这一问已经挪到初次设置第 4 页了，走完那里 `guide_asked` 就是 true，
-     * 这里不会重复弹。留着它是给「0.34.x 升级上来、还从没被问过」的那批人——
-     * 他们不经过初次设置，但仍该被问一次。
-     */
-    private fun maybeAskGuide() {
-        if (UiPrefs.guideAsked(this)) return
-        ui.post {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.guide_ask_title)
-                .setMessage(R.string.guide_ask_message)
-                .setPositiveButton(R.string.guide_ask_start) { _, _ ->
-                    UiPrefs.setGuideAsked(this, true)
-                    // 0.33.0：不再跳到目录页，直接在这一页上对照着带他点
-                    GuideTour.startTour(this)
-                }
-                .setNegativeButton(R.string.guide_ask_skip) { _, _ ->
-                    UiPrefs.setGuideAsked(this, true)
-                }
-                .setCancelable(false)
-                .show()
-        }
-    }
+    // 0.41.0：删掉「首次启动问一次要不要看指南」。
+    // 同一件事原来有四个入口（首次询问、菜单图标、设置页卡片、初次设置第 8 页），
+    // 用户跳过一次之后就再也没人告诉他哪里有；现在只留设置页那一张卡（外加初次设置里的那一步），
+    // 点了就直接在这一页上带他点，不再先跳一个文字目录。
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.chat_menu, menu)
@@ -365,10 +339,6 @@ class ChatActivity : AppCompatActivity() {
         }
         R.id.action_voicebanks -> {
             startActivity(android.content.Intent(this, VoicebankActivity::class.java))
-            true
-        }
-        R.id.action_guide -> {
-            GuideTour.startTour(this)
             true
         }
         R.id.action_language -> {
@@ -582,21 +552,47 @@ class ChatActivity : AppCompatActivity() {
         return card
     }
 
-    /** 头像：没有随包立绘，用角色首字 + 每个角色固定的一种浅色底代替立绘。 */
+    /**
+     * 头像：没有随包立绘，用角色首字 + 主题容器色轮换出的圆底代替立绘。
+     *
+     * 之前这里写死了六个浅色（0xFFCDEBCF 之类），动态取色打开后只有头像不跟着变，
+     * 一眼就能看出「这一块是另一个主题」。现在改成从主题属性取三组容器色 / 前景色，
+     * 同一角色名依旧稳定落在同一种容器色上。
+     */
     private fun applyAvatar(card: Card) {
         val name = voiceOf(card.styleId)?.let { characterOf(it.label) } ?: "?"
         card.avatar.text = name.take(1)
-        val palette = intArrayOf(
-            // 头像底色仍是每个角色固定一种浅色，但整体偏绿/米色系，与主题一致
-            0xFFCDEBCF.toInt(), 0xFFD7E3FF.toInt(), 0xFFFFE3EC.toInt(),
-            0xFFD8F3DC.toInt(), 0xFFFFE0B2.toInt(), 0xFFCDE7F0.toInt(),
-        )
+        val slot = characterIndex(card.styleId).mod(3)
+        val backgroundAttr = when (slot) {
+            0 -> com.google.android.material.R.attr.colorPrimaryContainer
+            1 -> com.google.android.material.R.attr.colorSecondaryContainer
+            else -> com.google.android.material.R.attr.colorTertiaryContainer
+        }
+        val foregroundAttr = when (slot) {
+            0 -> com.google.android.material.R.attr.colorOnPrimaryContainer
+            1 -> com.google.android.material.R.attr.colorOnSecondaryContainer
+            else -> com.google.android.material.R.attr.colorOnTertiaryContainer
+        }
         // 用 tint 而不是 setBackgroundColor：后者会把 oval 形状的 drawable 换成纯色矩形，头像就变方了
-        card.avatar.backgroundTintList = android.content.res.ColorStateList.valueOf(
-            palette[characterIndex(card.styleId) % palette.size]
-        )
-        // 头像文字用主题的 onPrimaryContainer，换主题色时不用再改这里
-        card.avatar.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.md_on_primary_container))
+        card.avatar.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(themeColor(backgroundAttr))
+        card.avatar.setTextColor(themeColor(foregroundAttr))
+    }
+
+    /**
+     * 取当前主题的一个颜色属性。
+     *
+     * 动态取色是 Material3 在 Activity 创建时把系统配色写进同一个主题属性里的，
+     * 所以只要从这里读，动态取色关掉（绿色基线）和打开（系统色）都能拿到正确的值；
+     * 只有属性缺失才用 [fallback] 兜底。
+     */
+    private fun themeColor(attr: Int, fallback: Int = 0xFF2E6B45.toInt()): Int {
+        val typed = obtainStyledAttributes(intArrayOf(attr))
+        return try {
+            typed.getColor(0, fallback)
+        } finally {
+            typed.recycle()
+        }
     }
 
     /** 打开逐音节编辑器（长按头像入口）。 */
@@ -1183,7 +1179,8 @@ class ChatActivity : AppCompatActivity() {
         }
         target?.apply {
             strokeWidth = dp(2)
-            strokeColor = androidx.core.content.ContextCompat.getColor(context, R.color.md_primary)
+            // 走主题的 colorPrimary：动态取色下描边跟着系统色，不再是固定绿
+            strokeColor = themeColor(androidx.appcompat.R.attr.colorPrimary)
         }
     }
 

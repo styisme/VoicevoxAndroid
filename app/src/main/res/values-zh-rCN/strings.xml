@@ -3,6 +3,11 @@
     <string name="app_name">VOICEVOX Mobile</string>
     <string name="tts_engine_label">VOICEVOX（离线引擎）</string>
 
+    <!-- 0.41.0：操作指南只剩这一处常驻入口（旧的文字目录、首次启动询问、菜单图标都已删除） -->
+    <string name="guide_title">操作指南</string>
+    <string name="guide_settings_desc">遮罩会在真实页面上一步一点：页面会压暗，只留出该点的那一处亮着，点的是真控件。约一分钟，随时可停。</string>
+    <string name="guide_start_tour">现在带我看</string>
+
     <string name="hint_text">输入要合成的文本</string>
     <string name="sample_text">你好，这是 VOICEVOX 的安卓移植版。全部在手机本地运行，不向外部发送任何数据。</string>
     <string name="btn_speak">合成并播放</string>
@@ -56,7 +61,7 @@
     <string name="utautts_not_installed">未安装 UtauTTS</string>
 
     <!-- 对话页 -->
-    <string name="chat_hint">输入想让她念的话…</string>
+    <string name="chat_hint">输入想让它读的话…</string>
     <string name="chat_send">发送</string>
     <string name="chat_stop">停止</string>
     <string name="chat_stopped">已停止</string>
@@ -71,7 +76,7 @@
 
     <!-- 对话页卡片 -->
     <string name="card_bank_hint">本条消息使用的声库</string>
-    <string name="card_text_hint">输入想让她念的话…</string>
+    <string name="card_text_hint">输入想让它读的话…</string>
     <string name="card_more">更多</string>
     <string name="card_play">朗读</string>
     <string name="card_replay">朗读</string>
@@ -145,7 +150,7 @@
     <string name="settings_cache_title">合成缓存</string>
     <string name="settings_cache_hint">文本、声库与参数都没变时，直接复用磁盘上的合成结果。</string>
     <string name="settings_zh_title">中文读音（ZH→JA）</string>
-    <string name="settings_zh_hint">合成前用普通话音节表把中文转成片假名，日语音库也能把中文读出来。含假名的文本按日语处理、不转换。适用于说话、唱歌与安卓朗读。</string>
+    <string name="settings_zh_hint">合成前用普通话音节表把中文转成片假名，日语音库也能把中文读出来。含假名的文本按日语处理、不转换。适用于说话、唱歌与系统朗读。</string>
     <string name="settings_zh_switch">中文按普通话近似读</string>
     <string name="update_card_title">应用更新</string>
     <string name="update_current">当前版本 %1$s</string>
@@ -454,119 +459,6 @@
     <string name="diag_share_unavailable">没有可分享的应用，已复制到剪贴板</string>
 
     <!-- ================= 0.32.0 应用内操作指南 ================= -->
-    <string name="guide_title">操作指南</string>
-    <string name="guide_toc">目录</string>
-    <string name="guide_toc_hint">从任意一节开始都可以</string>
-    <string name="guide_begin">从第 1 节开始</string>
-    <string name="guide_prev">上一节</string>
-    <string name="guide_next">下一节</string>
-    <string name="guide_done">完成</string>
-    <string name="guide_step_of">第 %1$d / %2$d 节</string>
-    <string name="guide_chevron">›</string>
-    <string name="guide_intro_title">九节，大约三分钟</string>
-    <string name="guide_intro_body">这份指南按「第一次打开应用的人会怎么摸索」来排：先让一句话出声，再让声库变多，最后才把声音借给别的软件。每一节都能单独看，也能从下面的目录直接跳过去。</string>
-    <string name="guide_intro_hint">这一页是速查：文字版，先按哪里、做完看到什么。想跟着真实界面点一遍，进任意一节后按底部的按钮，它会把手指放到那个控件上。</string>
-    <string name="guide_ask_title">要跟着点一遍吗？</string>
-    <string name="guide_ask_message">第一次用？我会把界面盖上一层暗色、只留出该点的地方，你在真实页面上点一下就走一步：选声库、写一句、按合成、找到右上角菜单。大约一分钟，随时可以停，也能之后在菜单里再开。</string>
-    <string name="guide_ask_start">从第 1 节开始</string>
-    <string name="guide_ask_skip">跳过，我先自己试试</string>
-    <string name="guide_settings_desc">九节教学，可从任意一节开始，也可以随时从这里重看。</string>
-    <string name="guide_open_toc">打开操作指南</string>
-    <string name="guide_open_chat">回到对话页</string>
-    <string name="guide_open_voicebanks">打开声库管理</string>
-    <string name="guide_open_synth">打开单句合成</string>
-    <string name="guide_open_song">打开唱歌页</string>
-    <string name="guide_open_tts">打开系统朗读设置</string>
-    <string name="guide_open_settings">打开设置</string>
-    <string name="guide_step_label">第 %1$d 步</string>
-    <string name="guide_steps_of">第 %1$d 步 / 共 %2$d 步</string>
-    <string name="guide_do_next">做完了，下一步</string>
-    <string name="guide_do_finish">这一节学完了</string>
-    <string name="guide_hint_label">做完会看到</string>
-    <string name="guide_completed">已完成</string>
-    <string name="guide_chapter_done_title">这一节学完了，干得好</string>
-    <string name="guide_chapter_done_body">想接着学就点「下一节」，也可以直接点上面的按钮去实际操作一遍。忘了随时回目录重看。</string>
-    <string name="guide_completed_prefix">✓ %1$s</string>
-    <string name="guide_no_steps">这一节还没有步骤。</string>
-    <string name="guide_replay_chapter">重看这一节</string>
-    <string name="guide_1_title">让一句话出声</string>
-    <string name="guide_1_sum">对话页的最小闭环：选声库、输入、合成。</string>
-    <string name="guide_2_title">卡片、连续播放、导出</string>
-    <string name="guide_2_sum">一屏里的所有操作。</string>
-    <string name="guide_3_title">声库：内置、下载、导入自己的</string>
-    <string name="guide_3_sum">想多要几个角色时看这一节。</string>
-    <string name="guide_4_title">单句合成与三个参数</string>
-    <string name="guide_4_sum">只要一句、只想调参数时用它。</string>
-    <string name="guide_5_title">唱歌页与钢琴帘</string>
-    <string name="guide_5_sum">从音符到力度、颤音、延音。</string>
-    <string name="guide_6_title">三种工程文件</string>
-    <string name="guide_6_sum">说话、唱歌、文件管理器直接打开。</string>
-    <string name="guide_7_title">系统朗读</string>
-    <string name="guide_7_sum">让别的 App 用你的声库念字。</string>
-    <string name="guide_8_title">本地 API</string>
-    <string name="guide_8_sum">把声库借给电脑上的软件。</string>
-    <string name="guide_9_title">设置、语言、日志</string>
-    <string name="guide_9_sum">剩下那些开关都在这里。</string>
-    <string-array name="guide_1_body">
-        <item>点页面最上面那个下拉框，里面是一串角色名。§会展开一个列表：ずんだもん / ノーマル、四国めたん / ノーマル……第一次不用挑，默认那个就能出声。</item>
-        <item>在下方的输入框里，用键盘打一句你想听的话。§打完之后输入框下面会出现「N 句 · 最长 M 字」，那是它自动断出来的句数。中文、日文、英文都行。</item>
-        <item>按输入框右下角那个圆形发送键。§第一次会看到进度条在走——它在装引擎和声库，走完才有第一声；之后都是秒出。</item>
-        <item>等卡片出来，点卡片左边那个播放键。§听到声音，这一节就成了。再点一次是重播，长按卡片会进入逐音节编辑。</item>
-        <item>如果一直没声音：先去设置页把「加速模式」换个后端，再合成一次。§还不行就翻到设置页最下面的日志，最后一行写的是哪一步失败——把它复制出来，比瞎猜快得多。</item>
-    </string-array>
-    <string-array name="guide_2_body">
-        <item>打两三句不一样的话，各合成一次，让屏幕上出现几张卡片。§每句一张卡，卡片上有文字、角色名和时长。</item>
-        <item>点其中一张卡片上的播放键，再点旁边那张。§单张重播互不影响；卡片右上角可以把它删掉。</item>
-        <item>打开右上角菜单，点「连续播放」。§卡片会从第一张开始按顺序读下去，读完自动停；中途再点同一个菜单项就是停。</item>
-        <item>在菜单里找到「朗读时自动追踪」，把它打开。§之后读到哪张卡，那张就滚进视野并加一层底色。你手动滑动后，它等两秒半再接管。</item>
-        <item>点菜单里的「导出全部音频」，选一个保存位置。§整段对话会拼成一个音频文件。只要一句的话，用「单句合成」页更直接。</item>
-    </string-array>
-    <string-array name="guide_3_body">
-        <item>先看一眼家底：菜单 →「管理声库」。§状态写着「内置」的两个是 0.vvm（4 个角色 10 种风格）和 s0.vvm（歌唱，约 30 个角色 82 种风格）——装完就在，不用下载。</item>
-        <item>挑一个状态是「未下载」的角色，点它右边的「下载」。§会显示大小和进度，下完自动变成「已安装」并热加载，不用重启；回说话页就能选到它。</item>
-        <item>想装自己的 .vvm：还是这个页面，右上角菜单点「导入声库…」。§系统文件选择器打开，选你的文件；它先写临时文件、校验、再落位，成功会提示「已导入」。</item>
-        <item>手里有文件时还能更省一步：在文件管理器里点那个 .vvm，选「用其他应用打开」→ VOICEVOX Mobile。§会直接落到声库页并开始导入，不用先开 App 再找菜单。</item>
-        <item>如果提示「同名文件已存在」或「和内置包重名」：§前者换个文件名，或先删掉旧的；后者说明你选的是 0.vvm / s0.vvm，不要覆盖。同一个声库换名再导，也会被 model id 拦下。</item>
-    </string-array>
-    <string-array name="guide_4_body">
-        <item>菜单 →「单句合成」，进到那个只有文本框和按钮的页面。§和对话页不同：这里合成完不排队，直接给你一句。</item>
-        <item>在文本框里打一句话，然后拖「速度」滑杆，看右边数字变。§数字就是当前倍速，1.0 是原速；改完对下一次合成立刻生效。</item>
-        <item>再把「音高」和「抑扬」各拖一次，各合成一遍。§音高整体抬降；抑扬是语气起伏的幅度，拉到 0 会变得很平。</item>
-        <item>关掉「自动断句」合成一次，再打开合成一次。§关掉是整段一口气合成，语气连贯但长句容易拖；打开会按标点拆句，每句单独合成再拼回去。</item>
-        <item>点「导出 WAV」，存到手机里。§得到一个能直接拖进剪辑软件的音频文件。</item>
-    </string-array>
-    <string-array name="guide_5_body">
-        <item>菜单 →「唱歌…」，进去先选角色和歌唱风格。§歌唱用的是 s0.vvm，那 82 种风格都在这里。</item>
-        <item>在钢琴帘上双击空白处，放一个音符。§横向是时间、纵向是音高，音符出来就是一小块方块。</item>
-        <item>拖它的右边缘拉长，再拖它的中间挪位置。§长度决定唱多久，位置决定音高；网格默认吸附到八分音符。</item>
-        <item>框选两个音符，一起往下拖一格。§多选后会整体移动；选中状态按删除键，可以把它们一起删掉。</item>
-        <item>点音符上方那条细带，把力度画高一点；再双击音符加颤音。§力度越高越响，颤音让尾音抖起来；两者都跟着工程保存。</item>
-        <item>按播放听一遍，满意就点「导出」。§导出的是混好的音频；还想再改，就先「保存工程」。</item>
-    </string-array>
-    <string-array name="guide_6_body">
-        <item>在对话页菜单里点「导出 .vvproj」，存一个文件出来。§这就是 VOICEVOX 编辑器的工程格式，别人拿到能直接打开。</item>
-        <item>再点「导入 .vvproj」，把刚存的那个选回来。§原来的句子会重新变成卡片，顺序不变。</item>
-        <item>去系统文件管理器找到那个文件，点它，选「用其他应用打开」。§列表里会出现 VOICEVOX Mobile；点进去会自动判断是说话还是唱歌，落到对的页面。</item>
-        <item>别改后缀。§格式是按文件内容判断的，不按后缀；改了后缀只会让文件管理器不再给你这个「打开方式」。</item>
-    </string-array>
-    <string-array name="guide_7_body">
-        <item>设置页 →「系统朗读设置」，先选一个声库和风格。§这里的速度、音高、抑扬，和单句合成页是同一套参数。</item>
-        <item>打开手机的系统设置 → 语言与输入 → 文字转语音 → 首选引擎，选 VOICEVOX Mobile。§有的机型叫「文字转语音输出」，路径略有差别，找「首选引擎」这一项就对了。</item>
-        <item>回到设置页，点「试听」。§听到就说明系统已经接上了。</item>
-        <item>打开一个新闻或电子书 App，让它念一段。§如果那个 App 自带朗读、绕过了系统 TTS，就换一个 App 试——能出声就说明是它的问题。</item>
-    </string-array>
-    <string-array name="guide_8_body">
-        <item>设置页里找到「本地 API」，把开关打开。§默认端口 50021；同一 Wi-Fi 下的电脑就能连。</item>
-        <item>在同一页点「API 自检」。§它会替你发一遍请求，下面写出返回码和耗时；200 就是通了。</item>
-        <item>在电脑上访问页面上显示的那个地址（形如 http://手机IP:50021/version）。§返回一段 JSON 就说明通了。官方 ENGINE API 和 UtauTTS 两种协议都认。</item>
-        <item>连不上时：先确认手机和电脑在同一个 Wi-Fi，再看端口有没有被别的 App 占。§在意安全就在这一页开令牌，开了之后请求要带 Authorization 头。</item>
-    </string-array>
-    <string-array name="guide_9_body">
-        <item>设置页第一件事：找到「界面语言」，切成你想用的那个。§三语：简体中文、English、日本語。切完界面立刻变，声库名也跟着翻译。</item>
-        <item>找到「加速模式」，切到另一个后端，回说话页合成一句。§换后端会重建合成器，已装声库不会丢。NNAPI 通常更快，个别机型反而 CPU 更稳。</item>
-        <item>清一次「合成缓存」。§缓存只影响速度，不影响结果；空间紧张时可以清。</item>
-        <item>出问题时：翻到设置页最下面的日志，点「复制诊断」。§里面是本次会话的日志和崩溃记录，发出来就能定位，比描述现象快。</item>
-    </string-array>
 
     <!-- 0.33.0 真实页面对照引导 -->
     <string name="tour_step_of">第 %1$d 步 / 共 %2$d 步</string>
@@ -581,7 +473,7 @@
     <string name="tour_chat_3_t">按一下合成</string>
     <string name="tour_chat_3_b">点这个箭头。它会转圈，然后对话里多出一张卡，声音直接放一遍。</string>
     <string name="tour_chat_4_t">其余功能都在右上角菜单</string>
-    <string name="tour_chat_4_b">唱歌、声库管理、操作指南、设置都从这里进。四种念法、连续播放、导出也在这里。</string>
+    <string name="tour_chat_4_b">唱歌、声库管理、设置都从这里进。四种念法、连续播放、导出也在这里。</string>
     <string name="tour_song_1_t">先定谁唱</string>
     <string name="tour_song_1_b">点这里选声库。唱歌用的角色可以和对话页不是同一个人。</string>
     <string name="tour_song_2_t">给这首歌加一轨</string>
@@ -643,7 +535,7 @@
     <string name="oobe_enter_app">进入应用</string>
 
     <string name="oobe_welcome_title">在这台手机上，把文字说成声音</string>
-    <string name="oobe_welcome_body">VOICEVOX 的引擎整个装在手机里：句子不上传、不排队，飞行模式也能念。接下来八步——看一眼条款、需要的话从旧手机导入设置、挑外观与语言、挑两个默认声库、调一下朗读的声音、定加速与更新、决定要不要跟着点一遍，然后就能用了。</string>
+    <string name="oobe_welcome_body">VOICEVOX 的引擎整个装在手机里：句子不上传、不排队，飞行模式也能念。接下来九步——看一眼条款、需要的话从旧手机导入设置、挑外观与语言、挑两个默认声库、调一下朗读的声音、定加速与更新、决定要不要跟着点一遍，然后就能用了。</string>
     <string name="oobe_welcome_points_title">你会得到什么</string>
     <string name="oobe_welcome_point_1">· 一句一句地念：打字、断句、逐句合成，边生成边播。</string>
     <string name="oobe_welcome_point_2">· 也能唱：把歌词和音符排进钢琴帘，导出 WAV 或 MP3。</string>
@@ -660,14 +552,14 @@
     <string name="oobe_banks_intro">这两处互不影响：说话挑一个人，唱歌可以换另一个人。系统朗读的声库与语速在下一页单独定。</string>
     <string name="oobe_bank_speak">说话默认声库</string>
     <string name="oobe_bank_sing">唱歌默认声库</string>
-    <string name="oobe_bank_tts">安卓朗读默认声库</string>
-    <string name="oobe_step_tts">安卓朗读</string>
+    <string name="oobe_bank_tts">系统朗读默认声库</string>
+    <string name="oobe_step_tts">系统朗读</string>
     <string name="oobe_tts_page_title">朗读听起来该是什么样</string>
     <string name="oobe_tts_page_intro">这一段决定别的应用借这个引擎朗读时是什么听感：音节时长管快慢，句间停顿管换气，语调强度管起伏。拖一下，点试听。</string>
     <string name="oobe_tts_preview_button">试听一句</string>
     <string name="oobe_tts_more">更多语音参数（前置静音、五个波形开关）</string>
     <string name="oobe_tts_no_voice">还没选声库——先在上面那个下拉里选一个。</string>
-    <string name="oobe_tts_title">安卓系统朗读</string>
+    <string name="oobe_tts_title">系统朗读</string>
     <string name="oobe_tts_intro">本应用本身就是一个系统朗读引擎。要让别的应用（阅读器、导航、聊天）念出 VOICEVOX 的声音，需要在系统设置里把它选成首选引擎。</string>
     <string name="oobe_tts_is_default">当前系统朗读引擎：VOICEVOX（已就绪）</string>
     <string name="oobe_tts_not_default">当前系统朗读引擎：%1$s。点下面的按钮去系统设置里换成「VOICEVOX Mobile」。</string>
@@ -679,15 +571,15 @@
     <string name="oobe_guide_yes">现在带我看一遍</string>
     <string name="oobe_guide_yes_desc">从对话页开始，走完六个页面后回到这里。</string>
     <string name="oobe_guide_no">先自己试试</string>
-    <string name="oobe_guide_no_desc">主页右上角那个取景框图标随时能重开。</string>
+    <string name="oobe_guide_no_desc">想重看时，去设置页点「操作指南」那张卡。</string>
     <string name="oobe_guide_note">指南只在这个应用里走，不会打开别的应用，也不会改你的任何设置。</string>
     <string name="oobe_guide_start">开始指南</string>
 
     <string name="oobe_done_title">都设置好了</string>
     <string name="oobe_done_body">按「进入应用」就到主页。下面三条是以后找回这些东西的位置。</string>
     <string name="oobe_done_points_title">记一下这三处</string>
-    <string name="oobe_done_point_1">· 主页右上角的取景框图标：随时重走整条指南，入口只有这一个。</string>
-    <string name="oobe_done_point_2">· 设置页的「操作指南」卡：打开文字版目录，想从哪一节看都行。</string>
+    <string name="oobe_done_point_1">· 设置页的「操作指南」卡：唯一常驻入口，点一下就能在真实页面上重走一遍。</string>
+    <string name="oobe_done_point_2">· 做完初次设置后，任何页面都不必再找入口：设置页那张卡一直在。</string>
     <string name="oobe_done_point_3">· 设置页最下面的「重新运行初次设置」：把今天这九页再走一遍。</string>
 
     <string name="oobe_quit_title">还没设置完</string>
@@ -700,7 +592,7 @@
     <string name="oobe_decline_back">回去再看看</string>
 
     <string name="settings_oobe_title">初次设置</string>
-    <string name="settings_oobe_desc">欢迎页、条款、导入设置、语言与外观、默认声库、安卓朗读、加速与更新、指南询问、完成页，九页再走一遍。已有的设置不会被清掉。</string>
+    <string name="settings_oobe_desc">欢迎页、条款、导入设置、语言与外观、默认声库、系统朗读、加速与更新、操作指南、完成页，九页再走一遍。已有的设置不会被清掉。</string>
     <string name="settings_oobe_run">重新运行初次设置</string>
     <string name="settings_oobe_confirm">重新走一遍这七页？声库、外观与已有工程都不会动。</string>
     <string name="settings_oobe_yes">重新开始</string>
@@ -727,7 +619,7 @@
     <!-- 0.40.0：导入 / 导出设置 + 加速/读音/更新页 -->
     <string name="oobe_step_transfer">导入设置</string>
     <string name="oobe_step_extras">加速与更新</string>
-    <string name="oobe_transfer_title">导入或导出设置</string>
+    <string name="oobe_transfer_title">从旧手机搬设置</string>
     <string name="oobe_transfer_intro">上一台手机已经配好了 VOICEVOX，或者同学把自己的设置直接发给你？外观、默认声库、朗读参数、加速与更新，一次就能搬过来。</string>
     <string name="oobe_transfer_hint">导入成功后，这一页之后的所有选项都会跳过，直接到最后一页。不想导入，按「下一步」照常往下走。</string>
     <string name="transfer_title">导入 / 导出设置</string>

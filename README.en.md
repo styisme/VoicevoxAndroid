@@ -1105,6 +1105,64 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-22. 0.41.0: names settled, colour down to one path
+
+No new features this time — this is housekeeping: **every character has a Chinese name**,
+**every colour comes from a theme attribute**, and **the old text guide that the on-screen
+walkthrough had already replaced is gone**.
+
+### Names, following Moegirl article titles
+
+Speech and singing share one table (`VoiceCatalog.charZh`), so one edit reaches both pickers.
+Checked against `Template:VOICEVOX`: ずんだもん = 俊达萌, 四国めたん = 四国玫碳,
+春日部つむぎ = 春日部䌷, 東北ずん子 / イタコ / きりたん = 东北俊子 / 东北伊达子 / 东北切蒲英,
+九州そら = 九州宇宙, 中国うさぎ = 中国兔, もち子さん = 模型娘饼子, 中部つるぎ = 中部剑,
+ぞん子 = Zone子, ユーレイちゃん = 幽灵酱, 冥鳴ひまり = 冥鸣阳葵, 波音リツ = 波音Ritsu,
+櫻歌ミコ = 櫻歌Miko, 麒ヶ島宗麟 = 麒ヶ岛宗麟. The two without their own article are translated here:
+ちび式じい = 迷你式爷爷, ナースロボ＿タイプＴ = 护士机器人T型.
+
+The five that were still left in Japanese are filled in, and three that disagreed with the community
+are corrected (玄野武宏 had been "玄武", 波音リツ "波音律", 冥鳴ひまり "冥鸣Himari").
+
+`VoiceCatalogNamesTest` pins it: all 53 characters and every style name must actually change name
+in Chinese and English (only Latin names, Japanese names already written in kanji, and the plain
+"女声1" family may stay), and the table above is asserted line by line.
+
+### Colour: dynamic colour and the green baseline on one path
+
+Material3's dynamic colour writes system colours **into theme attributes** when the Activity is created;
+it never changes the `@color/md_*` resources. Anything reading those resources therefore stayed green
+under dynamic colour. The last three holdouts are gone:
+
+- `bg_oobe_terms` → `?attr/colorSurfaceVariant` + `?attr/colorOutline`
+- `bg_chat_gradient` → `?attr/colorPrimaryContainer` → `?attr/colorSurface`
+- `bg_avatar_circle` → `?attr/colorSecondaryContainer`
+
+Hard-coded colours in code got the same treatment: the chat avatar's six pastels now rotate through
+`colorPrimaryContainer` / `colorSecondaryContainer` / `colorTertiaryContainer` with matching
+`on*Container` text; the card outline uses `colorPrimary`; the piano roll's selected-note text uses
+`colorOnPrimary` and its keys `colorOutline` / `colorSurfaceVariant` (black and white now only mean
+scale degree, not colour); the tour scrim's fallback is the app's green instead of MD3 purple.
+
+`md_tertiary_container` / `md_on_tertiary_container` were added (light and dark) so the avatar palette
+has a third container to use, and the theme declares them.
+
+### Removing the superseded UI
+
+- **Text guide**: `GuideActivity`, `GuideCatalog`, `GuideSteps`, four layouts, `bg_guide_hint`,
+  62 `guide_*` strings and 9 chapter arrays in three languages. The on-screen walkthrough stays.
+- **The first-launch "want a guide?" dialog**, its `UiPrefs.guideAsked` flag and the reset code.
+  Four entries used to point at one feature; skipping once meant losing it. One permanent entry now:
+  the Settings card.
+- **The guide icon in the chat toolbar**, so the menu is back to a permanent gear plus overflow.
+
+### Copy
+
+Welcome page "eight steps" → nine; page 3 becomes "Bring settings from your old phone"; the two
+completion-page bullets that pointed at the toolbar icon and the text table of contents now describe
+the Settings card; "Android read-aloud" becomes "system read-aloud"; two chat hints no longer assume
+the character's gender.
+
 ## 7s-21. 0.40.1: import only during setup, exporting lives in Settings
 
 Page 3 no longer offers "Export to file" or "Copy to clipboard": that page exists to restore a

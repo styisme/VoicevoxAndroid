@@ -506,7 +506,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ================= 操作指南（0.32.0，0.34.0 保留） ================= -->
+            <!-- ================= 操作指南（0.41.0：唯一常驻入口，直接起实屏导览） ================= -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Material3.CardView.Filled"
                 android:layout_width="match_parent"
@@ -539,7 +539,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="@string/guide_open_toc" />
+                        android:text="@string/guide_start_tour" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

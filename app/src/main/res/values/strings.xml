@@ -4,6 +4,11 @@
     <string name="app_name">VOICEVOX Mobile</string>
     <string name="tts_engine_label">VOICEVOX (Offline)</string>
 
+    <!-- 0.41.0：操作指南只剩这一处常驻入口（旧的文字目录、首次启动询问、菜单图标都已删除） -->
+    <string name="guide_title">Walkthrough</string>
+    <string name="guide_settings_desc">One tap at a time on the real screens: the page dims, only the next control stays lit, and you tap the actual button. About a minute, stoppable any time.</string>
+    <string name="guide_start_tour">Show me now</string>
+
     <string name="hint_text">Text to synthesize</string>
     <string name="sample_text">Hello, this is VOICEVOX running fully on-device. Everything is offline; nothing leaves the phone.</string>
     <string name="btn_speak">Synthesize &amp; play</string>
@@ -455,119 +460,6 @@
     <string name="diag_share_unavailable">No app can share this — copied to the clipboard instead</string>
 
     <!-- ================= 0.32.0 in-app guide ================= -->
-    <string name="guide_title">Guide</string>
-    <string name="guide_toc">Contents</string>
-    <string name="guide_toc_hint">Jump in at any chapter</string>
-    <string name="guide_begin">Start from chapter 1</string>
-    <string name="guide_prev">Back</string>
-    <string name="guide_next">Next</string>
-    <string name="guide_done">Done</string>
-    <string name="guide_step_of">Chapter %1$d of %2$d</string>
-    <string name="guide_chevron">›</string>
-    <string name="guide_intro_title">Nine chapters, about three minutes</string>
-    <string name="guide_intro_body">This guide follows the way a first-time user actually pokes around: get one sentence spoken, then add voicebanks, and only then hand the voices over to other apps. Every chapter stands alone, and the contents below jumps straight to any of them.</string>
-    <string name="guide_intro_hint">This page is the cheat sheet: words, telling you what to tap and what to expect. To do it on the real screen, open any chapter and press the button at the bottom, which puts the finger on the actual control.</string>
-    <string name="guide_ask_title">Walk through it with me?</string>
-    <string name="guide_ask_message">First time here? I dim the screen and leave only one spot lit, and you tap it for real: pick a voice, type a line, hit synthesize, find the menu at the top right. About a minute, stoppable at any point, and the menu can bring it back later.</string>
-    <string name="guide_ask_start">Start from chapter 1</string>
-    <string name="guide_ask_skip">Skip, I will poke around</string>
-    <string name="guide_settings_desc">Nine chapters, start anywhere, reopen any time.</string>
-    <string name="guide_open_toc">Open the guide</string>
-    <string name="guide_open_chat">Back to the chat screen</string>
-    <string name="guide_open_voicebanks">Open voicebank manager</string>
-    <string name="guide_open_synth">Open single-sentence synth</string>
-    <string name="guide_open_song">Open the singing screen</string>
-    <string name="guide_open_tts">Open system TTS settings</string>
-    <string name="guide_open_settings">Open settings</string>
-    <string name="guide_step_label">Step %1$d</string>
-    <string name="guide_steps_of">Step %1$d of %2$d</string>
-    <string name="guide_do_next">Done, next step</string>
-    <string name="guide_do_finish">That is this chapter</string>
-    <string name="guide_hint_label">You should see</string>
-    <string name="guide_completed">Done</string>
-    <string name="guide_chapter_done_title">Chapter complete, nicely done</string>
-    <string name="guide_chapter_done_body">Continue with the next chapter, or tap the button above and do it for real. Come back to the contents any time.</string>
-    <string name="guide_completed_prefix">✓ %1$s</string>
-    <string name="guide_no_steps">This chapter has no steps yet.</string>
-    <string name="guide_replay_chapter">Read this chapter again</string>
-    <string name="guide_1_title">Make one sentence speak</string>
-    <string name="guide_1_sum">The smallest loop on the chat screen: pick a voice, type, synthesize.</string>
-    <string name="guide_2_title">Cards, continuous play, export</string>
-    <string name="guide_2_sum">Everything that happens on that one screen.</string>
-    <string name="guide_3_title">Voicebanks: bundled, downloaded, your own</string>
-    <string name="guide_3_sum">Read this when you want more characters.</string>
-    <string name="guide_4_title">Single-sentence synth and three sliders</string>
-    <string name="guide_4_sum">For one line, or when you only want to tweak parameters.</string>
-    <string name="guide_5_title">The singing screen and piano roll</string>
-    <string name="guide_5_sum">Notes, dynamics, vibrato, sustain.</string>
-    <string name="guide_6_title">Three project formats</string>
-    <string name="guide_6_sum">Talk, sing, and opening a file from a file manager.</string>
-    <string name="guide_7_title">System TTS</string>
-    <string name="guide_7_sum">Let other apps read text with your voices.</string>
-    <string name="guide_8_title">Local API</string>
-    <string name="guide_8_sum">Lend the voicebanks to software on your computer.</string>
-    <string name="guide_9_title">Settings, language, logs</string>
-    <string name="guide_9_sum">Every remaining switch lives here.</string>
-    <string-array name="guide_1_body">
-        <item>Tap the dropdown at the very top, the one with the character names.§It opens a list: Zundamon / Normal, Shikoku Metan / Normal, ... No need to choose on your first try; the default already speaks.</item>
-        <item>Type a sentence you want to hear into the box below.§After typing, a line appears under the box: "N sentences, longest M chars". That is how it split the text. Chinese, Japanese and English all work.</item>
-        <item>Tap the round send key at the bottom right of the box.§The first time you will see a progress bar: it is installing the engine and models. After that it is instant.</item>
-        <item>When the card appears, tap the play key on its left.§If you hear it, this chapter is done. Tap again to replay; long-press the card to open per-mora editing.</item>
-        <item>If there is still no sound: open Settings and switch the acceleration backend, then synthesize once more.§Still nothing? The log at the bottom of Settings says which step failed. Copy it out instead of guessing.</item>
-    </string-array>
-    <string-array name="guide_2_body">
-        <item>Type two or three different sentences and synthesize each one, so a few cards show up.§One card per sentence, with the text, the character and the duration.</item>
-        <item>Tap the play key on one card, then on the next one.§Replaying one card does not affect the others; the corner of a card can delete it.</item>
-        <item>Open the top-right menu and tap "Play all".§The cards are read in order and it stops at the end. Tap the same item again to stop early.</item>
-        <item>Find "Auto-follow while reading" in the menu and turn it on.§The card being read scrolls into view and gets a tint. After you scroll by hand it waits about 2.5 s before taking over.</item>
-        <item>Tap "Export audio" in the menu and pick a location.§The whole conversation becomes one audio file. For a single line, the single-sentence screen is more direct.</item>
-    </string-array>
-    <string-array name="guide_3_body">
-        <item>Start with what you already have: menu, "Manage voicebanks".§The two marked "bundled" are 0.vvm (4 characters, 10 styles) and s0.vvm (singing, about 30 characters, 82 styles). They are already installed.</item>
-        <item>Pick a character marked "Not downloaded" and tap Download next to it.§You get size and progress; when it finishes it turns into "Installed" and hot-loads. No restart, and it is selectable on the talk screen.</item>
-        <item>To install your own .vvm, stay on this screen and tap "Import voicebank..." in the top-right menu.§The system picker opens; pick your file. It writes a temp file, validates, then moves it into place and says so.</item>
-        <item>If you already have the file, save a step: tap the .vvm in a file manager, choose "open with", pick VOICEVOX Mobile.§It lands on the voicebank screen and imports immediately, without opening the app first.</item>
-        <item>If it says "a file with that name already exists" or "collides with a bundled pack":§Rename your file (or delete the old one) in the first case; in the second you picked 0.vvm / s0.vvm, so do not overwrite it. The same voicebank under a new name is also caught by model id.</item>
-    </string-array>
-    <string-array name="guide_4_body">
-        <item>Menu, "Single-sentence synth", into the screen that is only a box and buttons.§Unlike the chat screen, nothing queues here: you get one line back immediately.</item>
-        <item>Type a sentence, then drag the Speed slider and watch the number.§The number is the current rate, 1.0 being normal; it applies to the next synthesis at once.</item>
-        <item>Drag Pitch and Intonation once each, synthesizing after each.§Pitch moves the whole voice up or down; intonation is how much the tone moves. At 0 it goes flat.</item>
-        <item>Turn Auto-split off, synthesize; turn it on, synthesize again.§Off synthesizes the whole paragraph in one go, natural but long lines drag. On cuts at punctuation and joins the pieces.</item>
-        <item>Tap "Export WAV" and save it.§You get a file you can drop straight into an editor.</item>
-    </string-array>
-    <string-array name="guide_5_body">
-        <item>Menu, "Sing...", and pick a character and a singing style first.§Singing uses s0.vvm, and all 82 singing styles live there.</item>
-        <item>Double-tap an empty spot on the piano roll to place a note.§Time runs horizontally, pitch vertically; the note appears as a block.</item>
-        <item>Drag its right edge to lengthen it, then drag its middle to move it.§Length is how long it sings, position is the pitch. The grid snaps to eighth notes by default.</item>
-        <item>Marquee-select two notes and drag them one row down together.§Selected notes move as a group; the delete key removes them together.</item>
-        <item>Drag the thin strip above a note to raise its dynamics, then double-tap the note to add vibrato.§Higher dynamics means louder; vibrato makes the tail waver. Both are saved with the project.</item>
-        <item>Press play, and if you like it, tap Export.§Export is the mixed audio; to edit again later, use Save project first.</item>
-    </string-array>
-    <string-array name="guide_6_body">
-        <item>In the chat menu, tap "Export .vvproj" and save a file.§That is the VOICEVOX editor project format; anyone can open it.</item>
-        <item>Tap "Import .vvproj" and pick the file you just saved.§The sentences come back as cards, in the same order.</item>
-        <item>Find that file in the system file manager, tap it, choose "open with".§VOICEVOX Mobile shows up in the list; it decides talk or sing and lands on the right screen.</item>
-        <item>Do not rename the extension.§The format is decided by content, not suffix; renaming only costs you that "open with" entry.</item>
-    </string-array>
-    <string-array name="guide_7_body">
-        <item>Settings, "System TTS settings", and pick a voicebank and style.§Speed, pitch and intonation here are the same parameters as the single-sentence screen.</item>
-        <item>In the system settings, go to Language and input, Text-to-speech, preferred engine, and choose VOICEVOX Mobile.§Some devices call it "Text-to-speech output"; the path differs slightly, look for "preferred engine".</item>
-        <item>Back in Settings, tap Preview.§If you hear it, the system is wired up.</item>
-        <item>Open a news or e-book app and have it read a paragraph.§If that app brings its own reader and bypasses system TTS, try another app; if that speaks, the problem is on their side.</item>
-    </string-array>
-    <string-array name="guide_8_body">
-        <item>In Settings, find the local API and turn the switch on.§Port 50021 by default; a computer on the same Wi-Fi can connect.</item>
-        <item>On the same page, tap "API self-test".§It sends one request for you and prints the status code and latency; 200 means it works.</item>
-        <item>From the computer, open the address shown on that page (like http://phone-ip:50021/version).§A JSON reply means it is reachable. Both the official ENGINE API and the UtauTTS protocol work.</item>
-        <item>If it will not connect: check that the phone and computer share a Wi-Fi, then whether the port is taken.§If security matters, enable the token on that page; requests then need an Authorization header.</item>
-    </string-array>
-    <string-array name="guide_9_body">
-        <item>First thing in Settings: find Interface language and switch to the one you want.§Three options: Simplified Chinese, English, Japanese. The UI changes at once and voicebank names get translated.</item>
-        <item>Find Acceleration mode, switch to the other backend, and synthesize one line from the talk screen.§Switching rebuilds the synthesizer; installed voicebanks stay. NNAPI is usually faster, though some devices are steadier on CPU.</item>
-        <item>Clear the synthesis cache once.§The cache only affects speed, never the result; clearing it is fine when storage is tight.</item>
-        <item>If something breaks: the log at the bottom of Settings, then tap Copy diagnostics.§It holds this session log and any crash record; sending it beats describing symptoms.</item>
-    </string-array>
 
 
     <!-- 0.33.0 guided tour on the real screens -->
@@ -583,7 +475,7 @@
     <string name="tour_chat_3_t">Tap synthesize</string>
     <string name="tour_chat_3_b">Tap this arrow. It spins, then a card appears in the conversation and the voice plays once.</string>
     <string name="tour_chat_4_t">The rest lives in the top-right menu</string>
-    <string name="tour_chat_4_b">Singing, voicebanks, the written guide and settings all open from here, as do the four readings, continuous play and export.</string>
+    <string name="tour_chat_4_b">Singing, voicebanks and settings all open from here, as do the four readings, continuous play and export.</string>
     <string name="tour_song_1_t">Decide who sings</string>
     <string name="tour_song_1_b">Tap here to choose a voicebank. The singer can be a different character than the one on the chat page.</string>
     <string name="tour_song_2_t">Add a track</string>
@@ -597,7 +489,7 @@
     <string name="tour_page_voicebank">voicebanks</string>
     <string name="tour_page_song">singing</string>
     <string name="tour_page_synth">one-line synthesis</string>
-    <string name="tour_page_tts">system read-aloud</string>
+    <string name="tour_page_tts">System read-aloud</string>
     <string name="tour_page_settings">settings and the API</string>
     <string name="tour_next_station">Next: %1$s</string>
     <string name="tour_tour_done">Tour over, back to chat</string>
@@ -645,7 +537,7 @@
     <string name="oobe_enter_app">Enter the app</string>
 
     <string name="oobe_welcome_title">Text into speech, on this phone</string>
-    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Eight steps left — skim the terms, optionally import settings from another phone, set language and colours, pick default voices, tune read-aloud, choose acceleration and updates, decide whether to be walked through, then you are in.</string>
+    <string name="oobe_welcome_body">The VOICEVOX engine ships inside the app: nothing is uploaded, no queue, and it reads in airplane mode. Nine steps left — skim the terms, optionally import settings from another phone, set language and colours, pick default voices, tune read-aloud, choose acceleration and updates, decide whether to be walked through, then you are in.</string>
     <string name="oobe_welcome_points_title">What you get</string>
     <string name="oobe_welcome_point_1">· Speak it sentence by sentence: type, split, synthesize, play while generating.</string>
     <string name="oobe_welcome_point_2">· Also sing: put lyrics and notes on the piano roll, export WAV or MP3.</string>
@@ -662,14 +554,14 @@
     <string name="oobe_banks_intro">They are independent: one voice for speaking, possibly another for singing. Read-aloud picks its own voice, and tunes it, on the next page.</string>
     <string name="oobe_bank_speak">Default voice for speaking</string>
     <string name="oobe_bank_sing">Default voice for singing</string>
-    <string name="oobe_bank_tts">Default voice for Android read-aloud</string>
+    <string name="oobe_bank_tts">Default voice for system read-aloud</string>
     <string name="oobe_step_tts">Read-aloud</string>
     <string name="oobe_tts_page_title">How read-aloud should sound</string>
     <string name="oobe_tts_page_intro">This decides what other apps sound like when they read text through this engine. Mora length sets the speed, the pause is the breath between sentences, intonation is how far the pitch moves. Drag one, then preview.</string>
     <string name="oobe_tts_preview_button">Preview a sentence</string>
     <string name="oobe_tts_more">More voice parameters (leading silence, five waveform switches)</string>
     <string name="oobe_tts_no_voice">No voice chosen yet — pick one in the dropdown above first.</string>
-    <string name="oobe_tts_title">Android system read-aloud</string>
+    <string name="oobe_tts_title">System read-aloud</string>
     <string name="oobe_tts_intro">This app is itself a system TTS engine. For other apps (readers, navigation, chat) to speak with VOICEVOX, select it as the preferred engine in system settings.</string>
     <string name="oobe_tts_is_default">Current system engine: VOICEVOX (ready)</string>
     <string name="oobe_tts_not_default">Current system engine: %1$s. Use the button below to switch it to "VOICEVOX Mobile" in system settings.</string>
@@ -681,15 +573,15 @@
     <string name="oobe_guide_yes">Walk me through it now</string>
     <string name="oobe_guide_yes_desc">Starts on the chat page and comes back here after six screens.</string>
     <string name="oobe_guide_no">Let me poke around first</string>
-    <string name="oobe_guide_no_desc">The viewfinder icon at the top right of the home page reopens it any time.</string>
+    <string name="oobe_guide_no_desc">To replay it, tap the Guide card on the settings page.</string>
     <string name="oobe_guide_note">The guide stays inside this app: it opens nothing else and changes none of your settings.</string>
     <string name="oobe_guide_start">Start the guide</string>
 
     <string name="oobe_done_title">All set</string>
     <string name="oobe_done_body">"Enter the app" takes you to the home page. Three places to remember for later:</string>
     <string name="oobe_done_points_title">Three places worth remembering</string>
-    <string name="oobe_done_point_1">· The viewfinder icon at the top right of the home page: the whole route again, and it is the only entry.</string>
-    <string name="oobe_done_point_2">· The "Guide" card on the settings page: the text table of contents, any chapter, any time.</string>
+    <string name="oobe_done_point_1">· The Guide card on the settings page: the one permanent entry, and it replays the whole route on the real screens.</string>
+    <string name="oobe_done_point_2">· After setup there is nothing to hunt for: that card stays on the settings page.</string>
     <string name="oobe_done_point_3">· "Run first-time setup again" at the bottom of settings: these nine pages, once more.</string>
 
     <string name="oobe_quit_title">Setup is not finished</string>
@@ -702,7 +594,7 @@
     <string name="oobe_decline_back">Go back and read</string>
 
     <string name="settings_oobe_title">First-time setup</string>
-    <string name="settings_oobe_desc">Welcome, terms, importing settings, language and appearance, default voices, read-aloud, acceleration and updates, the guide question, done: nine pages again. Existing settings are kept.</string>
+    <string name="settings_oobe_desc">Welcome, terms, importing settings, language and appearance, default voices, read-aloud, acceleration and updates, the walkthrough, done: nine pages again. Existing settings are kept.</string>
     <string name="settings_oobe_run">Run first-time setup again</string>
     <string name="settings_oobe_confirm">Walk through those seven pages again? Voices, appearance and existing projects stay as they are.</string>
     <string name="settings_oobe_yes">Start over</string>
@@ -729,7 +621,7 @@
     <!-- 0.40.0：导入 / 导出设置 + 加速/读音/更新页 -->
     <string name="oobe_step_transfer">Import</string>
     <string name="oobe_step_extras">Extras</string>
-    <string name="oobe_transfer_title">Import or export settings</string>
+    <string name="oobe_transfer_title">Bring settings from your old phone</string>
     <string name="oobe_transfer_intro">Already set up VOICEVOX on another phone, or did a friend send you their configuration? Bring appearance, default voices, read-aloud parameters, acceleration and update options over in one step.</string>
     <string name="oobe_transfer_hint">A successful import skips every option after this page and jumps straight to the last page. Not importing? Just tap Next.</string>
     <string name="transfer_title">Import / export settings</string>

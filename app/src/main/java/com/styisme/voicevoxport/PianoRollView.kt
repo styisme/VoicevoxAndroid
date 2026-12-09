@@ -196,7 +196,6 @@ class PianoRollView @JvmOverloads constructor(
 
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
         textSize = dp(12f)
         typeface = Typeface.DEFAULT_BOLD
     }
@@ -236,9 +235,20 @@ class PianoRollView @JvmOverloads constructor(
     }
     private val outline by lazy { attrColor(com.google.android.material.R.attr.colorOutline, R.color.md_outline) }
     private val surface by lazy { attrColor(com.google.android.material.R.attr.colorSurface, R.color.md_surface) }
+    private val onPrimary by lazy {
+        attrColor(com.google.android.material.R.attr.colorOnPrimary, R.color.md_on_primary)
+    }
+    private val onSurface by lazy {
+        attrColor(com.google.android.material.R.attr.colorOnSurface, R.color.md_on_surface)
+    }
+    private val onSurfaceVariant by lazy {
+        attrColor(com.google.android.material.R.attr.colorOnSurfaceVariant, R.color.md_on_surface_variant)
+    }
 
     init {
         setBackgroundColor(surface)
+        // 文字画笔默认跟着 onSurface，深色/动态取色下都不是硬编码的黑
+        textPaint.color = onSurface
     }
 
     // ------------------------------------------------------------------
@@ -316,7 +326,7 @@ class PianoRollView @JvmOverloads constructor(
                 notePaint.style = Paint.Style.STROKE
                 notePaint.strokeWidth = dp(1f)
                 notePaint.pathEffect = DashPathEffect(floatArrayOf(dp(3f), dp(2f)), 0f)
-                notePaint.color = if (selected) Color.WHITE else outline
+                notePaint.color = if (selected) onPrimary else outline
                 canvas.drawRoundRect(rect, dp(4f), dp(4f), notePaint)
                 notePaint.pathEffect = null
                 notePaint.style = Paint.Style.FILL
@@ -326,14 +336,14 @@ class PianoRollView @JvmOverloads constructor(
             }
             // 颤音音标记一个「~」角标，否则看不出来它和普通音的区别
             if (note.vibratoDepth != 0.0 && w > dp(22f)) {
-                textPaint.color = if (selected) Color.WHITE else onPrimaryContainer
+                textPaint.color = if (selected) onPrimary else onPrimaryContainer
                 textPaint.textSize = dp(9f)
                 canvas.drawText("~", rect.left + dp(3f), rect.top + dp(10f), textPaint)
             }
             // 歌词：假名很短，一格内放得下；太窄就省略
             if (w > dp(14f)) {
                 textPaint.color = when {
-                    selected -> Color.WHITE
+                    selected -> onPrimary
                     continuation -> outline
                     else -> onPrimaryContainer
                 }
@@ -518,11 +528,13 @@ class PianoRollView @JvmOverloads constructor(
             if (tone < lowTone || tone > highTone) continue
             val top = (offsetTone - tone) * keyHeight
             val black = isBlackKey(tone)
-            notePaint.color = if (black) 0xFF202020.toInt() else Color.WHITE
+            // 钢琴键的「黑白」只表示音级，颜色本身仍取主题：
+            // 黑键用 outline、白键用 surfaceVariant，动态取色开启时整排键跟着系统色走
+            notePaint.color = if (black) outline else surfaceVariant
             canvas.drawRect(0f, top, keyboardWidth - dp(2f), top + keyHeight, notePaint)
             // C4 / C5 之类的行标注一下八度，便于对音
             if (tone % 12 == 0) {
-                textPaint.color = Color.DKGRAY
+                textPaint.color = onSurfaceVariant
                 textPaint.textSize = dp(9f)
                 canvas.drawText("C${tone / 12 - 1}", dp(3f), top + keyHeight / 2 + dp(3f), textPaint)
             }

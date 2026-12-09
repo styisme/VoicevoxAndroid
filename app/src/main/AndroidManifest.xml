@@ -148,12 +148,6 @@
                  OpenWithActivity 仍然认 ACTION_SEND，只是不从系统分享面板注册入口。 -->
         </activity>
 
-        <!-- 0.32.0：应用内操作指南。目录与正文同页，可从任意一节开始 -->
-        <activity
-            android:name=".GuideActivity"
-            android:exported="false"
-            android:label="@string/guide_title"
-            android:parentActivityName=".ChatActivity" />
 
         <!-- 0.35.0：初次设置五页（欢迎 / 条款 / 默认声库 / 指南询问 / 完成）。
              由对话页在「OOBE 还没做完」时转过来，桌面图标仍是对话页；

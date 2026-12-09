@@ -126,32 +126,20 @@ object UiPrefs {
     }
 
     /**
-     * 设置页的「重新运行初次设置」：三件事一起回退。
+     * 设置页的「重新运行初次设置」：把 `oobe_done` 与页码一起回退，下次启动从欢迎页重新走。
      *
-     * 除了 `oobe_done`，还要把 `guide_asked` 清掉——否则第 4 页问了「要不要看指南」，
-     * 用户选了「现在带我看」，而对话页那边记着「问过了」，下次启动就不再提，行为对不上。
+     * 0.41.0 起不再清 `guide_asked`：那个「问过一次要不要看指南」的标记已经随旧询问一起删掉了，
+     * 指南现在是设置页上的一张固定卡片，任何一次点击都能重看，不需要额外的记忆。
      */
     fun resetOobe(context: Context) {
         prefs(context).edit()
             .putBoolean(KEY_OOBE_DONE, false)
             .putInt(KEY_OOBE_STEP, 0)
-            .putBoolean("guide_asked", false)
             .apply()
     }
 
     /** ずんだもん / ノーマル，0.vvm 里就有，保证首次启动一定有可用声库。 */
     const val DEFAULT_STYLE_ID = 3
-
-    /**
-     * 操作指南是否已经问过（0.32.0）。
-     *
-     * 只记「问过一次」而不记「看完了」：跳过的人下次不该再被弹窗打扰，
-     * 但引导页本身永远能从菜单再打开——两件事分开，才不会出现「跳过之后再也找不到指南」。
-     */
-    fun guideAsked(context: Context) = prefs(context).getBoolean("guide_asked", false)
-    fun setGuideAsked(context: Context, value: Boolean) {
-        prefs(context).edit().putBoolean("guide_asked", value).apply()
-    }
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)

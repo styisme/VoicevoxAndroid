@@ -3,7 +3,60 @@
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md) · **日本語**
 
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
-`versionCode` は単純に +1（現在 0.40.1 = 56）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+`versionCode` は単純に +1（現在 0.41.0 = 57）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+
+## [0.41.0] - 2026-12-10
+
+三つ。**キャラ名をすべて中国語名に**（萌娘百科の記事名を優先）、**画面の色は経路を一つに——全部テーマ属性**、
+**実画面ガイドに置き換わった旧テキストガイドを削除**。前バージョンが残した古い文言も整理した。
+
+### 追加
+
+- **キャラ名表を萌娘百科に合わせて作り直し**：話声も歌声も同じ `charZh` を使い、53 人すべてに中国語名。
+  `Template:VOICEVOX` の記事名に従う：俊达萌、四国玫碳、春日部䌷、东北俊子／东北伊达子／东北切蒲英、
+  九州宇宙、中国兔、模型娘饼子、中部剑、Zone子、幽灵酱、冥鸣阳葵、波音Ritsu、櫻歌Miko、麒ヶ岛宗麟 ほか。
+  記事がない二人（ちび式じい、ナースロボ＿タイプＴ）は分かる範囲で訳した：迷你式爷爷、护士机器人T型。
+- **`VoiceCatalogNamesTest`（6 例）**：53 人と全スタイル名を走査し、中国語名・英語名が本当に付いていることを要求。
+  上の対応表を逐条固定し、後から「言いやすい方」に書き戻されないようにする。
+- **tertiary コンテナ色**：明暗それぞれ `md_tertiary_container` / `md_on_tertiary_container` を追加。
+  アイコン背景を三色で回せるようにするため。
+
+### 変更
+
+- **色はすべてテーマ属性経由**：`bg_oobe_terms`（`?attr/colorSurfaceVariant` と `colorOutline`）、
+  `bg_chat_gradient`（`colorPrimaryContainer` → `colorSurface`）、`bg_avatar_circle`（`colorSecondaryContainer`）。
+  `@color/md_*` 直参照は、動的配色を入れたときにそこだけ緑のまま残る。
+- **会話画面のアイコン**：固定の淡色六色を `colorPrimaryContainer` / `colorSecondaryContainer` /
+  `colorTertiaryContainer` と各 `on*Container` に置換。同じキャラは同じ枠に落ちる。
+- **カードの枠線**：`R.color.md_primary` → テーマの `colorPrimary`。
+- **ピアノロール**：選択音符の文字は `colorOnPrimary`、鍵盤は `colorOutline` / `colorSurfaceVariant`、
+  鍵のラベルは `colorOnSurfaceVariant`、文字ペンの既定は `colorOnSurface`。
+- **ガイドの覆い**：フォールバック色を MD3 既定の紫から緑ベースの主色に変更。
+
+### 削除
+
+- **旧テキストガイド**：`GuideActivity`、`GuideCatalog`、`GuideSteps`、`activity_guide`、`item_guide_*`、
+  `bg_guide_hint`、3 言語 62 件の `guide_*` 文言と 9 組の章配列を削除。
+  実画面ガイド（`GuideTour` + `TourOverlayView` + `TourGeometry`）は残し、機能は減っていない。
+- **初回起動の「ガイドを見ますか」ダイアログ**：`maybeAskGuide()`、`UiPrefs.guideAsked` /
+  `setGuideAsked`、`resetOobe` の `guide_asked` 消去も削除。同じ機能に入口が四つあり、
+  一度飛ばすと二度と見つからない状態だった。常設の入口は設定画面のカード一つだけになり、
+  押すと実際の画面の上に覆いを敷いて一緒に進む。
+- **会話画面右上のガイドアイコン**：`action_guide` を削除。メニューはギア常駐＋オーバーフローに戻る。
+
+### 文言
+
+- ようこそ画面の「残り八つ」を九つに。3 ページ目の題名を「設定の取り込みと書き出し」から
+  「前の端末から設定を移す」に（書き出しは設定画面だけ）。
+- 完了画面の「右上のファインダーアイコン」「文章版の目次」の二行を、設定画面のカードの説明に書き換え。
+- 「Android 読み上げ」を「システム読み上げ」に統一（4 か所）。
+- 会話画面の入力ヒント二つから性別の仮定を外した。
+- `guide_title` / `guide_settings_desc` / `guide_start_tour` が旧 `guide_open_toc` 一式を置き換える。
+
+### 検証
+
+- 単体テスト 139 件 0 失敗（`VoiceCatalogNamesTest` 6 件を追加、旧ガイドと共に 28 件を削除）。
+- 両 ABI の release ビルド成功。署名と証明書 SHA-256 は 0.40.1 から変更なし。
 
 ## [0.40.1] - 2026-12-09
 

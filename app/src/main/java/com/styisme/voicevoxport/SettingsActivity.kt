@@ -64,10 +64,8 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnSynth.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
         }
-        // 指南入口三处之一：设置页这张卡进文字目录，主页那个按钮进实屏导览
-        binding.btnGuide.setOnClickListener {
-            startActivity(GuideActivity.intent(this))
-        }
+        // 0.41.0：唯一的常驻导览入口。不再跳文字目录，直接铺遮罩在真实页面上一步步点
+        binding.btnGuide.setOnClickListener { GuideTour.startTour(this) }
 
         // 0.35.0：重新运行初次设置。只回退「初次设置做没做完」，声库选择与工程都不动
         binding.btnOobeReset.setOnClickListener { confirmResetOobe() }

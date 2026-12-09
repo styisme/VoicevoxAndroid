@@ -49,8 +49,10 @@ class TourOverlayView(
     private val clearPaint = Paint().apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
+    // 兜底色是本应用的绿色基线主色；这里以前留的是 MD3 默认紫 #6750A4，
+    // 主题属性缺失时会突然出现一圈紫环，和整页绿色对不上。
     private val accent: Int = MaterialColors.getColor(
-        context, com.google.android.material.R.attr.colorPrimary, 0xFF6750A4.toInt()
+        context, com.google.android.material.R.attr.colorPrimary, 0xFF2E6B45.toInt()
     )
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accent

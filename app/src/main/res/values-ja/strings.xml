@@ -3,6 +3,11 @@
     <string name="app_name">VOICEVOX Mobile</string>
     <string name="tts_engine_label">VOICEVOX（オフライン）</string>
 
+    <!-- 0.41.0：操作指南只剩这一处常驻入口（旧的文字目录、首次启动询问、菜单图标都已删除） -->
+    <string name="guide_title">操作ガイド</string>
+    <string name="guide_settings_desc">実際の画面の上を一歩ずつ。画面を暗くして次に押すところだけ明るく残し、押すのは本物のボタンです。1分ほどで、いつでも中断できます。</string>
+    <string name="guide_start_tour">いま見せて</string>
+
     <string name="hint_text">読み上げるテキストを入力</string>
     <string name="sample_text">こんにちは、VOICEVOXのAndroid移植版です。すべて端末内で完結し、外部には何も送りません。</string>
     <string name="btn_speak">生成して再生</string>
@@ -454,119 +459,6 @@
     <string name="diag_share_unavailable">共有できるアプリがないため、クリップボードにコピーしました</string>
 
     <!-- ================= 0.32.0 アプリ内ガイド ================= -->
-    <string name="guide_title">操作ガイド</string>
-    <string name="guide_toc">目次</string>
-    <string name="guide_toc_hint">どの章からでも始められます</string>
-    <string name="guide_begin">第 1 章から始める</string>
-    <string name="guide_prev">前へ</string>
-    <string name="guide_next">次へ</string>
-    <string name="guide_done">完了</string>
-    <string name="guide_step_of">第 %1$d / %2$d 章</string>
-    <string name="guide_chevron">›</string>
-    <string name="guide_intro_title">9 章、およそ 3 分</string>
-    <string name="guide_intro_body">このガイドは「初めてアプリを開いた人がどう触るか」の順に並んでいます。まず 1 文を喋らせ、次に声を増やし、最後にほかのアプリへ声を貸す。どの章も単独で読めますし、下の目次から直接飛べます。</string>
-    <string name="guide_intro_hint">このページは早見表です。文字で「どこを押すか」「できたら何が見えるか」を書いています。実画面で一緒にやるには、各章を開いて下のボタンを押すと、実際のコントロールに指が置かれます。</string>
-    <string name="guide_ask_title">一緒にタップしてみますか？</string>
-    <string name="guide_ask_message">初めてですか？画面を暗くして、押す場所だけを残します。実際の画面でタップすると次のステップへ：声を選ぶ、1 文書く、合成を押す、右上のメニューを探す。1 分ほどで、いつでも止められます。あとからメニューで開き直すこともできます。</string>
-    <string name="guide_ask_start">第 1 章から始める</string>
-    <string name="guide_ask_skip">スキップして自分で試す</string>
-    <string name="guide_settings_desc">9 章のチュートリアル。どの章からでも、いつでもここから見られます。</string>
-    <string name="guide_open_toc">操作ガイドを開く</string>
-    <string name="guide_open_chat">トーク画面に戻る</string>
-    <string name="guide_open_voicebanks">音声モデル管理を開く</string>
-    <string name="guide_open_synth">1 文合成を開く</string>
-    <string name="guide_open_song">歌唱画面を開く</string>
-    <string name="guide_open_tts">システム読み上げ設定を開く</string>
-    <string name="guide_open_settings">設定を開く</string>
-    <string name="guide_step_label">ステップ %1$d</string>
-    <string name="guide_steps_of">ステップ %1$d / %2$d</string>
-    <string name="guide_do_next">できた、次へ</string>
-    <string name="guide_do_finish">この章は完了</string>
-    <string name="guide_hint_label">できたらこうなる</string>
-    <string name="guide_completed">完了</string>
-    <string name="guide_chapter_done_title">この章は完了、おつかれさまでした</string>
-    <string name="guide_chapter_done_body">続けるなら「次の章」を、実際に試すなら上のボタンからどうぞ。目次からいつでも見直せます。</string>
-    <string name="guide_completed_prefix">✓ %1$s</string>
-    <string name="guide_no_steps">この章にはまだステップがありません。</string>
-    <string name="guide_replay_chapter">この章をもう一度見る</string>
-    <string name="guide_1_title">1 文を喋らせる</string>
-    <string name="guide_1_sum">トーク画面の最小ループ：声を選ぶ、入力する、合成する。</string>
-    <string name="guide_2_title">カード・連続再生・書き出し</string>
-    <string name="guide_2_sum">あの 1 画面で起きること全部。</string>
-    <string name="guide_3_title">音声モデル：同梱・ダウンロード・自分のもの</string>
-    <string name="guide_3_sum">キャラクターを増やしたいときに。</string>
-    <string name="guide_4_title">1 文合成と 3 つのスライダー</string>
-    <string name="guide_4_sum">1 文だけ、パラメータだけ調整したいときに。</string>
-    <string name="guide_5_title">歌唱画面とピアノロール</string>
-    <string name="guide_5_sum">音符から強弱・ビブラート・伸ばしまで。</string>
-    <string name="guide_6_title">3 つのプロジェクト形式</string>
-    <string name="guide_6_sum">トーク、歌唱、ファイルマネージャからの直接オープン。</string>
-    <string name="guide_7_title">システム読み上げ</string>
-    <string name="guide_7_sum">ほかのアプリに自分の声で読ませる。</string>
-    <string name="guide_8_title">ローカル API</string>
-    <string name="guide_8_sum">PC 上のソフトに声を貸す。</string>
-    <string name="guide_9_title">設定・言語・ログ</string>
-    <string name="guide_9_sum">残りのスイッチはここ。</string>
-    <string-array name="guide_1_body">
-        <item>一番上のドロップダウンをタップします。キャラクター名が並んでいるやつです。§リストが開きます:ずんだもん / ノーマル、四国めたん / ノーマル…… 最初は選ばなくて大丈夫、既定のままで鳴ります。</item>
-        <item>下の入力欄に、聞きたい文を 1 つ打ちます。§打ち終えると欄の下に「N 文・最長 M 字」が出ます。自動で切った文の数です。中国語・日本語・英語どれでも可。</item>
-        <item>入力欄の右下にある丸い送信キーを押します。§初回は進捗バーが動きます。エンジンとモデルを入れている最中で、終わると最初の声が出ます。以降はすぐです。</item>
-        <item>カードが出たら、左側の再生キーをタップします。§音が聞こえたらこの章は成功。もう一度で再生、長押しでモーラ単位の編集に入ります。</item>
-        <item>音が出ないときは、まず設定の「加速モード」を別のバックエンドにして、もう一度合成します。§それでもだめなら設定下部のログ。最後の行にどこで失敗したか出るので、コピーして送ってください。</item>
-    </string-array>
-    <string-array name="guide_2_body">
-        <item>違う文を 2〜3 個打って、それぞれ合成し、カードを何枚か出します。§1 文 1 枚。テキスト、キャラクター名、長さが載ります。</item>
-        <item>どれか 1 枚の再生キーを押し、その次に隣のカードも押します。§1 枚だけの再生は他に影響しません。カードの角から削除できます。</item>
-        <item>右上のメニューを開き「連続再生」をタップします。§1 枚目から順に読まれ、最後で止まります。途中で同じ項目をもう一度押すと停止。</item>
-        <item>メニューの「読み上げ時の自動追従」をオンにします。§読んでいるカードが画面に入り、色が付きます。手でスクロールすると 2.5 秒待ってから引き継ぎます。</item>
-        <item>メニューの「全音声を書き出し」をタップし、保存先を選びます。§会話全体が 1 つの音声ファイルになります。1 文だけなら 1 文合成画面のほうが早いです。</item>
-    </string-array>
-    <string-array name="guide_3_body">
-        <item>まず手持ちを確認:メニュー →「音声モデル管理」。§「同梱」と表示される 2 つは 0.vvm(4 キャラ 10 スタイル)と s0.vvm(歌唱、約 30 キャラ 82 スタイル)。導入済みで、ダウンロード不要です。</item>
-        <item>「未ダウンロード」のキャラを選び、右の「ダウンロード」を押します。§サイズと進捗が出て、終わると「インストール済み」になりホットロード。再起動不要で、トーク画面ですぐ選べます。</item>
-        <item>自分の .vvm を入れるなら、同じ画面の右上メニューで「音声モデルを取り込む…」。§システムのファイル選択が開くのでファイルを選びます。一時ファイル → 検証 → 配置、成功すると「取り込みました」と出ます。</item>
-        <item>ファイルが手元にあるならこちらのほうが速い:ファイルマネージャで .vvm をタップし「他のアプリで開く」→ VOICEVOX Mobile。§音声モデル画面に落ちてそのまま取り込みます。アプリを先に開く必要はありません。</item>
-        <item>「同名ファイルが既にあります」「同梱パックと重複」と出たら:§前者は名前を変えるか古い方を削除。後者は 0.vvm / s0.vvm を選んでいるので上書きしないでください。同じモデルを別名で入れても model id で止まります。</item>
-    </string-array>
-    <string-array name="guide_4_body">
-        <item>メニュー →「1 文合成」。テキスト欄とボタンだけの画面に入ります。§トーク画面と違い、ここは並ばずに 1 文がすぐ返ります。</item>
-        <item>テキスト欄に 1 文打ち、「速度」スライダーを動かして右の数字を見ます。§数字が現在の倍率、1.0 が等速。次の合成にすぐ効きます。</item>
-        <item>「音高」と「抑揚」もそれぞれ動かし、その都度合成します。§音高は全体を上下、抑揚は抑揚の幅。0 にすると平坦になります。</item>
-        <item>「自動分割」をオフにして合成、オンにしてまた合成。§オフは段落を一気に合成、自然だが長い文は伸びます。オンは句読点で切り、1 文ずつ合成して繋ぎます。</item>
-        <item>「WAV を書き出し」をタップして保存します。§編集ソフトにそのまま放り込めるファイルができます。</item>
-    </string-array>
-    <string-array name="guide_5_body">
-        <item>メニュー →「歌唱…」。入ったらまずキャラクターと歌唱スタイルを選びます。§歌唱は s0.vvm。82 のスタイルはここにあります。</item>
-        <item>ピアノロールの空白をダブルタップして音符を 1 つ置きます。§横が時間、縦が音高。音符はブロックで現れます。</item>
-        <item>右端をドラッグして長くし、中央をドラッグして動かします。§長さは歌う長さ、位置は音高。グリッドは既定で 8 分音符に吸着。</item>
-        <item>音符を 2 つ範囲選択し、まとめて 1 段下へドラッグします。§選択した音符はまとめて動きます。削除キーでまとめて消せます。</item>
-        <item>音符の上の細い帯をドラッグして強弱を上げ、音符をダブルタップしてビブラートを付けます。§強弱が高いほど大きく、ビブラートは末尾を揺らします。どちらもプロジェクトに保存。</item>
-        <item>再生して聴き、良ければ「書き出し」。§書き出しはミックス済み音声。あとで直すなら先に「プロジェクトを保存」。</item>
-    </string-array>
-    <string-array name="guide_6_body">
-        <item>トーク画面のメニューで「.vvproj を書き出し」をタップし、ファイルを保存します。§VOICEVOX エディタのプロジェクト形式で、受け取った人もそのまま開けます。</item>
-        <item>「.vvproj を読み込み」をタップし、今保存したファイルを選びます。§元の文がカードとして戻ります。順番も同じ。</item>
-        <item>システムのファイルマネージャでそのファイルをタップし、「他のアプリで開く」を選びます。§一覧に VOICEVOX Mobile が出ます。トークか歌唱かを判断して正しい画面に落ちます。</item>
-        <item>拡張子は変えないでください。§形式は中身で判定し、拡張子では判定しません。変えると「開き方」の候補から外れるだけです。</item>
-    </string-array>
-    <string-array name="guide_7_body">
-        <item>設定 →「システム読み上げ設定」。まず音声モデルとスタイルを選びます。§ここでの速度・音高・抑揚は 1 文合成画面と同じパラメータです。</item>
-        <item>端末の設定 → 言語と入力 → テキスト読み上げ → 優先エンジンで VOICEVOX Mobile を選びます。§機種によっては「音声出力」などの名称。経路は少し違いますが「優先エンジン」を探してください。</item>
-        <item>設定に戻り「試聴」をタップします。§聞こえればシステムに繋がっています。</item>
-        <item>ニュースや電子書籍アプリで 1 段落読ませます。§そのアプリ独自の読み上げでシステム TTS を迂回する場合は、別のアプリで試してください。そこで鳴れば相手側の問題です。</item>
-    </string-array>
-    <string-array name="guide_8_body">
-        <item>設定で「ローカル API」を見つけ、スイッチを入れます。§既定ポート 50021。同じ Wi-Fi の PC から繋げます。</item>
-        <item>同じページで「API セルフテスト」をタップ。§1 回リクエストを送り、ステータスコードと所要時間を下に出します。200 なら疎通。</item>
-        <item>PC からページに表示されたアドレス(http://端末IP:50021/version など)を開きます。§JSON が返れば疎通。公式 ENGINE API と UtauTTS の両方に対応。</item>
-        <item>繋がらないときは、端末と PC が同じ Wi-Fi か、ポートが他に取られていないかを確認。§気になるなら同じページでトークンを有効に。以降は Authorization ヘッダが必要です。</item>
-    </string-array>
-    <string-array name="guide_9_body">
-        <item>設定でまず「表示言語」を見つけ、使いたい言語に切り替えます。§簡体中文・English・日本語。切り替えると即座に変わり、音声モデル名も翻訳されます。</item>
-        <item>「加速モード」を見つけ、別のバックエンドにしてトーク画面で 1 文合成します。§切り替えるとシンセサイザを再構築しますが、導入済みモデルは残ります。NNAPI が速いことが多いですが、機種によっては CPU が安定。</item>
-        <item>「合成キャッシュ」を一度消します。§キャッシュは速度だけに影響し、結果は変わりません。容量が厳しいときに。</item>
-        <item>不具合時は設定下部のログから「診断をコピー」。§今回のセッションログとクラッシュ記録が入っています。現象を説明するより送るほうが早いです。</item>
-    </string-array>
 
     <!-- 0.33.0 実画面でのガイド -->
     <string name="tour_step_of">ステップ %1$d / %2$d</string>
@@ -581,7 +473,7 @@
     <string name="tour_chat_3_t">合成を押す</string>
     <string name="tour_chat_3_b">この矢印をタップします。くるっと回った後、会話にカードが増え、そのまま音が一度再生されます。</string>
     <string name="tour_chat_4_t">残りは右上のメニュー</string>
-    <string name="tour_chat_4_b">歌唱、声庫の管理、操作ガイド、設定はここから開きます。4 つの読み方、連続再生、書き出しもここです。</string>
+    <string name="tour_chat_4_b">歌唱、声庫の管理、設定はここから開きます。4 つの読み方、連続再生、書き出しもここです。</string>
     <string name="tour_song_1_t">誰が歌うかを決める</string>
     <string name="tour_song_1_b">ここをタップして声庫を選びます。会話ページとは別のキャラクターでも構いません。</string>
     <string name="tour_song_2_t">トラックを 1 本足す</string>
@@ -643,7 +535,7 @@
     <string name="oobe_enter_app">アプリを開く</string>
 
     <string name="oobe_welcome_title">この端末で、文字を声に</string>
-    <string name="oobe_welcome_body">VOICEVOX のエンジンはアプリに同梱されています。文章は送信されず、順番待ちもなく、機内モードでも読みます。残りは八つ——規約を眺め、必要なら前の端末から設定を取り込み、外観と言語を選び、既定の声を選び、読み上げの音を整え、高速化と更新を決め、ガイドを付けるか決めて、使い始めます。</string>
+    <string name="oobe_welcome_body">VOICEVOX のエンジンはアプリに同梱されています。文章は送信されず、順番待ちもなく、機内モードでも読みます。残りは九つ——規約を眺め、必要なら前の端末から設定を取り込み、外観と言語を選び、既定の声を選び、読み上げの音を整え、高速化と更新を決め、ガイドを付けるか決めて、使い始めます。</string>
     <string name="oobe_welcome_points_title">できること</string>
     <string name="oobe_welcome_point_1">· 一文ずつ読む：入力、文分割、合成、生成しながら再生。</string>
     <string name="oobe_welcome_point_2">· 歌も歌う：歌詞と音符をピアノロールに置き、WAV か MP3 で書き出し。</string>
@@ -660,7 +552,7 @@
     <string name="oobe_banks_intro">二つは独立しています。話す声と歌う声を別々に決められます。読み上げの声となめらかさは次のページで決めます。</string>
     <string name="oobe_bank_speak">話すときの既定の声</string>
     <string name="oobe_bank_sing">歌うときの既定の声</string>
-    <string name="oobe_bank_tts">Android 読み上げの既定の声</string>
+    <string name="oobe_bank_tts">システム読み上げの既定の声</string>
     <string name="oobe_step_tts">読み上げ</string>
     <string name="oobe_tts_page_title">読み上げの声を決める</string>
     <string name="oobe_tts_page_intro">ほかのアプリがこのエンジンで読み上げるときの聞こえ方を、ここで決めます。モーラ長で速さ、句間の休止で息継ぎ、韻律の強さで抑揚。動かして試聴してください。</string>
@@ -679,15 +571,15 @@
     <string name="oobe_guide_yes">いま見せてほしい</string>
     <string name="oobe_guide_yes_desc">会話画面から始まり、六つの画面を回ってここに戻ります。</string>
     <string name="oobe_guide_no">自分で触ってみる</string>
-    <string name="oobe_guide_no_desc">ホーム右上のファインダーアイコンからいつでも開き直せます。</string>
+    <string name="oobe_guide_no_desc">もう一度見たいときは、設定画面の「操作ガイド」カードを押してください。</string>
     <string name="oobe_guide_note">ガイドはこのアプリの中だけを歩きます。他のアプリを開かず、設定も変えません。</string>
     <string name="oobe_guide_start">ガイドを開始</string>
 
     <string name="oobe_done_title">設定できました</string>
     <string name="oobe_done_body">「アプリを開く」でホームに移ります。あとで探すときの場所を三つだけ。</string>
     <string name="oobe_done_points_title">覚えておく三か所</string>
-    <string name="oobe_done_point_1">· ホーム右上のファインダーアイコン：ガイド全体をもう一度。入り口はここだけ。</string>
-    <string name="oobe_done_point_2">· 設定画面の「ガイド」カード：文章版の目次。どこからでも読めます。</string>
+    <string name="oobe_done_point_1">· 設定画面の「操作ガイド」カード：常設の入り口はここだけ。実際の画面の上を一緒になぞります。</string>
+    <string name="oobe_done_point_2">· 初期設定が終われば、入り口を探す必要はありません。設定画面のカードはずっと残ります。</string>
     <string name="oobe_done_point_3">· 設定画面いちばん下の「初回セットアップをやり直す」：今日の九ページをもう一度。</string>
 
     <string name="oobe_quit_title">まだ終わっていません</string>
@@ -700,7 +592,7 @@
     <string name="oobe_decline_back">戻って読む</string>
 
     <string name="settings_oobe_title">初回セットアップ</string>
-    <string name="settings_oobe_desc">ようこそ、規約、設定の取り込み、言語と外観、既定の声、Android 読み上げ、高速化と更新、ガイドの確認、完了の九ページをもう一度。既存の設定は消えません。</string>
+    <string name="settings_oobe_desc">ようこそ、規約、設定の取り込み、言語と外観、既定の声、システム読み上げ、高速化と更新、操作ガイド、完了の九ページをもう一度。既存の設定は消えません。</string>
     <string name="settings_oobe_run">初回セットアップをやり直す</string>
     <string name="settings_oobe_confirm">この七ページをもう一度歩きますか？声・外観・既存のプロジェクトはそのままです。</string>
     <string name="settings_oobe_yes">やり直す</string>
@@ -727,7 +619,7 @@
     <!-- 0.40.0：設定の取り込み / 書き出し・高速化/読み上げ/更新ページ -->
     <string name="oobe_step_transfer">設定の取り込み</string>
     <string name="oobe_step_extras">高速化と更新</string>
-    <string name="oobe_transfer_title">設定の取り込みと書き出し</string>
+    <string name="oobe_transfer_title">前の端末から設定を移す</string>
     <string name="oobe_transfer_intro">前のスマホで VOICEVOX を設定済み、あるいは友だちの設定をもらった？外観、既定の声、読み上げのパラメータ、高速化と更新の設定を一度に移せます。</string>
     <string name="oobe_transfer_hint">取り込みに成功すると、このページより後の選択はすべて飛ばして最後のページへ進みます。取り込まないときは「次へ」でそのまま進めます。</string>
     <string name="transfer_title">設定の取り込み / 書き出し</string>

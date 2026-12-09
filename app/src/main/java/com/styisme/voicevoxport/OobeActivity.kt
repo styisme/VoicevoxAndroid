@@ -826,7 +826,6 @@ class OobeActivity : AppCompatActivity() {
      * 走完之后由 `GuideTour` 用 `CLEAR_TOP` 回到本页的第 6 页。
      */
     private fun startGuide() {
-        UiPrefs.setGuideAsked(this, true)
         val intent = Intent(this, ChatActivity::class.java)
             .putExtra(GuideTour.EXTRA_SEGMENT, 0)
             .putExtra(GuideTour.EXTRA_OOBE, true)

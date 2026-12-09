@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 「做完会看到」的浅色底：中性色，两套主题都能读 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#14808080" />
-    <corners android:radius="10dp" />
-</shape>

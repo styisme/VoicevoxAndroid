@@ -3,7 +3,66 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.40.1 = 56); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.41.0 = 57); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.41.0] - 2026-12-10
+
+Three things: **every character name now has a Chinese name (Moegirl article titles first)**,
+**colour has exactly one path left — theme attributes**, and **the old text guide is gone**,
+replaced by the on-screen walkthrough. Stale copy left over from the previous version is cleaned up too.
+
+### Added
+
+- **Renamed the whole character table against Moegirl**: speech and singing banks share one `charZh`;
+  all 53 characters now have a Chinese name, following `Template:VOICEVOX` article titles —
+  俊达萌, 四国玫碳, 春日部䌷, 东北俊子 / 东北伊达子 / 东北切蒲英, 九州宇宙, 中国兔, 模型娘饼子,
+  中部剑, Zone子, 幽灵酱, 冥鸣阳葵, 波音Ritsu, 櫻歌Miko, 麒ヶ岛宗麟 and the rest.
+  Two characters without their own article (ちび式じい, ナースロボ＿タイプＴ) are translated here:
+  迷你式爷爷, 护士机器人T型.
+- **`VoiceCatalogNamesTest` (6 cases)**: walks all 53 characters and every style name, requires a real
+  Chinese and English name, and pins the Moegirl list so a later "friendlier" edit cannot silently undo it.
+- **Tertiary container colours**: light and dark `md_tertiary_container` / `md_on_tertiary_container`,
+  so the avatar palette has three container colours to rotate through.
+
+### Changed
+
+- **Every colour now reads a theme attribute**: `bg_oobe_terms` (`?attr/colorSurfaceVariant` + `colorOutline`),
+  `bg_chat_gradient` (`colorPrimaryContainer` → `colorSurface`), `bg_avatar_circle`
+  (`colorSecondaryContainer`) no longer reference `@color/md_*`, which ignored dynamic colour.
+- **Chat avatars**: the six hard-coded pastels are replaced by `colorPrimaryContainer` /
+  `colorSecondaryContainer` / `colorTertiaryContainer` plus their `on*Container` text colours; a given
+  character still lands on the same slot.
+- **Card outline**: `R.color.md_primary` → theme `colorPrimary`.
+- **Piano roll**: selected-note text uses `colorOnPrimary`, keys use `colorOutline` / `colorSurfaceVariant`,
+  key labels `colorOnSurfaceVariant`, and the text paint defaults to `colorOnSurface`.
+- **Tour scrim**: the fallback accent is no longer the MD3 default purple.
+
+### Removed
+
+- **The old text guide**: `GuideActivity`, `GuideCatalog`, `GuideSteps`, `activity_guide`, `item_guide_*`,
+  `bg_guide_hint`, 62 `guide_*` strings and 9 chapter arrays in three languages.
+  The on-screen walkthrough (`GuideTour` + `TourOverlayView` + `TourGeometry`) stays and loses nothing.
+- **The first-launch "want a guide?" dialog**: `maybeAskGuide()`, `UiPrefs.guideAsked` / `setGuideAsked`
+  and the `guide_asked` reset are gone. Four entries used to point at one feature; skipping once meant
+  never finding it again. One permanent entry is left — the Settings card, which lays the walkthrough
+  straight over the real screens.
+- **The guide icon in the chat toolbar**: `action_guide` is removed, so the menu is back to a permanent
+  gear plus overflow.
+
+### Copy
+
+- Welcome page "eight steps" → nine; page 3 title "Import or export settings" → "Bring settings from
+  your old phone" (export stays in Settings only).
+- Two completion-page bullets that still pointed at the toolbar icon and the text table of contents
+  now describe the Settings card.
+- "Android read-aloud" unified to "system read-aloud" in four places.
+- Two chat hints that assumed the character's gender now read "Type what you want it to read".
+- `guide_title` / `guide_settings_desc` / `guide_start_tour` replace the old `guide_open_toc` set.
+
+### Verification
+
+- 139 unit tests, 0 failures (6 new `VoiceCatalogNamesTest` cases; 28 removed with the old guide).
+- Both ABI release builds pass; signing key and certificate SHA-256 unchanged from 0.40.1.
 
 ## [0.40.1] - 2026-12-09
 
