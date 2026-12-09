@@ -736,7 +736,6 @@
     <string name="transfer_import_clip">从剪贴板导入</string>
     <string name="transfer_export_file">导出到文件</string>
     <string name="transfer_export_clip">复制到剪贴板</string>
-    <string name="transfer_export_title">导出当前设置</string>
     <string name="transfer_empty_clip">剪贴板里没有文本</string>
     <string name="transfer_imported">设置已导入</string>
     <string name="transfer_exported_clip">已复制到剪贴板</string>

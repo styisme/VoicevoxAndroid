@@ -3,7 +3,21 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.40.0 = 55); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.40.1 = 56); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.40.1] - 2026-12-09
+
+Setup page 3 keeps only importing; exporting moves back to Settings.
+
+### Changed
+
+- Page 3 no longer offers "Export to file" / "Copy to clipboard". The page is about restoring a
+  configuration on a new phone; asking someone to export before they have made a single choice is
+  just an extra branch that leads nowhere.
+- Export itself is untouched: the "Import / export settings" card in Settings still has all four
+  buttons (import from file, import from clipboard, export to file, copy to clipboard). The
+  export-only `CreateDocument` launcher and the write path on page 3 were removed with it, so no
+  dead code is left behind.
 
 ## [0.40.0] - 2026-12-09
 

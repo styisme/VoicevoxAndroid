@@ -1105,6 +1105,14 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-21. 0.40.1: import only during setup, exporting lives in Settings
+
+Page 3 no longer offers "Export to file" or "Copy to clipboard": that page exists to restore a
+configuration on a new phone, and offering an export before anything has been chosen is a branch
+that leads nowhere. Exporting is untouched — the "Import / export settings" card in Settings still
+has all four buttons. The page's export-only file-save launcher and write path were deleted with it,
+so nothing dead is left behind.
+
 ## 7s-20. 0.40.0: settings you can carry, and a shorter first run
 
 Two things in this release: **settings became something you can move between phones**, and

@@ -76,10 +76,6 @@ class OobeActivity : AppCompatActivity() {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? -> if (uri != null) readSettings(uri) }
 
-    private val exportLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri: Uri? -> if (uri != null) writeSettings(uri) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_oobe)
@@ -631,10 +627,11 @@ class OobeActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
 
     /**
-     * 四个入口都放在这一页：导入两个（文件、剪贴板），导出两个（文件、剪贴板）。
+     * 这一页只负责**导入**两个入口（文件、剪贴板）。
      *
-     * 导出也放这里，是因为「先备份再换机」和「在新机上恢复」是同一件事的两半；
-     * 让用户在这一页就能把旧机器的设置存下来，比让他先去设置页再回来少绕一趟。
+     * 导出只留在设置页（0.40.1 按用户要求挪走）：初次设置的语境是「刚装好、
+     * 正要在本机做选择」，这时候让人导出本机设置只会多一个不需要的岔路；
+     * 真要备份，进应用后到设置页一样能存。
      */
     private fun bindTransfer(page: View) {
         page.findViewById<MaterialButton>(R.id.oobeTransferImportFile)?.setOnClickListener {
@@ -647,14 +644,6 @@ class OobeActivity : AppCompatActivity() {
             } else {
                 handleImport(text)
             }
-        }
-        page.findViewById<MaterialButton>(R.id.oobeTransferExportFile)?.setOnClickListener {
-            launchPicker { exportLauncher.launch(SettingsTransfer.FILE_NAME) }
-        }
-        page.findViewById<MaterialButton>(R.id.oobeTransferExportClip)?.setOnClickListener {
-            val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
-            SettingsTransferFiles.copyToClipboard(this, text)
-            transferStatus(getString(R.string.transfer_exported_clip))
         }
     }
 
@@ -681,15 +670,6 @@ class OobeActivity : AppCompatActivity() {
             return
         }
         handleImport(text)
-    }
-
-    private fun writeSettings(uri: Uri) {
-        val text = SettingsTransfer.encode(SettingsTransfer.capture(this), UpdateService.currentVersion(this))
-        val ok = SettingsTransferFiles.writeText(this, uri, text)
-        transferStatus(
-            if (ok) getString(R.string.transfer_exported_file, uri.lastPathSegment ?: SettingsTransfer.FILE_NAME)
-            else getString(R.string.transfer_bad_write),
-        )
     }
 
     /**

@@ -736,7 +736,6 @@
     <string name="transfer_import_clip">クリップボードから取り込む</string>
     <string name="transfer_export_file">ファイルへ書き出す</string>
     <string name="transfer_export_clip">クリップボードへコピー</string>
-    <string name="transfer_export_title">いまの設定を書き出す</string>
     <string name="transfer_empty_clip">クリップボードにテキストがありません</string>
     <string name="transfer_imported">設定を取り込みました</string>
     <string name="transfer_exported_clip">クリップボードにコピーしました</string>

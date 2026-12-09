@@ -738,7 +738,6 @@
     <string name="transfer_import_clip">Import from clipboard</string>
     <string name="transfer_export_file">Export to file</string>
     <string name="transfer_export_clip">Copy to clipboard</string>
-    <string name="transfer_export_title">Export the current settings</string>
     <string name="transfer_empty_clip">Clipboard has no text</string>
     <string name="transfer_imported">Settings imported</string>
     <string name="transfer_exported_clip">Copied to clipboard</string>

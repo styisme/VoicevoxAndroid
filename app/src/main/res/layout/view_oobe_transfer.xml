@@ -4,6 +4,7 @@
 
   为什么排在这里：导入 = 「我已经在别处配好了」，那么后面的外观/声库/朗读/加速都不必再问。
   导入成功后 OobeActivity 直接跳到最后一页；导入失败或不想导入，按「下一步」照常往下走。
+  导出（到文件 / 剪贴板）只留在设置页（0.40.1）：初次设置里不需要这条路。
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -64,26 +65,5 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
 
-        <!-- 导出：给「先用一阵、以后再换机」的人一个提前备份的入口，不用等到设置页 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/transfer_export_title"
-            android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/oobeTransferExportFile"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/transfer_export_file" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/oobeTransferExportClip"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/transfer_export_clip" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
