@@ -1,24 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   初次设置外壳（0.35.0）。
-  顶部一行小标签（第几页 / 共五页），中间一次只挂一页，底部两个按钮。
+  顶部一行：小标签（第几页 / 共六页）与界面语言，中间一次只挂一页，底部两个按钮。
   按钮只有「上一步 / 主按钮」两个：这一路的决定都是「继续」，不需要更多出口。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/oobeStepLabel"
+    <!-- 顶栏：左边「第几页 / 共几页」，右边是界面语言（0.38.2）。
+         语言放在这里而不是页面正文里：第一页正文较长，放在底部要往下滑才看得到，
+         等于「没有」。顶栏这一行从头到尾都在，任何一页都能改，改完立刻全页换文案。 -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="24dp"
-        android:paddingTop="20dp"
-        android:textAppearance="?attr/textAppearanceLabelLarge"
-        android:textColor="?attr/colorPrimary" />
+        android:paddingTop="12dp">
+
+        <TextView
+            android:id="@+id/oobeStepLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/oobeLangButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="@string/lang_system" />
+    </LinearLayout>
 
     <FrameLayout
         android:id="@+id/oobeHost"

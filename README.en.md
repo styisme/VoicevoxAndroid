@@ -1105,6 +1105,19 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-17. 0.38.2: language moves to the top bar
+
+0.38.1 tucked the language dropdown at the end of the welcome page text, which made it a feature nobody could see:
+that page is taller than one screen, so without scrolling down there is nothing there. This version puts it in the
+top-right of first-time setup, on the same row as "page 1 / 6".
+
+- **On every page**: language decides the wording of each page, so having it in the top bar means you can change it
+  without walking back to page one; the whole page switches immediately.
+- **A four-item menu**: follow system / Simplified Chinese / Japanese / English, with the same wording as the
+  settings entry; the current language is ticked and shown on the button.
+- **A rebuild keeps your place**: switching rebuilds the activity, and `oobeStep` plus the Intent extra put you back
+  on the current page.
+
 ## 7s-16. 0.38.1: language moves to the first page
 
 0.38.0 put language on the third page, reasoning that nobody should be rebuilt in the face of the welcome text. But

@@ -3,7 +3,25 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.38.1 = 51); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.38.2 = 52); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.38.2] - 2026-12-09
+
+The language entry moves from the end of the welcome page text to the top bar of first-time setup.
+
+### Fixed
+
+- **0.38.1 put the language dropdown at the very bottom of page one**, and the welcome page is already taller than
+  one screen: without scrolling down it is simply not there. It now lives in the top bar, on the same row as
+  "page 3 / 6", present on every page.
+- The top-bar button shows the current language and opens a four-item menu (follow system / Simplified Chinese /
+  Japanese / English), sharing the wording and behaviour of the settings entry.
+
+### Notes
+
+- Switching language rebuilds the UI; `oobeStep` plus the Intent extra keep you on the current page instead of
+  throwing you back to page one.
+- Dark mode default is untouched (follow system).
 
 ## [0.38.1] - 2026-12-09
 

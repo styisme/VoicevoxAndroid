@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.PopupMenu
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -34,6 +35,7 @@ class OobeActivity : AppCompatActivity() {
 
     private lateinit var host: FrameLayout
     private lateinit var stepLabel: TextView
+    private lateinit var langButton: MaterialButton
     private lateinit var backButton: MaterialButton
     private lateinit var primaryButton: MaterialButton
 
@@ -60,6 +62,9 @@ class OobeActivity : AppCompatActivity() {
 
         host = findViewById(R.id.oobeHost)
         stepLabel = findViewById(R.id.oobeStepLabel)
+        langButton = findViewById(R.id.oobeLangButton)
+        // 语言放在顶栏：从头到尾都在，不用翻到页面底部去找（0.38.2）
+        langButton.setOnClickListener { showLanguageMenu() }
         backButton = findViewById(R.id.oobeBack)
         primaryButton = findViewById(R.id.oobePrimary)
 
@@ -119,6 +124,7 @@ class OobeActivity : AppCompatActivity() {
         incoming.alpha = 1f
 
         stepLabel.text = Oobe.stepLabel(target)
+        langButton.text = languageName(LocaleUtil.current())
         backButton.visibility = if (target == 0) View.GONE else View.VISIBLE
         refreshPrimary()
         // 条款页要等这一页量过高度再判「到底没到底」：没量之前 canScrollVertically 恒为 false，
@@ -179,38 +185,6 @@ class OobeActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------------
-    // 第 1 页：欢迎（+ 界面语言）
-    // ------------------------------------------------------------------
-
-    /**
-     * 语言下拉放在第一页（0.38.1）。
-     *
-     * 它决定后面每一页的文案，越早选越好；而这一页除了这一项没有任何输入，
-     * 切换语言导致的重建不会丢东西。重建后靠 `oobeStep` + Intent extra 停在第一页，
-     * 下拉里显示的也就是刚选的那一项。
-     */
-    private fun bindWelcome(page: View) {
-        val input = page.findViewById<MaterialAutoCompleteTextView>(R.id.oobeLangInput) ?: return
-        val tags = listOf(LocaleUtil.AUTO, LocaleUtil.ZH, LocaleUtil.JA, LocaleUtil.EN)
-        val labels = listOf(
-            getString(R.string.lang_system),
-            getString(R.string.lang_zh),
-            getString(R.string.lang_ja),
-            getString(R.string.lang_en),
-        )
-        input.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
-        val position = tags.indexOf(LocaleUtil.current()).takeIf { it >= 0 } ?: 0
-        input.setText(labels[position], false)
-        input.setOnItemClickListener { _, _, which, _ ->
-            val tag = tags.getOrNull(which) ?: return@setOnItemClickListener
-            if (tag != LocaleUtil.current()) {
-                LogStore.add("locale", "switch to '${tag.ifEmpty { "auto" }}' (oobe welcome)")
-                LocaleUtil.apply(tag)
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
     // 第 2 页：条款
     // ------------------------------------------------------------------
 
@@ -251,6 +225,46 @@ class OobeActivity : AppCompatActivity() {
         page.findViewById<TextView>(R.id.oobeTermsHint)?.visibility =
             if (atBottom) View.GONE else View.VISIBLE
         refreshPrimary()
+    }
+
+    // ------------------------------------------------------------------
+    // 界面语言（顶栏按钮）
+    // ------------------------------------------------------------------
+
+    private fun languageName(tag: String): String = when (tag) {
+        LocaleUtil.JA -> getString(R.string.lang_ja)
+        LocaleUtil.ZH -> getString(R.string.lang_zh)
+        LocaleUtil.EN -> getString(R.string.lang_en)
+        else -> getString(R.string.lang_system)
+    }
+
+    /**
+     * 和设置页同一个四选一菜单，只是挂在顶栏上。
+     *
+     * 选完 `LocaleUtil.apply` 会让 AppCompat 重建本 Activity；页码靠 `oobeStep` 与 Intent extra
+     * 记住，所以重建后仍停在当前这页，界面已经换成新语言。
+     */
+    private fun showLanguageMenu() {
+        val menu = PopupMenu(this, langButton)
+        val items = listOf(
+            LocaleUtil.AUTO to getString(R.string.lang_system),
+            LocaleUtil.ZH to getString(R.string.lang_zh),
+            LocaleUtil.JA to getString(R.string.lang_ja),
+            LocaleUtil.EN to getString(R.string.lang_en),
+        )
+        val current = LocaleUtil.current()
+        items.forEachIndexed { index, (tag, label) ->
+            menu.menu.add(0, index, index, if (tag == current) "✓ $label" else label)
+        }
+        menu.setOnMenuItemClickListener { item ->
+            val tag = items[item.itemId].first
+            if (tag != current) {
+                LogStore.add("locale", "switch to '${tag.ifEmpty { "auto" }}' (oobe header)")
+                LocaleUtil.apply(tag)
+            }
+            true
+        }
+        menu.show()
     }
 
     // ------------------------------------------------------------------
@@ -478,7 +492,6 @@ class OobeActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(layout, host, false)
         pages[target] = view
         when (Oobe.at(target)) {
-            Oobe.Step.WELCOME -> bindWelcome(view)
             Oobe.Step.TERMS -> bindTerms(view)
             Oobe.Step.APPEARANCE -> bindAppearance(view)
             Oobe.Step.BANKS -> bindBanks(view)
