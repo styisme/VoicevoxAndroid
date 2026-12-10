@@ -92,15 +92,6 @@ class TtsService : TextToSpeechService() {
     override fun onGetVoices(): MutableList<Voice> {
         val list = mutableListOf<Voice>()
         val styles = voiceStyles
-        if (styles.isEmpty()) {
-            // 引擎还没预热好：给三条占位，语种齐全，系统不会因此判「不支持」。
-            // 0.42.1 起名字由 TtsCompat 统一生成，并与 onGetDefaultVoiceNameFor() 对齐；
-            // 关键不在名字本身，而在这条名字**必须能被 loadVoice 接受**（见 resolveStyleId）。
-            TTS_LANGUAGES.forEach { spec ->
-                list.add(newVoice(TtsCompat.placeholderVoiceName(spec.suffix), spec.locale, null))
-            }
-            return list
-        }
         val ordered = TTS_LANGUAGES.sortedBy { spec ->
             when {
                 spec.matches(systemLanguage()) -> 0   // 系统语言排最前
@@ -108,11 +99,18 @@ class TtsService : TextToSpeechService() {
                 else -> 2
             }
         }
+        // 0.42.2：三条占位名**始终**在列表里，预热前后都给。
+        // 系统客户端绑定时会缓存这份列表，之后再按名字回查默认音色；
+        // 只要默认名的集合在两次枚举之间变了，回查就会落空（0.42.1 的失败原因）。
+        ordered.forEach { spec ->
+            list.add(newVoice(TtsCompat.placeholderVoiceName(spec.suffix), spec.locale, null))
+        }
         ordered.forEach { spec ->
             styles.forEach { style ->
                 list.add(newVoice("voicevox-${style.styleId}${spec.suffix}", spec.locale, style.label))
             }
         }
+        LogStore.add("tts", "onGetVoices → ${list.size} (styles=${styles.size})")
         return list
     }
 
@@ -140,15 +138,20 @@ class TtsService : TextToSpeechService() {
      * 规则：语言 + 国家完全匹配 → 3；只给语言、或国家不匹配但语言可用 → 1；其它 → 0。
      */
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
-        val spec = specOf(lang) ?: return TextToSpeech.LANG_NOT_SUPPORTED
+        val spec = specOf(lang) ?: run {
+            LogStore.add("tts", "query $lang-$country → 0 (unknown language)")
+            return TextToSpeech.LANG_NOT_SUPPORTED
+        }
         // 0.42.1：国家码按 ISO 3166-1 alpha-3 + alpha-2 两种写法都认。
         // 系统（含 MIUI/HyperOS）传进来的是 `zho-CHN`，0.41.1 只认 `CN`，
         // 于是「完全匹配」判不出来、退化成了 1；判定逻辑收在 TtsCompat 里，有单测钉着。
-        return TtsCompat.availability(
+        val result = TtsCompat.availability(
             languageMatched = true,
             country = country,
             expectedCountry = spec.country,
         )
+        LogStore.add("tts", "query $lang-$country → $result")
+        return result
     }
 
     override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int {
@@ -158,13 +161,16 @@ class TtsService : TextToSpeechService() {
     }
 
     override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String? {
-        val spec = specOf(lang) ?: return null
-        val styles = voiceStyles
-        // 引擎没预热好时给占位名，系统下次枚举会拿到真实列表；
-        // 占位名必须与 onGetVoices() 里那几条**完全一致**，否则系统按名字回查会落空。
-        if (styles.isEmpty()) return TtsCompat.placeholderVoiceName(spec.suffix)
-        val first = styles.firstOrNull() ?: return null
-        return "voicevox-${first.styleId}${spec.suffix}"
+        val spec = specOf(lang) ?: run {
+            LogStore.add("tts", "default voice $lang-$country → null (unknown language)")
+            return null
+        }
+        // 0.42.2：不再随预热状态改口。系统客户端缓存的是绑定那一刻的 voice 列表，
+        // 这里若从占位名换成真实音色名，缓存里查不到，getDefaultVoice() 就成了 null。
+        // 占位名在任何枚举里都存在，合成时再落到设置页选的声库（见 synthesize）。
+        val name = TtsCompat.defaultVoiceName(spec.suffix)
+        LogStore.add("tts", "default voice $lang-$country → $name")
+        return name
     }
 
     override fun onIsValidVoiceName(voiceName: String?): Int =

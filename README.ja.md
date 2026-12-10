@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.42.1-green.svg)](CHANGELOG.ja.md)
+[![version](https://img.shields.io/badge/version-0.42.2-green.svg)](CHANGELOG.ja.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) を Android に載せた、オフラインの読み上げ・歌唱アプリです。テキスト読み上げ、会話形式の読み上げ、ピアノロール式の歌唱編集を、すべて端末内の推論で処理します。Python も VOICEVOX ENGINE もネットワークも不要です。
 
@@ -102,7 +102,7 @@ APK は [GitHub Releases](https://github.com/styisme/VoicevoxAndroid/releases) �
 - `speechRate` は `speedScale = rate / 100`（0.3–2.0 に制限）、`pitch` は `pitchScale = log₂(pitch / 100)`（±1.0 に制限）へ対応。
 - 長文は文末記号で分割（1 ブロック 60 文字、最大 64 ブロック）。合成できたブロックから PCM を送るため、最初の 1 文字が全文を待ちません。
 - 一部の ROM（Huawei EMUI / HarmonyOS）は優先エンジンを保存する前に `CHECK_TTS_DATA` を送ります。画面を持たない Activity が「準備済み」と応答しない場合、選択が元へ戻ります。
-- システム画面が「中国語（中国）は非対応」と表示したり、試聴が灰色のままだったりする場合は、版が 0.42.1 以降であることを確認し、優先エンジンを別のものへ一度切り替えて戻してください。システムが Voice を再列挙します。
+- システム画面が「中国語（中国）は非対応」と表示したり、試聴が灰色のままだったりする場合：0.42.2 以降は既定音声の名前がエンジンのウォームアップ状態で変わらなくなりました。更新後に優先エンジンを別のものへ一度切り替えて戻してください。それでも直らない場合は設定画面のログを開き、`tts` で始まる数行を共有してください。
 
 ### 歌唱
 
@@ -254,4 +254,4 @@ issue と PR を歓迎します。まず [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md
 
 ## 版
 
-現在 0.42.1（`versionCode 60`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。
+現在 0.42.2（`versionCode 61`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。

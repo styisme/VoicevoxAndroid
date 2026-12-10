@@ -75,9 +75,39 @@ class TtsCompatTest {
         assertEquals(3, TtsCompat.styleIdOf("voicevox-3", listOf(3)))
         assertEquals(3, TtsCompat.styleIdOf("voicevox-3-zh", listOf(3)))
         assertEquals(3, TtsCompat.styleIdOf("voicevox-3-en", listOf(3)))
-        // 还没枚举到这个 style：返回 null（这才是真正的「名字不认识」）
-        assertNull(TtsCompat.styleIdOf("voicevox-9", listOf(3)))
+        // 0.42.2：数字名即使此刻没枚举到也放行——系统 Settings 里可能存着一个
+        // 后来被删掉的 .vvm 的音色名，loadVoice 失败会让整个引擎被判不可用
+        assertEquals(9, TtsCompat.styleIdOf("voicevox-9", listOf(3)))
+        assertEquals(9, TtsCompat.styleIdOf("voicevox-9-zh", listOf(3)))
+        // 真正的「名字不认识」仍然拒绝
         assertNull(TtsCompat.styleIdOf("voicevox-abc", listOf(3)))
+        assertNull(TtsCompat.styleIdOf("something-else", listOf(3)))
         assertNull(TtsCompat.styleIdOf(null, listOf(3)))
+    }
+
+    /**
+     * 0.42.1 的真机上失败不变量：**默认音色的名字必须永远能在同一份 voice 名单里查到**。
+     * 预热前后都要成立，否则 `TextToSpeech.getDefaultVoice()` 就是 null，
+     * 系统页继续写「不支持中文（中国）」。
+     */
+    @Test
+    fun defaultVoiceNameIsAlwaysInTheVoiceList() {
+        val suffixes = listOf("", "-zh", "-en")
+        val beforeWarmUp = TtsCompat.voiceNames(emptyList(), suffixes)
+        val afterWarmUp = TtsCompat.voiceNames(listOf(2, 3, 5), suffixes)
+
+        suffixes.forEach { suffix ->
+            val name = TtsCompat.defaultVoiceName(suffix)
+            assertTrue("$name missing before warm-up", beforeWarmUp.contains(name))
+            assertTrue("$name missing after warm-up", afterWarmUp.contains(name))
+            // 而且这条名字必须能被 loadVoice 接受（预热前后都不为 null）
+            assertTrue(TtsCompat.styleIdOf(name, emptyList()) != null)
+            assertTrue(TtsCompat.styleIdOf(name, listOf(2, 3, 5)) != null)
+        }
+
+        // 预热后真实音色也在名单里，系统里仍能单独挑某个角色
+        assertTrue(afterWarmUp.contains("voicevox-3-zh"))
+        // 预热前不该凭空出现真实音色名
+        assertFalse(beforeWarmUp.contains("voicevox-3-zh"))
     }
 }

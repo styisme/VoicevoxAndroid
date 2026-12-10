@@ -3,7 +3,27 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.42.1 = 60); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.42.2 = 61); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.42.2] - 2026-12-10
+
+Fixes the half 0.42.1 missed: on a real device, after selecting this app as the preferred engine, the system page **still** said "Chinese (China) not supported" and kept the sample greyed out. The cause was not the return code but the **default voice name changing with the warm-up state**.
+
+### Fixed
+
+- **The default voice name no longer changes after warm-up.** The framework client caches one `getVoices()` list when it binds the engine, and `getDefaultVoice()` only looks names up in that cache. 0.42.1 answered with the placeholder `voicevox-ja-zh` before warm-up and switched to the real `voicevox-2-zh` afterwards — at page open the engine is still extracting, so the cache only holds placeholders, and the later real name is not found, leaving `getDefaultVoice()` null. The page stayed unsupported and never recovered. The default name is now always the placeholder, which exists in every enumeration.
+- **Placeholders are always listed**: the three names (`voicevox-ja` / `-zh` / `-en`) appear in `onGetVoices()` before and after warm-up, ahead of the real voices; real styles are still published as character / style × three languages, so a specific character stays selectable.
+- **Numeric voice names are accepted more loosely**: `styleIdOf` accepts `voicevox-<number>[-zh|-en]` whenever the number is valid, without requiring the style to be listed right now. A name stored in Settings whose `.vvm` was later removed no longer makes `loadVoice` fail and drag the whole engine to "unavailable"; a genuinely missing style falls back to the voicebank chosen in settings at synthesis time.
+- **Handshake logging**: `query <lang>-<country> → <result>`, `default voice …`, `onGetVoices → N` and `onLoadVoice …` all go to the ring log, so a device log shows exactly what the system asked.
+
+### Implementation
+
+- `TtsCompat` gains `defaultVoiceName()` and `voiceNames()`, turning "the default name must exist in the same voice list" into an assertable invariant; `styleIdOf` changes semantics from "must be listed" to "a valid number is enough".
+- Two new unit tests: the default name resolves before and after warm-up, and real voices remain individually selectable afterwards; the old "unknown numeric name returns null" assertion is updated to the new semantics.
+
+### Verification
+
+- 157 unit tests, 0 failures; both ABI release builds pass, signed with the same certificate as 0.42.0 / 0.42.1.
 
 ## [0.42.1] - 2026-12-10
 

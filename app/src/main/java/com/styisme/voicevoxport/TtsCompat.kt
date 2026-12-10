@@ -103,6 +103,37 @@ object TtsCompat {
         }
         val body = voiceName.removePrefix("voicevox-")
         val id = body.substringBefore('-').toIntOrNull() ?: return null
-        return id.takeIf { availableStyleIds.contains(it) }
+        // 0.42.2：只要名字里的 styleId 是数字就放行，不再要求它此刻出现在列表里。
+        // 系统会把用户选过的 voice 名字存进 Settings.Secure；那个 .vvm 后来被删掉时，
+        // 旧逻辑让 loadVoice 回 ERROR，系统随即把整个引擎判成不可用。
+        // 真正不存在的音色在合成阶段自然会回落到「设置页选的声库」，没有必要在这里失败。
+        return id.takeIf { it >= 0 }
+    }
+
+    /**
+     * 系统问「这门语言的默认音色叫什么」时**永远**回答占位名（0.42.2）。
+     *
+     * 原因：`TextToSpeech` 客户端在绑定引擎时缓存一份 `getVoices()`，之后
+     * `getDefaultVoice()` 只在这份缓存里按名字回查。引擎预热完成后，
+     * `getDefaultVoiceNameFor()` 若改口报真实音色名（`voicevox-3-zh`），
+     * 而缓存里只有预热前那三条占位名，回查就会落空 → `getDefaultVoice()` 为 null
+     * → 页面继续显示「不支持中文（中国）」，且不会自愈。
+     *
+     * 占位名在 `onGetVoices()` 里**始终存在**（预热前后都在），所以它是唯一一个
+     * 在任意枚举顺序下都一定能被回查到的名字；它解析成 `PENDING_STYLE`，
+     * 合成时再落到「设置页选的声库 → 引擎第一个 style」。
+     */
+    fun defaultVoiceName(suffix: String): String = placeholderVoiceName(suffix)
+
+    /**
+     * 一次枚举里应该给出的全部 voice 名字，顺序：每个语种一条占位名，然后才是真实音色。
+     *
+     * 抽出来是为了让单测能直接断言「默认名一定在这份名单里」——
+     * 预热前（`styleIds` 为空）与预热后都必须成立，这正是 0.42.1 没守住的那条不变量。
+     */
+    fun voiceNames(styleIds: List<Int>, suffixes: List<String>): List<String> {
+        val placeholders = suffixes.map { placeholderVoiceName(it) }
+        val real = suffixes.flatMap { suffix -> styleIds.map { "voicevox-$it$suffix" } }
+        return placeholders + real
     }
 }

@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.42.1-green.svg)](CHANGELOG.en.md)
+[![version](https://img.shields.io/badge/version-0.42.2-green.svg)](CHANGELOG.en.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) on Android: an offline text-to-speech and singing app with a piano-roll editor. All inference runs on the device — no Python, no VOICEVOX ENGINE, no network.
 
@@ -102,7 +102,7 @@ The app implements `TextToSpeechService`. After installing, choose `VOICEVOX (Of
 - `speechRate` maps to `speedScale = rate / 100` (clamped to 0.3–2.0); `pitch` maps to `pitchScale = log₂(pitch / 100)` (clamped to ±1.0).
 - Long text is chunked at sentence-final punctuation (60 characters per chunk, up to 64 chunks), and PCM is delivered chunk by chunk so the first word does not wait for the whole text.
 - Some ROMs (Huawei EMUI / HarmonyOS) send `CHECK_TTS_DATA` before saving the preferred engine; a no-display activity answers "ready", otherwise the selection reverts.
-- If the system page still says the engine does not support Chinese (China), or the sample is greyed out, make sure the version is at least 0.42.1, then switch the preferred engine away and back so the system re-enumerates voices.
+- If the system page still says the engine does not support Chinese (China), or the sample is greyed out: since 0.42.2 the default voice name no longer changes with engine warm-up. After upgrading, switch the preferred engine away and back once; if that does not help, open the log page in settings and share the lines starting with `tts`.
 
 ### Singing
 
@@ -254,4 +254,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.en.md](CONTRIBUTING.en.
 
 ## Version
 
-Current 0.42.1 (`versionCode 60`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).
+Current 0.42.2 (`versionCode 61`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).

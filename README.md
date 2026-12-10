@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.42.1-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.42.2-green.svg)](CHANGELOG.md)
 
 把 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) 装进 Android 的离线朗读与歌唱应用：文本转语音、对话朗读、钢琴卷帘歌唱编辑，全部在本机推理，不依赖 Python、VOICEVOX ENGINE 或任何在线服务。
 
@@ -102,7 +102,7 @@ VOICEVOX 的官方发行版是桌面端（Windows / macOS / Linux），由 Elect
 - 语速 `speechRate` 映射为 `speedScale = rate / 100`（限制 0.3–2.0），音高 `pitch` 映射为 `pitchScale = log₂(pitch / 100)`（限制 ±1.0）。
 - 长文本按句末标点切块（每块 60 字，最多 64 块），合成一块送一块 PCM，首字出声不必等整段。
 - 部分 ROM（华为 EMUI / HarmonyOS）在保存首选引擎前会先发 `CHECK_TTS_DATA` 询问语音数据是否就绪，本应用由无界面 Activity 直接应答「已就绪」，否则设置会被回退。
-- 若系统页显示「不支持中文（中国）」或「聆听示例」置灰，先确认版本不低于 0.42.1，再把首选引擎切到别的引擎并切回来，让系统重新枚举一次 Voice。
+- 若系统页显示「不支持中文（中国）」或「聆听示例」置灰：0.42.2 起默认音色的名字不再随引擎预热状态变化，升级后在系统页把首选引擎切到别的再切回来一次即可；仍不行就打开应用设置页的日志，把 `tts` 开头的几行发出来。
 
 ### 唱歌
 
@@ -254,4 +254,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 版本
 
-当前 0.42.1（`versionCode 60`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。
+当前 0.42.2（`versionCode 61`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。
