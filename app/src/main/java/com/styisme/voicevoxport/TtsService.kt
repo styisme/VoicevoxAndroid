@@ -35,6 +35,13 @@ class TtsService : TextToSpeechService() {
         const val MAX_CHUNKS = 64
         /** VOICEVOX CORE 固定输出 16bit 单声道，采样率默认 24kHz。 */
         const val SAMPLE_RATE = 24000
+
+        /** 上报给系统的三种语种。日语是引擎本体，中文/英文按同一条日语规则读。 */
+        val TTS_LANGUAGES = listOf(
+            TtsLanguage("ja", "JP", Locale.JAPANESE, ""),
+            TtsLanguage("zh", "CN", Locale.SIMPLIFIED_CHINESE, "-zh"),
+            TtsLanguage("en", "US", Locale.US, "-en"),
+        )
     }
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -72,17 +79,37 @@ class TtsService : TextToSpeechService() {
 
     /**
      * 把每个 角色/スタイル 暴露成一个系统 Voice，用户在系统设置里就能直接选音色。
-     * 引擎还没预热好时先给一个占位条目，等预热完成后系统下次枚举会拿到完整列表。
+     *
+     * 0.41.1：**每个音色都按三种语言各报一条**。原来的写法把 locale 一律写成
+     * `Locale.JAPANESE`，系统语言是中文时「首选引擎」页面找不到一条 zh 的 voice，
+     * 于是显示「默认语言状态：不支持中文（中国）」、聆听示例变灰。
+     * 名字后缀区分语种（`voicevox-3` / `voicevox-3-zh` / `voicevox-3-en`），
+     * 解析时只取 `voicevox-` 后面那段数字，旧版本存下的 `voicevox-3` 仍然有效。
+     *
+     * 顺序按「系统语言优先 → 日语 → 其它」排：部分 ROM 不解析默认 voice，
+     * 直接拿列表第一条当默认，这样中文系统上第一条一定是 zh 的。
      */
     override fun onGetVoices(): MutableList<Voice> {
         val list = mutableListOf<Voice>()
         val styles = voiceStyles
         if (styles.isEmpty()) {
-            list.add(newVoice("voicevox-ja", Locale.JAPANESE))
+            // 引擎还没预热好：给三条占位，语种齐全，系统不会因此判「不支持」
+            TTS_LANGUAGES.forEach { spec ->
+                list.add(newVoice("voicevox-ja${spec.suffix}", spec.locale, null))
+            }
             return list
         }
-        styles.forEach { style ->
-            list.add(newVoice("voicevox-${style.styleId}", Locale.JAPANESE, style.label))
+        val ordered = TTS_LANGUAGES.sortedBy { spec ->
+            when {
+                spec.matches(systemLanguage()) -> 0   // 系统语言排最前
+                spec.lang == "ja" -> 1                // 引擎本体是日语规则，其次
+                else -> 2
+            }
+        }
+        ordered.forEach { spec ->
+            styles.forEach { style ->
+                list.add(newVoice("voicevox-${style.styleId}${spec.suffix}", spec.locale, style.label))
+            }
         }
         return list
     }
@@ -99,16 +126,24 @@ class TtsService : TextToSpeechService() {
 
     /**
      * VOICEVOX 的文本解析是 Open JTalk（日语规则）。ja 完整支持；
-     * zh/en 也返回「可用」，否则大量只认 zh 的国产朗读类应用会直接判定引擎不可用而静默跳过。
+     * zh/en 也报「可用」，否则大量只认 zh 的国产朗读类应用会直接判定引擎不可用而静默跳过。
      * 代价是中文/英文按日语音韵读，发音不地道 —— 这一点在 README 里如实标注了。
+     *
+     * 0.41.1 的关键修复：**绝不能返回 `LANG_COUNTRY_AVAILABLE(2)`**。
+     * AOSP 的 `TextToSpeechService.getDefaultVoiceNameFor()` 只在拿到 1 或 3 时才去问引擎要
+     * 默认 voice，拿到 2 直接 return null → `TextToSpeech.getDefaultVoice()` 为 null →
+     * 系统设置页显示「默认语言状态：不支持中文（中国）」、聆听示例置灰。
+     * 这是 AOSP 的实现缺口，不是本应用独有的坑（UtauTTS 安卓版 v1.27.2 踩过同一个）。
+     *
+     * 规则：语言 + 国家完全匹配 → 3；只给语言、或国家不匹配但语言可用 → 1；其它 → 0。
      */
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
-        val code = lang?.lowercase(Locale.ROOT).orEmpty()
+        val spec = specOf(lang) ?: return TextToSpeech.LANG_NOT_SUPPORTED
+        val c = country?.uppercase(Locale.ROOT).orEmpty()
         return when {
-            code == "jpn" || code == "ja" -> TextToSpeech.LANG_COUNTRY_AVAILABLE
-            code == "zho" || code == "zh" || code == "cmn" -> TextToSpeech.LANG_AVAILABLE
-            code == "eng" || code == "en" -> TextToSpeech.LANG_AVAILABLE
-            else -> TextToSpeech.LANG_NOT_SUPPORTED
+            c.isEmpty() -> TextToSpeech.LANG_AVAILABLE                 // 1：只有语言
+            c == spec.country -> TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE // 3：完全匹配
+            else -> TextToSpeech.LANG_AVAILABLE                        // 1：国家不同，仍可回退
         }
     }
 
@@ -119,10 +154,12 @@ class TtsService : TextToSpeechService() {
     }
 
     override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String? {
+        val spec = specOf(lang) ?: return null
         val styles = voiceStyles
-        if (styles.isEmpty()) return "voicevox-ja"
-        // 默认取第一个 style（四国めたん ノーマル）
-        return "voicevox-${styles.first().styleId}"
+        // 引擎没预热好时给占位名，系统下次枚举会拿到真实列表
+        if (styles.isEmpty()) return "voicevox-ja${spec.suffix}"
+        val first = styles.firstOrNull() ?: return null
+        return "voicevox-${first.styleId}${spec.suffix}"
     }
 
     override fun onIsValidVoiceName(voiceName: String?): Int =
@@ -141,9 +178,37 @@ class TtsService : TextToSpeechService() {
 
     private fun resolveStyleId(voiceName: String?): Int? {
         val name = voiceName ?: return null
-        if (name == "voicevox-ja") return voiceStyles.firstOrNull()?.styleId
-        val id = name.removePrefix("voicevox-").toIntOrNull() ?: return null
+        val body = name.removePrefix("voicevox-")
+        if (body == "ja" || body == "ja-zh" || body == "ja-en") return voiceStyles.firstOrNull()?.styleId
+        // 去掉语种后缀：voicevox-3 / voicevox-3-zh / voicevox-3-en 都指向同一个 styleId 3
+        val id = body.substringBefore('-').toIntOrNull() ?: return null
         return id.takeIf { candidate -> voiceStyles.any { it.styleId == candidate } }
+    }
+
+    /** 系统当前语言（取配置里的第一条），只用来把对应语种的 voice 排到最前。 */
+    private fun systemLanguage(): String {
+        val locales = resources.configuration.locales
+        return if (locales.isEmpty) "ja" else locales.get(0).language
+    }
+
+    private fun specOf(lang: String?): TtsLanguage? {
+        val code = lang?.lowercase(Locale.ROOT).orEmpty()
+        return when (code) {
+            "jpn", "ja" -> TTS_LANGUAGES[0]
+            "zho", "zh", "cmn" -> TTS_LANGUAGES[1]
+            "eng", "en" -> TTS_LANGUAGES[2]
+            else -> null
+        }
+    }
+
+    /** 一条「引擎能报的语种」：语言码、国家码、对应 Locale、voice 名字后缀。 */
+    private data class TtsLanguage(
+        val lang: String,
+        val country: String,
+        val locale: Locale,
+        val suffix: String,
+    ) {
+        fun matches(other: String) = other == lang || other.startsWith(lang)
     }
 
     override fun onStop() {

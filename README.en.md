@@ -1105,6 +1105,41 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-23. 0.41.1: completing the system TTS handshake
+
+Users set the engine as preferred in system settings, left the page, and it snapped back to iFlytek;
+once it stuck, the page still said "default language: Chinese (China) not supported". Neither was the
+engine — both were handshakes.
+
+### The legacy probe: `CHECK_TTS_DATA`
+
+Huawei EMUI / HarmonyOS probes an engine with `android.speech.tts.engine.CHECK_TTS_DATA` before saving
+it, an Android 1.x-era habit. Silence means "voice data incomplete", so `tts_default_synth` is never
+written. Our models and dictionary ship in the APK and need no download, but the protocol still wants an
+answer. `TtsCheckDataActivity` (`Theme.NoDisplay`, `exported=true`) now returns `CHECK_VOICE_DATA_PASS`
+with `jpn-JPN` / `zho-CHN` / `eng-USA`. Other ROMs ignore it.
+
+### Why "Chinese not supported"
+
+AOSP's `getDefaultVoiceNameFor()` accepts only `LANG_AVAILABLE(1)` and `LANG_COUNTRY_VAR_AVAILABLE(3)`,
+skipping `LANG_COUNTRY_AVAILABLE(2)` entirely. The service used to return 2 for Japanese, so the default
+voice resolved to null, which the settings page reads as unsupported and greys out the sample.
+Now exact language+country returns 3, language-only or mismatched country returns 1, unknown 0. Voices are
+also reported per language (ja / zh / en, `-zh` / `-en` suffixes; old `voicevox-<id>` still resolves) and
+ordered system-language first, so a ROM taking the first entry as default stays on Chinese.
+
+### Names on the singing screen
+
+Singing style ids from `s0.vvm` are absent from `VoiceCatalog.packs`, so `labelOfStyleId()` returned null
+and the UI fell back to Japanese. `localizedSingingStyles()` now builds labels from `character()` /
+`style()`, so speech and singing share one set of translations.
+
+### Terms
+
+The setup terms body was rewritten: nine pages, settings import/export (no API token), system read-aloud
+and Chinese-reading conversion, the three network cases, and a note that the Chinese character names are
+community translations for display only.
+
 ## 7s-22. 0.41.0: names settled, colour down to one path
 
 No new features this time — this is housekeeping: **every character has a Chinese name**,

@@ -3,7 +3,41 @@
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md) · **日本語**
 
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
-`versionCode` は単純に +1（現在 0.41.0 = 57）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+`versionCode` は単純に +1（現在 0.41.1 = 58）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
+
+## [0.41.1] - 2026-12-10
+
+三つの修正。**システム読み上げの握手**、**歌唱画面の名前**、**初期設定の利用規約**。
+
+### 修正
+
+- **優先エンジンが元に戻る**：`TtsCheckDataActivity`（`Theme.NoDisplay`、`exported=true`）を追加し、
+  `android.speech.tts.engine.CHECK_TTS_DATA` に `CHECK_VOICE_DATA_PASS` で応答。
+  华为 EMUI / HarmonyOS は優先エンジンを保存する前にこの旧式インテントで探り、無応答だと
+  「音声データが不完全」と判断して `tts_default_synth` を書かない——選んでも戻るのはこれ。
+  データは同梱済みなので PASS は事実。他の ROM が受けても副作用はない。
+- **「既定の言語状態：中国語（中国）は非対応」**：`onIsLanguageAvailable()` が
+  `LANG_COUNTRY_AVAILABLE(2)` を返さないようにした。AOSP の `getDefaultVoiceNameFor()` は 1 と 3 しか
+  受けず、2 では null を返すため `getDefaultVoice()` が null になり「非対応」表示・試聴が灰色になる。
+  言語+国が一致なら 3、言語のみ／国違いは 1、未知は 0 に。
+- **voice の locale が全部日本語**：`onGetVoices()` を ja / zh / en の三通りで報告する形に変更
+  （`-zh` / `-en` の接尾辞、旧 `voicevox-<id>` も有効）。「システム言語優先 → 日本語 → その他」で並べ、
+  既定 voice を解釈しない ROM が先頭を既定にしても日本語に落ちないようにした。
+- **歌唱画面の名前が日本語のまま**：`s0.vvm` の歌唱スタイル id は `VoiceCatalog.packs` に無いため
+  `labelOfStyleId()` が null を返し、エンジンの日本語「キャラ / スタイル」に戻っていた。
+  `localizedSingingStyles()` を `character()` / `style()` で直接組み立てる形に変え、
+  話し声と歌声で同じ中国語名を共有する。
+
+### 変更
+
+- **初期設定の利用規約本文を書き直し**：九ページの流れ、設定の取り込み／書き出し（API トークンは含まない）、
+  システム読み上げと中国語読みの変換、三つの通信場面（声庫のダウンロード／更新確認／ループバック API）を明記。
+  画面の中国語キャラ名はコミュニティ訳で表示専用、規約やクレジット要件は変えないことも明記した。
+
+### 検証
+
+- 単体テスト 139 件 0 失敗、`compileReleaseKotlin` 通過。
+- 両 ABI の release ビルド成功、署名は 0.41.0 から変更なし。
 
 ## [0.41.0] - 2026-12-10
 

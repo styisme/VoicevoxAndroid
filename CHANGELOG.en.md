@@ -3,7 +3,44 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.41.0 = 57); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.41.1 = 58); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.41.1] - 2026-12-10
+
+Three fixes: **the system TTS handshake**, **names on the singing screen**, and **the terms text in setup**.
+
+### Fixed
+
+- **Preferred engine reverting**: new `TtsCheckDataActivity` (`Theme.NoDisplay`, `exported=true`)
+  answers `android.speech.tts.engine.CHECK_TTS_DATA` with `CHECK_VOICE_DATA_PASS`.
+  Huawei EMUI / HarmonyOS probe an engine with that legacy intent before saving it as preferred;
+  silence reads as "voice data incomplete", so `tts_default_synth` is never written and the user
+  sees the choice snap back. Our data is bundled, so PASS is simply the truth; other ROMs ignore it.
+- **"Default language status: Chinese (China) not supported"**: `onIsLanguageAvailable()` no longer
+  returns `LANG_COUNTRY_AVAILABLE(2)`. AOSP's `getDefaultVoiceNameFor()` accepts only 1 and 3, returns
+  null for 2, which makes `getDefaultVoice()` null, marks the engine unsupported and greys out the
+  sample. Now exact language+country returns 3, language-only or mismatched country returns 1,
+  unknown returns 0.
+- **Every voice declared Japanese**: `onGetVoices()` now reports each style under ja / zh / en
+  (`-zh` / `-en` suffixes; the old `voicevox-<id>` still resolves), ordered system language first,
+  then Japanese, so a ROM that takes the first entry as default no longer lands on Japanese.
+- **Singing screen still showing Japanese names**: singing style ids from `s0.vvm` are not in
+  `VoiceCatalog.packs`, so `labelOfStyleId()` returned null and the UI fell back to the engine's
+  Japanese "character / style". `localizedSingingStyles()` now builds labels straight from
+  `character()` / `style()`, so speaking and singing share one set of Chinese names.
+
+### Changed
+
+- **Rewrote the terms text in setup** to match what the app actually does: nine setup pages,
+  settings import/export (API token excluded), system read-aloud and the Chinese-reading conversion,
+  three network cases (voicebank download, update check, loopback API), and an explicit note that
+  the Chinese character names are community translations used for display only and change no
+  character's terms or credit requirements.
+
+### Verification
+
+- 139 unit tests, 0 failures; `compileReleaseKotlin` passes.
+- Both ABI release builds pass; signing unchanged from 0.41.0.
 
 ## [0.41.0] - 2026-12-10
 

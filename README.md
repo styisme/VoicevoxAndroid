@@ -1037,6 +1037,53 @@ CI 里 `tools/check-legal.sh` 会在打包后检查这三份条款、`assets/leg
 
 菜单「自动拆音」是批量版：选了音符只拆它，没选就把整轨扫一遍。实现倒序遍历替换，索引不会错位。
 
+## 七之四三、0.41.1：把系统朗读的握手补上
+
+用户在系统设置里把引擎设为首选，退出去又变回讯飞；选中之后底部还写「默认语言状态：不支持中文（中国）」。
+两个问题都不在引擎本身，在**系统与引擎的握手协议**上。
+
+### 老式检测：`CHECK_TTS_DATA`
+
+华为 EMUI / HarmonyOS 的「文字转语音」页沿用了 Android 1.x 时代的做法：保存首选引擎之前，先发一个
+`android.speech.tts.engine.CHECK_TTS_DATA` 问「你的语音数据装好了没」。没人应答就判「数据不完整」，
+不写 `tts_default_synth`，界面回到上一次的选择。
+
+本应用的模型、词典全在 APK 里，根本不需要下载，但协议上必须明确回一句。
+新增 `TtsCheckDataActivity`：`Theme.NoDisplay`、`exported=true`，回 `CHECK_VOICE_DATA_PASS`，
+带上 `EXTRA_AVAILABLE_VOICES`（`jpn-JPN` / `zho-CHN` / `eng-USA`）。其它 ROM 收到也不会有副作用。
+
+### 默认语言：为什么显示「不支持中文」
+
+AOSP 的 `TextToSpeechService.getDefaultVoiceNameFor()` 长这样：
+
+```java
+int retVal = onIsLanguageAvailable(lang, country, variant);
+if (retVal == LANG_AVAILABLE || retVal == LANG_COUNTRY_VAR_AVAILABLE) {
+    return onGetDefaultVoiceNameFor(lang, country, variant);
+}
+return null;
+```
+
+它只认 `1` 和 `3`，**唯独漏掉中间的 `LANG_COUNTRY_AVAILABLE(2)`**。本应用原来对日语返回 2，
+拿到 2 就 `return null` → `getDefaultVoice()` 为 null → 设置页判「不支持」、聆听示例置灰。
+
+现在：语言 + 国家完全匹配返回 3，只给语言或国家不匹配返回 1，未知语种返回 0。
+顺带把 `onGetVoices()` 改成每个音色按 ja / zh / en 各报一条（`-zh` / `-en` 后缀区分语种，
+旧版存下的 `voicevox-<id>` 仍有效），并按「系统语言优先 → 日语 → 其它」排序——
+有些 ROM 不解析默认 voice，直接拿第一条当默认，这样中文系统上第一条一定是 zh。
+
+### 唱歌页的人名
+
+`s0.vvm` 的歌唱风格 id 不在 `VoiceCatalog.packs` 里，`labelOfStyleId()` 对它们一律返回 null，
+界面于是退回引擎给的日文「角色 / 风格」——说话页已经中文了，唱歌页还是日文。
+`localizedSingingStyles()` 改成直接用 `character()` / `style()` 两张表拼标签，两条链路终于共用一套译名。
+
+### 使用条款
+
+初次设置第 2 页的正文重写：九页流程、设置导入导出（不含 API 令牌）、系统朗读与中文读音、
+三种联网场景（下载声库 / 检查更新 / 本地回环接口），并写明「界面上的中文角色名是社区译名，
+只用于显示，不改变任何角色的条款与署名要求」。
+
 ## 七之四二、0.41.0：名字归位，颜色归一条路
 
 这一版没有新功能，做的是「把界面收拾干净」：**每个角色都叫得出中文名**、**所有颜色都只从主题属性来**、

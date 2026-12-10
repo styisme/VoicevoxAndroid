@@ -62,6 +62,21 @@
                 android:resource="@xml/tts_engine" />
         </service>
 
+        <!-- 0.41.1：应答老式 CHECK_TTS_DATA 探测。
+             华为 EMUI / HarmonyOS 把引擎设为首选前会先发这个 intent，没人应答就判
+             「语音数据不完整」，于是不写 tts_default_synth —— 表现就是「选完又变回去」。
+             数据本就内置在 APK 里，这里只是按协议明确回一句 PASS。
+             exported 必须是 true：探测来自系统设置进程。 -->
+        <activity
+            android:name=".TtsCheckDataActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.CHECK_TTS_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- 本地 API 前台服务：把声库暴露给 UtauTTS（外部声库引擎） -->
         <service
             android:name=".EngineApiService"

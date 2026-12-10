@@ -3,7 +3,41 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.41.0 = 57），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.41.1 = 58），不套 `主*10000+次*100+修订` 那套。
+
+## [0.41.1] - 2026-12-10
+
+三处修补：**系统朗读引擎的握手协议**、**唱歌页的人名**、**初次设置里的使用条款**。
+
+### 修复
+
+- **首选引擎被 ROM 回退**：新增 `TtsCheckDataActivity`（`Theme.NoDisplay`，`exported=true`），
+  应答 `android.speech.tts.engine.CHECK_TTS_DATA` 并回 `CHECK_VOICE_DATA_PASS`。
+  华为 EMUI / HarmonyOS 把引擎设为首选前会先发这个老式探测，没人应答就判「语音数据不完整」，
+  于是不写 `tts_default_synth`——用户看到的就是「选完退出去又变回来」。
+  本应用数据全内置，回 PASS 是事实陈述；其它 ROM 收到也不会有副作用。
+- **「默认语言状态：不支持中文（中国）」**：`onIsLanguageAvailable()` 不再返回 `LANG_COUNTRY_AVAILABLE(2)`。
+  AOSP 的 `getDefaultVoiceNameFor()` 只认 1 和 3，拿到 2 直接 `return null`，于是
+  `getDefaultVoice()` 为 null、系统设置页判「不支持」、聆听示例置灰。现在语言+国家完全匹配返回 3，
+  只给语言或国家不匹配返回 1，未知语种返回 0。
+- **voice 的 locale 一律是日语**：`onGetVoices()` 改成每个音色按 ja / zh / en 各报一条
+  （名字后缀 `-zh` / `-en` 区分，旧版存下的 `voicevox-<id>` 继续有效），并按「系统语言优先 → 日语 → 其它」
+  排序，避免不解析默认 voice 的 ROM 把第一条（日语）当默认。
+- **唱歌页人名仍是日文**：`s0.vvm` 的歌唱风格 id 不在 `VoiceCatalog.packs` 里，
+  `labelOfStyleId()` 对它们一律返回 null，界面就退回引擎给的日文「角色 / 风格」。
+  `localizedSingingStyles()` 改为直接用 `character()` / `style()` 两张译名表拼标签，
+  说话与唱歌现在共用同一套中文名。
+
+### 变更
+
+- **初次设置的使用条款正文重写**：补上现在真实存在的功能边界——九页流程、设置导入导出（不含 API 令牌）、
+  系统朗读与中文读音转换、三种联网场景（下载声库 / 检查更新 / 本地回环接口），
+  并明确「界面上的中文角色名是社区译名，只用于显示，不改变任何角色的条款与署名要求」。
+
+### 验证
+
+- 单测 139 例 0 失败；`compileReleaseKotlin` 通过。
+- 双 ABI release 包构建通过，签名与 0.41.0 相同。
 
 ## [0.41.0] - 2026-12-10
 

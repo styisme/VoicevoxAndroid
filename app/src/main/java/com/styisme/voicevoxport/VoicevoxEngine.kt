@@ -144,8 +144,24 @@ class VoicevoxEngine private constructor(
             ?: all.firstOrNull { it.type == StyleType.SINGING_TEACHER }?.id
     }
 
-    fun localizedSingingStyles(lang: String): List<VoiceStyle> = singingStyles.map { style ->
-        VoiceStyle(VoiceCatalog.labelOfStyleId(style.styleId, lang) ?: style.label, style.styleId)
+    /**
+     * 0.41.1：歌唱声库（`s0.vvm`）的风格 id **不在** `VoiceCatalog.packs` 里，
+     * 所以 `labelOfStyleId()` 对它们一律返回 null，界面就退回到引擎给的「角色 / 风格」日文原名——
+     * 说话页已经是中文，唱歌页还是日文，一眼就能看出两套表没接上。
+     *
+     * 这里改成直接用 `character()` / `style()` 两张译名表拼标签：
+     * 表里没有的名字照样回落到原文，不会再出现「有译名却没用上」。
+     */
+    fun localizedSingingStyles(lang: String): List<VoiceStyle> = characters.flatMap { character ->
+        character.styles
+            .filter { style ->
+                style.type == StyleType.SING ||
+                    style.type == StyleType.SINGING_TEACHER ||
+                    style.type == StyleType.FRAME_DECODE
+            }
+            .map { style ->
+                VoiceStyle(VoiceCatalog.label(character.name, style.name, lang), style.id)
+            }
     }
 
     /**
