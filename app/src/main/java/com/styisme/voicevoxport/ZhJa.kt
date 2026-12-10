@@ -523,6 +523,26 @@ object ZhJa {
     // 转换
     // ------------------------------------------------------------------
 
+    // ------------------------------------------------------------------
+    // 朗读用的语音计划（0.42.0）
+    // ------------------------------------------------------------------
+
+    /** 一个普通话音节：片假名 + 声调（1–4，轻声 0）。 */
+    data class Syllable(val kana: String, val tone: Int)
+
+    /**
+     * 朗读计划：`kana` 里音节之间插入了 `、`，让引擎把每个音节切成独立 accent phrase。
+     *
+     * 为什么要插：桌面实测（2026-12-10）表明同一个 accent phrase 内的音高会被插值抹平，
+     * 「妈麻马骂」写进去的四个声调目标最后只剩一条平线；切成短语后每个目标点才落得下来。
+     * [synthetic] 记录每个分隔符是不是我们插的（true），标点带来的停顿（false）不动它。
+     */
+    data class SpeechPlan(
+        val kana: String,
+        val syllables: List<Syllable>,
+        val synthetic: List<Boolean>,
+    )
+
     /**
      * 把一段文本转成片假名。
      *
@@ -530,6 +550,63 @@ object ZhJa {
      * 命中就整词按词组读音转，否则退回单字表。词表里查不到的字原样保留（引擎会按日语读它）。
      * 非汉字字符只做标点替换，其他（字母、数字、换行）原样透传。
      */
+    /** 文本扫描结果：一边是假名，一边是声调；两者只在汉字处推进。 */
+    private sealed class Token {
+        data class Han(val kana: String, val tone: Int) : Token()
+        data class Raw(val text: String) : Token()
+    }
+
+    private fun tokenize(
+        text: String,
+        chars: Map<Char, String>,
+        phrases: Map<String, List<String>>,
+    ): List<Token> {
+        val out = mutableListOf<Token>()
+        var index = 0
+        while (index < text.length) {
+            val ch = text[index]
+            if (!isHan(ch)) {
+                out.add(Token.Raw(punctuation[ch]?.toString() ?: ch.toString()))
+                index++
+                continue
+            }
+            var consumed = 0
+            val maxLength = minOf(4, text.length - index)
+            for (length in maxLength downTo 2) {
+                val word = text.substring(index, index + length)
+                if (!word.all { isHan(it) }) continue
+                val reading = phrases[word]
+                if (reading != null) {
+                    // 词组里的每个音节单独成项，声调也逐个跟着走
+                    reading.forEach { pinyin ->
+                        out.add(Token.Han(pinyinToKana(pinyin), tonedTone(pinyin)))
+                    }
+                    consumed = length
+                    break
+                }
+            }
+            if (consumed == 0) {
+                val reading = chars[ch]
+                out.add(
+                    Token.Han(
+                        reading?.let { pinyinToKana(it) } ?: ch.toString(),
+                        reading?.let { tonedTone(it) } ?: 0,
+                    )
+                )
+                consumed = 1
+            }
+            index += consumed
+        }
+        return out
+    }
+
+    /** `ma4` → 4，`ma` → 0（轻声）。 */
+    fun tonedTone(pinyin: String): Int {
+        val last = pinyin.trim().lastOrNull() ?: return 0
+        val tone = last - '0'
+        return if (tone in 1..4) tone else 0
+    }
+
     fun convert(
         text: String,
         chars: Map<Char, String>,
@@ -564,6 +641,61 @@ object ZhJa {
             index += consumed
         }
         return out.toString()
+    }
+
+    /**
+     * 朗读用的计划（0.42.0）：假名 + 每个音节的声调 + 哪些停顿是我们插的。
+     *
+     * 与 [engine] 的区别：这里在音节之间插入 `、`，让引擎把每个音节切成独立 accent phrase，
+     * 声调才不会被句内插值抹平；唱歌链路仍然走 [engine]，歌词不能被切开。
+     *
+     * 开关（[UiPrefs.zhTone]）关着、文本里没有汉字、词表没加载好时返回 null，调用方回落到原路径。
+     */
+    fun speechPlan(text: String): SpeechPlan? {
+        val context = appContext ?: return null
+        if (!UiPrefs.zhTone(context)) return null
+        if (!shouldConvert(text)) return null
+        val dictionary = dictionary() ?: return null
+        return planOf(text, dictionary.chars, dictionary.phrases)
+    }
+
+    /**
+     * [speechPlan] 的纯函数版本：只吃词表和文本，不读偏好、不碰 Context，方便单测。
+     * 没有汉字可转时返回 null。
+     */
+    fun planOf(
+        text: String,
+        chars: Map<Char, String>,
+        phrases: Map<String, List<String>>,
+    ): SpeechPlan? {
+        val tokens = tokenize(text, chars, phrases)
+        if (tokens.none { it is Token.Han }) return null
+
+        val kana = StringBuilder(text.length * 3)
+        val syllables = mutableListOf<Syllable>()
+        val synthetic = mutableListOf<Boolean>()
+        var previousWasHan = false
+        tokens.forEach { token ->
+            when (token) {
+                is Token.Han -> {
+                    if (previousWasHan) {
+                        kana.append('、')
+                        synthetic.add(true)
+                    }
+                    kana.append(token.kana)
+                    syllables.add(Syllable(token.kana, token.tone))
+                    previousWasHan = true
+                }
+                is Token.Raw -> {
+                    kana.append(token.text)
+                    when (token.text) {
+                        "、", "。", "?", "!", ":", ";" -> synthetic.add(false)
+                    }
+                    previousWasHan = false
+                }
+            }
+        }
+        return SpeechPlan(kana.toString(), syllables, synthetic)
     }
 
     /**

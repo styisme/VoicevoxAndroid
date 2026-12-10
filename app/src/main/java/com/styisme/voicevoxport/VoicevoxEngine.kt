@@ -248,10 +248,11 @@ class VoicevoxEngine private constructor(
         val material = buildString {
             append("wav|").append(activeAcceleration.name).append('|').append(styleId).append('|')
             append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
-            append(fmt(intonation)).append('|').append(fmt(volume)).append('|').append(text)
+            append(fmt(intonation)).append('|').append(fmt(volume)).append('|')
+            append(toneMaterial()).append('|').append(text)
         }
         return cached("sentence", material) {
-            val query: AudioQuery = synthesizer.createAudioQuery(text, styleId)
+            val query: AudioQuery = speechQuery(text, styleId)
             query.speedScale = speed
             query.pitchScale = pitch
             query.intonationScale = intonation
@@ -261,6 +262,37 @@ class VoicevoxEngine private constructor(
             synthesizer.synthesis(query, styleId).perform()
         }
     }
+
+    /**
+     * 朗读前的统一入口（0.42.0）：走 ZH→JA 时如果开了「中文语调」，就用带声调的朗读计划建 query。
+     *
+     * 计划里音节之间被 `、` 切开（理由见 [ZhJa.SpeechPlan]），所以建完 query 要做两件事：
+     * 1. 把声调写进 mora 音高（[ZhTone.apply]）；
+     * 2. 把我们自己插进去的那些停顿压短到 60 ms —— 引擎默认的逗号停顿约 0.3 s，
+     *    不压的话每个字之间都会拖一下，听起来像在念电报。
+     * 标点本身的停顿（plan.synthetic=false）不动。
+     *
+     * 返回是否真的用了计划，缓存键要用它。
+     */
+    private fun speechQuery(text: String, styleId: Int): AudioQuery {
+        val plan = ZhJa.speechPlan(text)
+        if (plan == null) {
+            return synthesizer.createAudioQuery(text, styleId)
+        }
+        val query = synthesizer.createAudioQuery(plan.kana, styleId)
+        ZhTone.apply(query, plan, UiPrefs.zhToneStrength(context))
+        query.accentPhrases.forEachIndexed { index, phrase ->
+            val pause = phrase.pauseMora ?: return@forEachIndexed
+            if (plan.synthetic.getOrNull(index) == true) {
+                pause.vowelLength = minOf(pause.vowelLength, 0.06)
+            }
+        }
+        return query
+    }
+
+    /** 缓存键里的语调标记：开关与强度变了必须重新合成。 */
+    private fun toneMaterial(): String =
+        if (UiPrefs.zhTone(context)) ZhTone.material(UiPrefs.zhToneStrength(context)) else "zh-tone|off"
 
     // ------------------------------------------------------------------
     // 官方 VOICEVOX ENGINE API 需要的能力（0.18.0）
@@ -358,10 +390,10 @@ class VoicevoxEngine private constructor(
             append("edited|").append(activeAcceleration.name).append('|').append(styleId).append('|')
             append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
             append(fmt(intonation)).append('|').append(fmt(volume)).append('|')
-            append(edit.material()).append('|').append(text)
+            append(edit.material()).append('|').append(toneMaterial()).append('|').append(text)
         }
         return cached("sentence", material) {
-            val query = synthesizer.createAudioQuery(text, styleId)
+            val query = speechQuery(text, styleId)
             applyEdit(query, edit)
             query.speedScale = speed
             query.pitchScale = pitch
@@ -463,10 +495,10 @@ class VoicevoxEngine private constructor(
             append(fmt(conf.lead)).append('|').append(fmt(conf.intonation)).append('|')
             append(conf.boundary).append('|').append(conf.stretch).append('|')
             append(conf.pauseContext).append('|').append(conf.timingWarp).append('|')
-            append(conf.microProsody).append('|').append(text)
+            append(conf.microProsody).append('|').append(toneMaterial()).append('|').append(text)
         }
         return cached("tts", material) {
-            val query = synthesizer.createAudioQuery(text, styleId)
+            val query = speechQuery(text, styleId)
             query.outputSamplingRate = 24000
             query.outputStereo = false
             // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2

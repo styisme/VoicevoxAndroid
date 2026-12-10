@@ -644,4 +644,7 @@
     <string name="oobe_extras_title">高速化・読み上げ・更新</string>
     <string name="oobe_extras_intro">この三つは以前は設定画面にしかありませんでした。ここで決めても、あとでいつでも変えられます。</string>
 
+    <string name="settings_zh_tone_switch">中国語の声調（実験）</string>
+    <string name="settings_zh_tone_hint">普通話の四声をピッチ目標として書き込みます。一音節ずつ別フレーズに切るため、自動韻律より細かいリズムになります。</string>
+    <string name="settings_zh_tone_value">声調の強さ：%1$s×</string>
 </resources>

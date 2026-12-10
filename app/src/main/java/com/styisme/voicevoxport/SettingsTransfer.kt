@@ -47,6 +47,8 @@ object SettingsTransfer {
         val microProsody: Boolean,
         val acceleration: String,
         val zhToJa: Boolean,
+        val zhTone: Boolean,
+        val zhToneStrength: Double,
         val autoUpdate: Boolean,
         val apiEnabled: Boolean,
         val apiPort: Int,
@@ -97,6 +99,8 @@ object SettingsTransfer {
             microProsody = tts.microProsody(),
             acceleration = if (EnginePrefs.acceleration(context) == Acceleration.GPU) "gpu" else "cpu",
             zhToJa = UiPrefs.zhToJa(context),
+            zhTone = UiPrefs.zhTone(context),
+            zhToneStrength = UiPrefs.zhToneStrength(context),
             autoUpdate = UiPrefs.autoUpdateCheck(context),
             apiEnabled = api.enabled(context),
             apiPort = api.port(context),
@@ -127,6 +131,8 @@ object SettingsTransfer {
             )
             .put("acceleration", snapshot.acceleration)
             .put("zh_to_ja", snapshot.zhToJa)
+            .put("zh_tone", snapshot.zhTone)
+            .put("zh_tone_strength", snapshot.zhToneStrength)
             .put("auto_update", snapshot.autoUpdate)
             .put(
                 "local_api",
@@ -180,6 +186,8 @@ object SettingsTransfer {
                 microProsody = tts.optBoolean("microprosody", true),
                 acceleration = if (s.optString("acceleration", "cpu") == "gpu") "gpu" else "cpu",
                 zhToJa = s.optBoolean("zh_to_ja", true),
+                zhTone = s.optBoolean("zh_tone", false),
+                zhToneStrength = s.optDouble("zh_tone_strength", 1.0).coerceIn(0.0, 2.0),
                 autoUpdate = s.optBoolean("auto_update", true),
                 apiEnabled = api.optBoolean("enabled", false),
                 apiPort = intIn(api, "port", LocalApiServer.DEFAULT_PORT, 1024, 65535),
@@ -205,6 +213,8 @@ object SettingsTransfer {
         UiPrefs.setStyleId(context, snapshot.speakStyleId)
         UiPrefs.setSingStyleId(context, snapshot.singStyleId)
         UiPrefs.setZhToJa(context, snapshot.zhToJa)
+        UiPrefs.setZhTone(context, snapshot.zhTone)
+        UiPrefs.setZhToneStrength(context, snapshot.zhToneStrength)
         UiPrefs.setAutoUpdateCheck(context, snapshot.autoUpdate)
         EnginePrefs.setAcceleration(
             context,

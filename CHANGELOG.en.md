@@ -3,7 +3,43 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.41.1 = 58); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.42.0 = 59); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.42.0] - 2026-12-10
+
+**Chinese tone prosody (experimental)**: the four Mandarin tones are written into pitch targets, so a
+Japanese voicebank no longer reads Chinese as one flat Japanese-sounding line.
+
+### Added
+
+- Regenerated the built-in reading tables **with tone digits** (`ma1` / `yin2` / `hao3` / `ma4`):
+  26,704 characters and 3,365 phrases, about 30 KB larger. Generator lives in `tools/gen-zh-assets.py`
+  (needs pypinyin at build time only).
+- `ZhJa` now also produces a speech plan: kana plus a tone per syllable plus which pauses we inserted.
+  Syllables are separated by `、` so each becomes its own accent phrase — desktop measurement showed
+  in-phrase interpolation flattens written tone targets.
+- `ZhTone`: per-tone semitone templates (T1 flat-high +2.5, T2 low-start −1.6, T3 lower −2.6,
+  T4 high-start +2.6), declination (−0.35 per syllable, capped at −3), statement fall and question rise,
+  strength 0–2. `mora.pitch` is ln(Hz), so semitones convert by `ln2/12`.
+- Settings → Chinese reading card gains a "Chinese tone prosody (experimental)" switch and strength
+  slider, **off by default**; the settings travel with export/import.
+- Inserted pauses are shortened to 60 ms, otherwise every character drags like a telegram; punctuation
+  pauses are untouched.
+
+### Notes
+
+- Applies to read-aloud paths only (chat, single sentence, system TTS); singing still uses the plain
+  kana conversion, lyrics are never split.
+- Limited by the Japanese phone inventory and mora granularity: this improves tone contrast and
+  intelligibility, it is not standard Mandarin.
+- Strength 1.0 is the measured baseline; 2.0 is deliberately exaggerated so you can confirm it moves.
+
+### Verification
+
+- 149 unit tests, 0 failures (new `ZhToneTest` 6, `ZhJaPlanTest` 4: tone directions, multi-mora
+  spread, strength 0 no-op, mismatch protection).
+- Desktop probe (Linux core 0.17.1 + `0.vvm`): unsplit phrases flatten the contour, per-syllable
+  phrases keep all four targets.
 
 ## [0.41.1] - 2026-12-10
 

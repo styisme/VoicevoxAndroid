@@ -1105,6 +1105,37 @@ Verification and limits:
 - cache benefits depend on text repetition: continuous playback, exporting all audio and TTS repeating one sentence show
   the most gain.
 
+## 7s-24. 0.42.0: writing Mandarin tones into pitch
+
+ZH→JA used to be a pure character-to-kana mapping, so tone was lost and the Japanese voicebank
+raised the whole sentence in its own pattern: "妈麻马骂" measured 0 / +4.1 / +5.5 / +5.3 semitones —
+four syllables that sound alike.
+
+### Why phrases must be split
+
+Within one accent phrase the engine interpolates and flattens written pitch targets: the whole
+sentence as one phrase gave 0 / −5.3 / −8.1 / −2.4, one phrase per syllable gave
+0 / −3.5 / −5.9 / +4.3 and kept all four targets. The speech plan therefore inserts `、` between
+syllables and shortens those inserted pauses to 60 ms so it does not sound like a telegram.
+
+### Units
+
+`mora.pitch` is ln(Hz) (`analyzeMoras` reports Hz via `exp(pitch)`), so a semitone is `ln2/12 ≈ 0.0578`,
+not 1/12. Desktop check on a steady vowel run: a pitch delta of 0.48 gave about 0.68× f0, roughly
+5.6 semitones — the right order of magnitude.
+
+### Tone templates
+
+T1 flat-high +2.5, T2 low-start −1.6, T3 lower −2.6, T4 high-start +2.6 semitones. Single-mora
+syllables take the **start** point; a midpoint would collapse T2 and T4 to the same value. Declination
+(−0.35 per syllable, capped at −3), statement fall, question rise.
+
+### Boundaries
+
+Read-aloud only (chat, single sentence, system TTS); singing keeps the plain kana conversion and
+lyrics are never split. Given the Japanese phone inventory this raises tone contrast, it is not
+standard Mandarin. Off by default, strength 0–2.
+
 ## 7s-23. 0.41.1: completing the system TTS handshake
 
 Users set the engine as preferred in system settings, left the page, and it snapped back to iFlytek;

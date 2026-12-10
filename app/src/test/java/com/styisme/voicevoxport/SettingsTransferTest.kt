@@ -32,6 +32,8 @@ class SettingsTransferTest {
         microProsody = false,
         acceleration = "gpu",
         zhToJa = false,
+        zhTone = true,
+        zhToneStrength = 1.5,
         autoUpdate = false,
         apiEnabled = true,
         apiPort = 51000,

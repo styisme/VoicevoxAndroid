@@ -263,6 +263,38 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="@string/settings_zh_switch" />
+
+                    <!-- 0.42.0：声调驱动韵律。默认关，开启后每个音节单独切短语，节奏会比自动韵律碎 -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swZhTone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/settings_zh_tone_switch" />
+
+                    <TextView
+                        android:id="@+id/zhToneHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_zh_tone_hint"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/zhToneValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderZhTone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="0.25"
+                        android:valueFrom="0"
+                        android:valueTo="2" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

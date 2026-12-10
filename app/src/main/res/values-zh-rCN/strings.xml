@@ -644,4 +644,7 @@
     <string name="oobe_extras_title">加速、读音与更新</string>
     <string name="oobe_extras_intro">这三项原来只在设置页里。现在顺手定下来，之后想改随时能改。</string>
 
+    <string name="settings_zh_tone_switch">中文语调（实验）</string>
+    <string name="settings_zh_tone_hint">把普通话四声写进音高目标。每个音节单独成短语，节奏比自动韵律碎一些。</string>
+    <string name="settings_zh_tone_value">语调强度：%1$s×</string>
 </resources>

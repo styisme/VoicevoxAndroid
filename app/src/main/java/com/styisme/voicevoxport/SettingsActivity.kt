@@ -415,7 +415,47 @@ class SettingsActivity : AppCompatActivity() {
         binding.swZhToJa.setOnCheckedChangeListener { _, checked ->
             UiPrefs.setZhToJa(this, checked)
             LogStore.add("settings", "zh_to_ja=$checked")
+            bindZhToneEnabled()
         }
+        setupZhTone()
+    }
+
+    /**
+     * 0.42.0：中文语调。开关和强度都即时写偏好，下一次合成按新参数走（缓存键里带了强度，
+     * 不会读到旧音频）。总开关关着时整组置灰——没有 ZH→JA 就没有声调可言。
+     */
+    private fun setupZhTone() {
+        binding.sliderZhTone.value = UiPrefs.zhToneStrength(this).toFloat()
+        binding.sliderZhTone.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                UiPrefs.setZhToneStrength(this, value.toDouble())
+                LogStore.add("settings", "zh_tone_strength=$value")
+                showZhToneValue()
+            }
+        }
+        binding.swZhTone.isChecked = UiPrefs.zhTone(this)
+        binding.swZhTone.setOnCheckedChangeListener { _, checked ->
+            UiPrefs.setZhTone(this, checked)
+            LogStore.add("settings", "zh_tone=$checked")
+            bindZhToneEnabled()
+        }
+        showZhToneValue()
+        bindZhToneEnabled()
+    }
+
+    private fun showZhToneValue() {
+        val value = UiPrefs.zhToneStrength(this)
+        binding.zhToneValue.text = getString(
+            R.string.settings_zh_tone_value,
+            String.format(java.util.Locale.US, "%.2f", value),
+        )
+    }
+
+    private fun bindZhToneEnabled() {
+        val enabled = UiPrefs.zhToJa(this)
+        binding.swZhTone.isEnabled = enabled
+        binding.sliderZhTone.isEnabled = enabled && UiPrefs.zhTone(this)
+        binding.zhToneValue.alpha = if (binding.sliderZhTone.isEnabled) 1f else 0.5f
     }
 
     /**

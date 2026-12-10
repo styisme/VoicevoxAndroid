@@ -39,6 +39,25 @@ object UiPrefs {
         prefs(context).edit().putBoolean("zh_to_ja", value).apply()
     }
 
+    /**
+     * 中文语调（声调驱动韵律，0.42.0）。
+     *
+     * 默认关：它靠「每个音节单独切短语」来保住四声，节奏会比自动韵律碎一点，
+     * 需要用户自己听一遍再决定要不要一直开。开了 [zhToJa] 才有意义。
+     */
+    fun zhTone(context: Context) = prefs(context).getBoolean("zh_tone", false)
+    fun setZhTone(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("zh_tone", value).apply()
+    }
+
+    /** 声调强度 0–2，默认 1.0（0 等于不启用，2 是夸张档，用来验证「是不是真的在动」）。 */
+    fun zhToneStrength(context: Context): Double =
+        prefs(context).getFloat("zh_tone_strength", 1.0f).toDouble().coerceIn(0.0, 2.0)
+
+    fun setZhToneStrength(context: Context, value: Double) {
+        prefs(context).edit().putFloat("zh_tone_strength", value.coerceIn(0.0, 2.0).toFloat()).apply()
+    }
+
     // ------------------------------------------------------------------
     // 应用内更新（0.37.0）
     // ------------------------------------------------------------------

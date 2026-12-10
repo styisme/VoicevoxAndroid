@@ -92,10 +92,14 @@ class ZhJaTest {
         assertTrue("词组表应保留三千条以上，实际 ${phraseLines.size}", phraseLines.size > 3000)
 
         val zhong = charLines.firstOrNull { it.startsWith("中\t") }
-        assertEquals("中\tzhong", zhong)
+        // 0.42.0：单字表带声调（`zhong1`），声调是中文语调的全部信息量来源
+        assertEquals("中\tzhong1", zhong)
+        val banks = charLines.firstOrNull { it.startsWith("行\t") }
+        assertTrue("多音字至少要有一个读音带上调号：$banks", banks!!.contains(Regex("[1-4]$")))
         assertTrue(
             "「银行」必须在词组表里读 hang",
-            phraseLines.any { it == "银行\tyin hang" },
+            // 0.42.0：词组表也带声调了，「银行」是 yin2 hang2
+            phraseLines.any { it == "银行\tyin2 hang2" },
         )
     }
 

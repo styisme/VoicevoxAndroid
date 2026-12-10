@@ -646,4 +646,7 @@
     <string name="oobe_extras_title">Acceleration, readings, updates</string>
     <string name="oobe_extras_intro">These three used to live only in Settings. Set them now, or change them any time later.</string>
 
+    <string name="settings_zh_tone_switch">Tone-driven prosody (experimental)</string>
+    <string name="settings_zh_tone_hint">Reads the four Mandarin tones into pitch targets. Each syllable is its own phrase, so the rhythm is choppier than automatic prosody.</string>
+    <string name="settings_zh_tone_value">Tone strength: %1$s×</string>
 </resources>
