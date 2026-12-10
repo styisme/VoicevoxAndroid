@@ -19,7 +19,7 @@ Put `sdk.dir` in `local.properties` (gitignored); CI uses `ANDROID_HOME`.
 
 ## Build
 
-The shortest path (details in [README "how to run it"](README.en.md#0-whats-in-the-repo--how-to-run-it)):
+The shortest path (details in [README "Building"](README.en.md#building)):
 
 ```bash
 tools/fetch-assets.sh                       # dictionary + voice models + onnxruntime (~440 MB)

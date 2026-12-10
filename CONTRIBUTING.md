@@ -19,7 +19,7 @@
 
 ## 构建
 
-最短路径（详见 [README「怎么跑起来」](README.md#零仓库里有什么怎么跑起来)）：
+最短路径（详见 [README「构建」一节](README.md#构建)）：
 
 ```bash
 tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime（约 440 MB）

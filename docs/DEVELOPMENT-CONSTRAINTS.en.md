@@ -1,92 +1,81 @@
 [简体中文](DEVELOPMENT-CONSTRAINTS.md) · **English** · [日本語](DEVELOPMENT-CONSTRAINTS.ja.md)
 
 > Constraint template adopted from [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines)
-> **v1.0.0** (CC BY 4.0). **The structure is unchanged**; the checkboxes and the module list are filled in for this
+> **v1.0.0** (CC BY 4.0). The structure is unchanged; the checkboxes and the module list are filled in for this
 > repository.
 
 ---
 
-# Development constraints and honest disclosure
+# Development constraints and verification boundaries
 
-This page states the actual conditions VoicevoxAndroid is built under, and where responsibility sits. It is not a disclaimer:
-it exists so a contributor can see at a glance **which conclusions were verified and which merely compiled**.
+This document states the actual development conditions, the verification methods and the responsibility boundaries of VoicevoxAndroid, so that whoever picks the project up can see at a glance which conclusions rest on measurements and which only on a compile or a unit test.
 
-## 1. Environment (ticked as it actually is)
+## 1. Environment
 
-- [x] Local JDK 17 and Android SDK 34; builds offline (`./gradlew --offline`)
-- [x] Local diff tooling; changes can be reviewed line by line
-- [x] Unit tests run locally (currently 10: 4 chunk-timeline, 5 `.ustx` parsing, 1 engine precondition)
-- [ ] Android Lint (not wired up; CI does not run it either)
-- [ ] Standard PR flow (single-maintainer repo, pushes straight to `main`)
-- [ ] Cloud-CI-only builds (local builds work; CI is the second gate)
-- [ ] Mobile-only / watch-only development
-- [x] **Direct pushes to `main` (no PR, no second reviewer)**
+- [x] Local JDK 17 and Android SDK 34, offline builds (`./gradlew --offline`)
+- [x] Local diff tools for line-by-line review
+- [x] Unit tests runnable (156 cases, 0 failures, as of 0.42.1)
+- [ ] Android Lint not wired in, not part of CI
+- [ ] No pull-request flow: solo repository, direct pushes to `main`
+- [ ] Builds do not rely on cloud CI alone (local builds work; CI is a second gate)
+- [ ] Not mobile-only development (a desktop JVM is used for offline verification)
 
-> An unticked item means **this repository cannot do it or does not do it** — not that it was forgotten.
-
-## 2. What is actually in place
+## 2. What is actually enforced
 
 ### Disclosure
 
-- [x] [`AI_DISCLOSURE.en.md`](../AI_DISCLOSURE.en.md) states the scope and rough proportion of AI involvement
-- [x] `README` and `CONTRIBUTING` link this page and the spec
-- [x] Commit messages tagged `[ai-assisted]` (since 0.19.1)
+- [x] [`AI_DISCLOSURE.md`](../AI_DISCLOSURE.md) states the scope and rough proportion of AI involvement
+- [x] `README.md` and `CONTRIBUTING.md` link to this file and to the guidelines
+- [x] Commit messages carry `[ai-assisted]` (since 0.19.1)
 
-### High-risk capabilities
+### High-risk features
 
-- [x] The local HTTP API is **off by default**; it only listens after the user enables it and sets a token
-- [x] Loopback only (`127.0.0.1` is hard-coded), never exposed to the LAN
-- [ ] A dedicated security section (no `SECURITY.md` yet; material is spread across the README and `docs/API.md`)
-- [x] Enabling it requires explicit action (switch plus port/token entry)
+- [x] The local HTTP API is off by default and must be enabled in settings, with an optional token
+- [x] It binds the loopback address only (`127.0.0.1` is hardcoded); nothing is exposed to the LAN
+- [ ] No standalone `SECURITY.md`; security notes are spread across the README and `docs/API.md`
+- [x] Enabling a high-risk feature requires explicit action (toggle plus port / token entry)
 
 ### Gates
 
-- [x] **Nothing is released unless CI compiles** (`.github/workflows/android.yml`: unit tests, trilingual docs check,
-      legal self-check, two ABIs, `zipalign -c`)
-- [x] Releases carry a version and a tag (`versionCode`/`versionName` plus a `v*` tag that creates a GitHub Release)
-- [x] `CHANGELOG.md` records every change (Chinese / English / Japanese)
+- [x] Nothing ships without CI: `.github/workflows/android.yml` runs unit tests → trilingual docs check → license check → both ABI builds → `zipalign -c`
+- [x] Artifacts carry a version and a tag (`versionCode` / `versionName` plus `v*` tag → Release)
+- [x] `CHANGELOG.md` records every change, kept in sync across Chinese, English and Japanese
 
-### Testing
+### Verification methods
 
-- [ ] **Physical device** (none available)
-- [ ] **Emulator** (the build machine has no KVM)
-- [x] **Untested parts are labelled as such** (below)
+- [x] Real-device verification: the maintainer installs every build on a MIUI / HyperOS phone, covering the main screen, conversation reading, settings and the system TTS handshake
+- [x] Desktop JVM verification: synthesis parameters, segment joining, tuning and Chinese tone numbers are exercised through the same logic on the JVM
+- [x] Unit tests cover parsing, chunking, caching, the handshake and format round-trips
+- [ ] No systematic listening comparisons, no multi-device matrix, no automated UI tests
 
-## 3. Honest statement
+## 3. Verification boundaries
 
-> **This code has never run on a physical Android device.** CI compiling means the syntax, dependencies, packaging and legal
-> self-check are correct — it does **not** mean the features work. Evaluate the risk yourself before relying on it.
+> A green CI run means the syntax, dependencies, packaging and license checks pass; passing on a real device means this build works in the maintainer's hands. Neither covers every ROM, every device or every usage path.
 
-Specifically, these are unverified on hardware:
+Specifically, the following still lack broad physical-device verification:
 
-- `MediaPlayer` render-while-playing and `MediaCodec` decoding of imported audio: compile-time only;
-- `TtsService` being called from third-party apps: unverified;
-- Export through the Storage Access Framework, writing large files: unverified;
-- Gestures (piano-roll zoom, long-press drag): unverified;
-- **An intermittent crash when exporting the singing WAV is not yet diagnosed**: 0.19.1 persists a crash log and adds
-  "Share diagnostics" so we can get a real stack trace.
-
-One more note: the local API port and token fields are always visible, but the server itself does not start by default.
+- Audio imported through `MediaCodec`: depends on the device decoder and has only been spot-checked on individual models;
+- SAF export with large files and third-party document providers (cloud drives, file managers): spot-checked, not guaranteed for every implementation;
+- Multi-track mixing and MP3 encoding: judged by parameter correctness, not by blind listening;
+- Gesture edge cases (extreme zoom, long-press dragging, cross-track selection): spot-checked, long-tail issues may remain;
+- System TTS being called by third-party apps: verified on a few reading apps only.
 
 ## 4. Sensitive modules
 
-| Module | Status |
-|---|---|
-| `VoicevoxEngine` (JNI boundary, `@Synchronized` serialisation) | CI compile only — native cannot run here |
-| `EngineApi` / `EngineApiService` (local HTTP protocol parsing) | CI compile only; never driven by a real client |
-| `SongRenderer` / export writing (paths, WAV header, chunk stitching) | CI + unit tests; **export crash undiagnosed** |
-| `TtsService` (system read-aloud entry point) | unverified |
-| `.github/workflows/android.yml` (release script, signing) | executed in CI; `apksigner verify` confirms the release cert |
-| `copyLegalDocs` / `LicenseActivity` (terms shipped in the APK) | checked item by item in CI |
+| Module | Verification |
+| --- | --- |
+| `VoicevoxEngine` (JNI boundary, serialization) | ✅ Reading and synthesis work on device; the native layer comes from the official AAR |
+| `LocalApiServer` (local HTTP handling) | ✅ Self-check endpoints and a real UtauTTS link were exercised; the peer still has to allow cleartext itself |
+| `SongRenderer` / `SongExporter` (segmentation, WAV header, joining, MP3) | ✅ Unit tests plus device export; no known crash since the 0.27.0 rewrite |
+| `TtsService` / `TtsCompat` (system TTS entry and handshake) | ✅ Verified on device: the preferred engine persists, the default language state is correct, the sample plays (since 0.42.1) |
+| `ProjectBinder` / `UstxFile` / `UstFile` / `VvProj` (format round-trips) | ✅ Covered by unit tests, with program-generated samples |
+| `.github/workflows/android.yml` (release script, signing injection) | ✅ Runs in CI; `apksigner verify` confirmed the release certificate |
+| `copyLegalDocs` / `LicenseActivity` (bundled terms) | ✅ Checked item by item by the verification script |
 
-> "Compile only" or "unverified" does **not** mean "must not ship", but do assess the risk.
+> A ✅ only means verification passed within the scope above; it does not mean equivalence on every device.
 
-## 5. We admit this is imperfect
+## 5. Trade-offs under constraints
 
-Formal PR flow, line-by-line review, local static analysis — a single-maintainer, no-hardware repository may **lack all of
-them**.
+A solo-maintained repository without code review or static analysis will lack some formal quality processes. This project carries the substantive responsibility with disclosure, the gates it can afford, high-risk features off by default and explicit marking of unverified areas — rather than claiming every formal responsibility has been met.
 
-We carry the substance through **disclosure + the gates we can build + off-by-default**, instead of pretending to satisfy
-every procedural requirement.
-
-That is a choice made under constraint, not a rejection of the standard.
+That is a choice under constraints, not a rejection of the standard.

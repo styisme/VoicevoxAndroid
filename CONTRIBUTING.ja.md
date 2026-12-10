@@ -19,7 +19,7 @@ VoicevoxAndroid を改善するために時間を割いてくださりありが�
 
 ## ビルド
 
-最短経路（詳細は [README「動かし方」](README.ja.md#0-リポジトリの中身と動かし方)）：
+最短経路（詳細は [README「ビルド」](README.ja.md#ビルド)）：
 
 ```bash
 tools/fetch-assets.sh                       # 辞書 + 音声モデル + onnxruntime（約 440 MB）
