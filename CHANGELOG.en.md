@@ -3,7 +3,36 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.42.0 = 59); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.42.1 = 60); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.42.1] - 2026-12-10
+
+Fixes the **second handshake** of system speech: MIUI / HyperOS text-to-speech kept showing
+"Default language status: Chinese (China) not supported" with the sample greyed out. 0.41.1 only fixed the
+return code; two more things were still broken.
+
+### Fixed
+
+- **Placeholder voices could not be resolved**: the system's `setLanguage()` chain is
+  `isLanguageAvailable → getDefaultVoiceNameFor → **loadVoice** → getVoices()`, and any ERROR from `loadVoice`
+  becomes `LANG_NOT_SUPPORTED`. For the few seconds after the engine binds, before `voiceStyles` is enumerated
+  (the first launch unpacks 100+ MB), `resolveStyleId("voicevox-ja-zh")` returned null, so the page showed
+  "not supported" from the moment it opened and never recovered. Placeholder names now resolve to the sentinel
+  `-1`, `loadVoice` succeeds, and synthesis falls back to "the voicebank chosen in Settings → the engine's first style".
+- **Country codes were only accepted as two letters**: the framework passes ISO 3166-1 alpha-3 (`zho` / `CHN`);
+  0.41.1 compared `CHN` against `CN`, never matched, and degraded to `LANG_AVAILABLE`. `CHN→CN`, `JPN→JP`,
+  `USA→US` are now normalised and a full language+country match reports 3.
+
+### Implementation
+
+- The decisions and naming moved into pure logic `TtsCompat` (`availability` / `normalizeCountry` /
+  `isPlaceholderVoice` / `styleIdOf`); `TtsService` only delegates.
+- New `TtsCompatTest` (7 cases): ISO3/ISO2 normalisation, exact match → 3, language-only or other country → 1,
+  unknown language → 0, placeholder names per language, placeholders resolve before warm-up, real and unknown names.
+
+### Verification
+
+- **156 unit tests, 0 failures**; both ABIs build; the signing certificate is unchanged from 0.42.0.
 
 ## [0.42.0] - 2026-12-10
 

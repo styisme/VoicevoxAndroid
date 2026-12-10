@@ -93,9 +93,11 @@ class TtsService : TextToSpeechService() {
         val list = mutableListOf<Voice>()
         val styles = voiceStyles
         if (styles.isEmpty()) {
-            // 引擎还没预热好：给三条占位，语种齐全，系统不会因此判「不支持」
+            // 引擎还没预热好：给三条占位，语种齐全，系统不会因此判「不支持」。
+            // 0.42.1 起名字由 TtsCompat 统一生成，并与 onGetDefaultVoiceNameFor() 对齐；
+            // 关键不在名字本身，而在这条名字**必须能被 loadVoice 接受**（见 resolveStyleId）。
             TTS_LANGUAGES.forEach { spec ->
-                list.add(newVoice("voicevox-ja${spec.suffix}", spec.locale, null))
+                list.add(newVoice(TtsCompat.placeholderVoiceName(spec.suffix), spec.locale, null))
             }
             return list
         }
@@ -139,12 +141,14 @@ class TtsService : TextToSpeechService() {
      */
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
         val spec = specOf(lang) ?: return TextToSpeech.LANG_NOT_SUPPORTED
-        val c = country?.uppercase(Locale.ROOT).orEmpty()
-        return when {
-            c.isEmpty() -> TextToSpeech.LANG_AVAILABLE                 // 1：只有语言
-            c == spec.country -> TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE // 3：完全匹配
-            else -> TextToSpeech.LANG_AVAILABLE                        // 1：国家不同，仍可回退
-        }
+        // 0.42.1：国家码按 ISO 3166-1 alpha-3 + alpha-2 两种写法都认。
+        // 系统（含 MIUI/HyperOS）传进来的是 `zho-CHN`，0.41.1 只认 `CN`，
+        // 于是「完全匹配」判不出来、退化成了 1；判定逻辑收在 TtsCompat 里，有单测钉着。
+        return TtsCompat.availability(
+            languageMatched = true,
+            country = country,
+            expectedCountry = spec.country,
+        )
     }
 
     override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int {
@@ -156,8 +160,9 @@ class TtsService : TextToSpeechService() {
     override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String? {
         val spec = specOf(lang) ?: return null
         val styles = voiceStyles
-        // 引擎没预热好时给占位名，系统下次枚举会拿到真实列表
-        if (styles.isEmpty()) return "voicevox-ja${spec.suffix}"
+        // 引擎没预热好时给占位名，系统下次枚举会拿到真实列表；
+        // 占位名必须与 onGetVoices() 里那几条**完全一致**，否则系统按名字回查会落空。
+        if (styles.isEmpty()) return TtsCompat.placeholderVoiceName(spec.suffix)
         val first = styles.firstOrNull() ?: return null
         return "voicevox-${first.styleId}${spec.suffix}"
     }
@@ -176,14 +181,19 @@ class TtsService : TextToSpeechService() {
         return TextToSpeech.SUCCESS
     }
 
-    private fun resolveStyleId(voiceName: String?): Int? {
-        val name = voiceName ?: return null
-        val body = name.removePrefix("voicevox-")
-        if (body == "ja" || body == "ja-zh" || body == "ja-en") return voiceStyles.firstOrNull()?.styleId
-        // 去掉语种后缀：voicevox-3 / voicevox-3-zh / voicevox-3-en 都指向同一个 styleId 3
-        val id = body.substringBefore('-').toIntOrNull() ?: return null
-        return id.takeIf { candidate -> voiceStyles.any { it.styleId == candidate } }
-    }
+    /**
+     * voice 名字 → styleId。
+     *
+     * 0.42.1 的关键修复：**引擎预热未完成时，占位名也必须能解析出一个非 null 值**。
+     * 系统 `TextToSpeech.setLanguage()` 的链路是
+     * `isLanguageAvailable → getDefaultVoiceNameFor → loadVoice → getVoices()`，
+     * 只要 `loadVoice` 回 ERROR 就判 `LANG_NOT_SUPPORTED`——
+     * MIUI/HyperOS 的「默认语言状态：不支持中文（中国）」与「聆听示例」置灰就是这么来的。
+     * 旧实现返回 null，于是页面一打开（引擎还在解压资产）就是「不支持」，且不会自己恢复。
+     * 现在返回 [TtsCompat.PENDING_STYLE]，loadVoice 放行，合成时再回落到真实音色。
+     */
+    private fun resolveStyleId(voiceName: String?): Int? =
+        TtsCompat.styleIdOf(voiceName, voiceStyles.map { it.styleId })
 
     /** 系统当前语言（取配置里的第一条），只用来把对应语种的 voice 排到最前。 */
     private fun systemLanguage(): String {
@@ -255,7 +265,9 @@ class TtsService : TextToSpeechService() {
         // 音色优先级：系统里选的 Voice > 本应用设置页选的声库 > 引擎第一个 style
         val configured = TtsPrefs.of(this).styleId()
         val available = engine.styles
-        val styleId = resolveStyleId(loadedVoiceName)
+        // 占位音色（TtsCompat.PENDING_STYLE = -1）只是为了让系统 loadVoice 通过，
+        // 真正合成时按「设置页选的声库 → 引擎第一个 style」回落。
+        val styleId = resolveStyleId(loadedVoiceName)?.takeIf { it >= 0 }
             ?: configured.takeIf { id -> id != -1 && available.any { it.styleId == id } }
             ?: available.firstOrNull()?.styleId
         if (styleId == null) {

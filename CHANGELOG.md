@@ -3,7 +3,35 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.42.0 = 59），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.42.1 = 60），不套 `主*10000+次*100+修订` 那套。
+
+## [0.42.1] - 2026-12-10
+
+修系统朗读的**第二层握手**：MIUI / HyperOS 的「文本转语音」页一直显示「默认语言状态：不支持中文（中国）」，
+「聆听示例」也跟着置灰——0.41.1 只修了返回码，还有两条没修到。
+
+### 修复
+
+- **占位音色的名字解析不出来**：系统 `setLanguage()` 的链路是
+  `isLanguageAvailable → getDefaultVoiceNameFor → **loadVoice** → getVoices()`，只要 `loadVoice`
+  回 ERROR 就判 `LANG_NOT_SUPPORTED`。引擎刚绑定、`voiceStyles` 还没枚举出来的那几秒
+  （首次启动要解压一百多兆资产），旧实现让 `resolveStyleId("voicevox-ja-zh")` 返回 null，
+  于是页面一打开就是「不支持」，而且不会自己恢复。现在占位名返回哨兵 `-1`，
+  `loadVoice` 放行，真正合成时再回落到「设置页选的声库 → 引擎第一个 style」。
+- **国家码只认了两字母**：框架传给引擎的是 ISO 3166-1 alpha-3（`zho` / `CHN`），
+  0.41.1 拿 `CHN` 跟 `CN` 比，判不出「完全匹配」，退化成了 `LANG_AVAILABLE`。
+  现在 `CHN→CN`、`JPN→JP`、`USA→US` 一并归一化，语言+国家完全匹配如实返回 3。
+
+### 实现
+
+- 判定与命名抽成纯逻辑 `TtsCompat`（`availability` / `normalizeCountry` / `isPlaceholderVoice` /
+  `styleIdOf`），`TtsService` 只做转发，不再在 Android 类里散落判断。
+- 新增 `TtsCompatTest`（7 例）：ISO3/ISO2 归一化、完全匹配给 3、只给语言或国家不同给 1、
+  未知语种给 0、占位名分语种识别、预热前占位名仍可解析、真实名字与未知名字的边界。
+
+### 验证
+
+- 单测 **156 例 0 失败**；双 ABI release 包构建通过，签名与 0.42.0 相同。
 
 ## [0.42.0] - 2026-12-10
 
