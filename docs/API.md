@@ -1,6 +1,6 @@
 # 本地 API 文档
 
-**简体中文** · [English](API.en.md) · [日本語](API.ja.md)
+**简体中文** · [繁體中文](API.zh-TW.md) · [English](API.en.md) · [日本語](API.ja.md) · [한국어](API.ko.md)
 
 App 内置一个 HTTP 服务端（`LocalApiServer`），**只监听 `127.0.0.1`**，默认端口 `8765`。
 同一个端口上跑两套协议：
@@ -83,6 +83,9 @@ curl -s "http://127.0.0.1:8765/synthesis?speaker=2" \
 AudioQuery 字段（与官方一致）：`accent_phrases[]`（`moras[]`、`accent`、`pause_mora`、
 `is_interrogative`）、`speedScale`、`pitchScale`、`intonationScale`、`volumeScale`、
 `prePhonemeLength`、`postPhonemeLength`、`outputSamplingRate`（固定 24000）、`outputStereo`（固定 false）、`kana`。
+
+> 应用内的韵律编辑（句界 / 声调核 / 逐音节长度）只作用于本机朗读与 `.vvproj` 导出，**没有**对应的 HTTP 端点；
+> 客户端要改韵律，直接改 AudioQuery 的 `accent_phrases` 即可。
 
 `is_kana=true` 时文本按 AquesTalk 风假名写法解析，**必须带重音位置**，例如 `コン'ニチワ`；
 写成 `コンニチワ` 会 422（`accent not found in accent phrase`）。

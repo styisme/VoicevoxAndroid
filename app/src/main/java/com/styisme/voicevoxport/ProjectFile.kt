@@ -146,6 +146,15 @@ object ProjectFile {
                         .put("delay", round(note.vibratoDelay)),
                 )
             }
+            // 0.45.0：只有真的改过音素长度才写，老版本打开工程也不会被塞一堆 1.0
+            if (note.hasPhonemeScale) {
+                json.put(
+                    "phoneme",
+                    JSONObject()
+                        .put("consonant", round(note.consonantScale))
+                        .put("vowel", round(note.vowelScale)),
+                )
+            }
             array.put(json)
         }
         return array
@@ -256,6 +265,8 @@ object ProjectFile {
                     vibratoDepth = item.optJSONObject("vibrato")?.let { v -> v.optDouble("depth", 0.0) } ?: 0.0,
                     vibratoRate = item.optJSONObject("vibrato")?.let { v -> v.optDouble("rate", 5.5) } ?: 5.5,
                     vibratoDelay = item.optJSONObject("vibrato")?.let { v -> v.optDouble("delay", 0.2) } ?: 0.2,
+                    consonantScale = item.optJSONObject("phoneme")?.let { v -> v.optDouble("consonant", 1.0) } ?: 1.0,
+                    vowelScale = item.optJSONObject("phoneme")?.let { v -> v.optDouble("vowel", 1.0) } ?: 1.0,
                 )
                 is JSONArray -> SongNote(
                     position = item.optInt(0, 0),

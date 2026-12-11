@@ -1,6 +1,6 @@
 # Local API reference
 
-[简体中文](API.md) · **English** · [日本語](API.ja.md)
+[简体中文](API.md) · [繁體中文](API.zh-TW.md) · **English** · [日本語](API.ja.md) · [한국어](API.ko.md)
 
 The app embeds an HTTP server (`LocalApiServer`) that **binds to `127.0.0.1` only**, default port `8765`. Two protocols run on
 the same port:
@@ -84,8 +84,51 @@ AudioQuery fields (same as upstream): `accent_phrases[]` (`moras[]`, `accent`, `
 `speedScale`, `pitchScale`, `intonationScale`, `volumeScale`, `prePhonemeLength`, `postPhonemeLength`,
 `outputSamplingRate` (fixed 24000), `outputStereo` (fixed false), `kana`.
 
+> In-app prosody editing (phrase boundaries, accent nucleus, per-mora lengths) only affects reading on the device and `.vvproj`
+> export; there is **no** matching HTTP endpoint. A client that wants different prosody edits `accent_phrases` in the AudioQuery
+> directly.
+
 With `is_kana=true` the text is parsed as AquesTalk-style kana and **must carry the accent position**, e.g. `コン'ニチワ`;
 writing `コンニチワ` returns 422 (`accent not found in accent phrase`).
+
+### Presets and engine settings (0.44.0)
+
+| Method | Path | Parameters / body |
+| --- | --- | --- |
+| GET | `/presets` | none → `[{id, name, speaker_uuid, style_id, speedScale, pitchScale, intonationScale, volumeScale, prePhonemeLength, postPhonemeLength}]` |
+| POST | `/add_preset` | body is one Preset JSON; `id` is allocated when omitted → 204 |
+| POST / DELETE | `/delete_preset` | `preset_id` → 204; 404 when absent |
+| POST | `/audio_query_from_preset` | `preset_id`, `text` → AudioQuery |
+| GET | `/setting` | → `{use_gpu: bool}` (reads the app's acceleration preference) |
+| POST | `/setting` | `{"use_gpu": bool}` → 204 |
+
+A `/setting` write only stores the preference; it does **not** rebuild the backend inside the request, because a rebuild takes seconds and the client would only see a timeout. Switching on the settings page applies immediately, otherwise it applies at the next launch.
+
+### MCP (0.44.0)
+
+`POST /mcp` speaks JSON-RPC 2.0 on the same port as every other endpoint (8765 by default):
+
+| Method | Notes |
+| --- | --- |
+| `initialize` | returns `protocolVersion` (`2025-06-18`), `capabilities.tools`, `serverInfo` |
+| `tools/list` | `list_speakers`, `audio_query`, `synthesis`, `user_dict_list`, `user_dict_add` |
+| `tools/call` | dispatch by tool name, result in `content[0].text`; failures set `isError: true` |
+
+`synthesis` returns `{wav_base64, bytes, sample_rate: 24000}`. `resources/*`, `prompts/*` and SSE progress **are not implemented** and answer `-32601`. Notifications (requests without an `id`) return no content, and the HTTP layer answers 202.
+
+### User dictionary (0.43.0)
+
+| Method | Path | Parameters / body |
+| --- | --- | --- |
+| GET | `/user_dict` | none → `{uuid: {word, pronunciation, accent_type, word_type, priority}}` |
+| POST | `/user_dict` | `word` (also accepts the old name `surface`), `pronunciation`, `accent_type`, `word_type`, `priority` → uuid string |
+| PUT | `/user_dict_word` | `uuid` plus the fields to change → 204; 404 when the uuid is unknown |
+| DELETE | `/user_dict_word` | `uuid` → 204; 404 when the uuid is unknown |
+| POST | `/import_user_dict` | body in the same shape as above, `override=true/false` → 204 |
+
+`pronunciation` must be katakana (hiragana or kanji gives 422 `invalid_pronunciation`). `word_type` is `PROPER_NOUN` / `COMMON_NOUN` / `VERB` / `ADJECTIVE` / `SUFFIX`, `priority` is 0–10. Entries replace text **before** synthesis by longest match; at equal length the higher `priority` wins.
+
+**Difference from upstream**: upstream hands the dictionary to Open JTalk during analysis, so it also changes accent nuclei. This port replaces at the text layer, so `accent_type` is stored and returned but takes **no part in accent computation**. Requests with `is_kana=true` are already kana and are not replaced a second time.
 
 ### Singing
 
@@ -119,7 +162,7 @@ be different styleIds — in `s0.vvm` the teacher is 波音リツ (6000) and the
 ```
 
 Common status codes: 400 missing/malformed parameter, 404 unknown style or character, 405 wrong method, 422 kana parsing
-failure, 501 not implemented (`/import_user_dict`), 503 engine not ready (no `.vvm` loaded yet).
+failure, 501 not implemented (a few endpoints), 503 engine not ready (no `.vvm` loaded yet).
 
 ## UtauTTS `/v1` protocol
 

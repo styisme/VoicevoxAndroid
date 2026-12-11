@@ -1,6 +1,6 @@
 # Third-party components and licenses
 
-[简体中文](THIRD-PARTY-NOTICES.md) · **English** · [日本語](THIRD-PARTY-NOTICES.ja.md)
+[简体中文](THIRD-PARTY-NOTICES.md) · [繁體中文](THIRD-PARTY-NOTICES.zh-TW.md) · **English** · [日本語](THIRD-PARTY-NOTICES.ja.md) · [한국어](THIRD-PARTY-NOTICES.ko.md)
 
 This repository contains **source code plus Gradle/AAR dependencies only**. The large binary assets needed at runtime (voice
 models, dictionary) are fetched by `tools/fetch-assets.sh` from upstream official releases and are not committed — single files

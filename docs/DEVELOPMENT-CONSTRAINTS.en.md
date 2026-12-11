@@ -1,4 +1,4 @@
-[简体中文](DEVELOPMENT-CONSTRAINTS.md) · **English** · [日本語](DEVELOPMENT-CONSTRAINTS.ja.md)
+[简体中文](DEVELOPMENT-CONSTRAINTS.md) · [繁體中文](DEVELOPMENT-CONSTRAINTS.zh-TW.md) · **English** · [日本語](DEVELOPMENT-CONSTRAINTS.ja.md) · [한국어](DEVELOPMENT-CONSTRAINTS.ko.md)
 
 > Constraint template adopted from [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines)
 > **v1.0.0** (CC BY 4.0). The structure is unchanged; the checkboxes and the module list are filled in for this
@@ -14,7 +14,7 @@ This document states the actual development conditions, the verification methods
 
 - [x] Local JDK 17 and Android SDK 34, offline builds (`./gradlew --offline`)
 - [x] Local diff tools for line-by-line review
-- [x] Unit tests runnable (157 cases, 0 failures, as of 0.42.2)
+- [x] Unit tests runnable (201 cases, 0 failures, as of 0.45.0)
 - [ ] Android Lint not wired in, not part of CI
 - [ ] No pull-request flow: solo repository, direct pushes to `main`
 - [ ] Builds do not rely on cloud CI alone (local builds work; CI is a second gate)
@@ -58,7 +58,9 @@ Specifically, the following still lack broad physical-device verification:
 - SAF export with large files and third-party document providers (cloud drives, file managers): spot-checked, not guaranteed for every implementation;
 - Multi-track mixing and MP3 encoding: judged by parameter correctness, not by blind listening;
 - Gesture edge cases (extreme zoom, long-press dragging, cross-track selection): spot-checked, long-tail issues may remain;
-- System TTS being called by third-party apps: verified on a few reading apps only.
+- System TTS being called by third-party apps: verified on a few reading apps only;
+- Prosody editing (phrase split / merge, accent nucleus, per-mora lengths): the model and its JSON round-trip are unit-tested, but whether core accepts the rebuilt AudioQuery after a split is only guarded by a `runCatching` validation — listening checks on device are still pending;
+- Per-phoneme singing lengths: the resampling maths is unit-tested, but whether core actually copies the `Score` note id into `FramePhoneme.noteId` has not been confirmed on a device; where the id is missing the multiplier silently does nothing.
 
 ## 4. Sensitive modules
 
@@ -69,6 +71,8 @@ Specifically, the following still lack broad physical-device verification:
 | `SongRenderer` / `SongExporter` (segmentation, WAV header, joining, MP3) | ✅ Unit tests plus device export; no known crash since the 0.27.0 rewrite |
 | `TtsService` / `TtsCompat` (system TTS entry and handshake) | ✅ Verified on device: the preferred engine persists, the default language state is correct, the sample plays (since 0.42.1) |
 | `ProjectBinder` / `UstxFile` / `UstFile` / `VvProj` (format round-trips) | ✅ Covered by unit tests, with program-generated samples |
+| `Prosody.kt` (phrase split / merge, accent nucleus, JSON round-trip, `.vvproj` query parsing) | ✅ Unit tests only (13 cases); AudioQuery reconstruction on device not yet listened to |
+| `SongPhonemes.kt` (per-phoneme lengths, frame resampling) | ✅ Unit tests only (8 cases); depends on core filling in `FramePhoneme.noteId` |
 | `.github/workflows/android.yml` (release script, signing injection) | ✅ Runs in CI; `apksigner verify` confirmed the release certificate |
 | `copyLegalDocs` / `LicenseActivity` (bundled terms) | ✅ Checked item by item by the verification script |
 

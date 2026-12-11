@@ -26,10 +26,20 @@ data class VoiceEdit(
     val moraPitch: Map<Int, Double> = emptyMap(),
     /** 逐音节额外时长倍率，key = 音节序号。 */
     val moraLength: Map<Int, Double> = emptyMap(),
+    /**
+     * 手动改过的韵律结构（0.45.0）：切分/合并/声调核/辅音元音停顿长度，JSON 形态见 [ProsodyModel.toJson]。
+     *
+     * 为什么单独存一份而不是塞进上面几张表：切分与合并会改变「哪几个音节属于同一句」，
+     * 这是结构信息，不是逐音节的数值偏移；把它压成 map 会让「第几个音节」在不同结构里指代不同东西。
+     */
+    val prosody: String? = null,
 ) {
     val isEmpty: Boolean
         get() = pitchSemitones == 0.0 && lengthScale == 1.0 &&
-            moraPitch.isEmpty() && moraLength.isEmpty()
+            moraPitch.isEmpty() && moraLength.isEmpty() && prosody.isNullOrBlank()
+
+    /** 反序列化手动韵律；解析失败按「没有手动韵律」处理，不让一条坏草稿挡住合成本身。 */
+    fun prosodyModel(): ProsodyModel? = ProsodyModel.fromJson(prosody)
 
     /** 表面上看不出改动、但语义上是「手动编辑过」——手动编辑过的卡片要整句合成，下标才对得上。 */
     val isEdited: Boolean get() = !isEmpty

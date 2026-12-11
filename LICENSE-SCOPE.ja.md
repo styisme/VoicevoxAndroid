@@ -1,6 +1,6 @@
 # ライセンスの適用範囲
 
-[简体中文](LICENSE-SCOPE.md) · [English](LICENSE-SCOPE.en.md) · **日本語**
+[简体中文](LICENSE-SCOPE.md) · [繁體中文](LICENSE-SCOPE.zh-TW.md) · [English](LICENSE-SCOPE.en.md) · **日本語** · [한국어](LICENSE-SCOPE.ko.md)
 
 1 つの APK には出所の異なる 4 種類が入っています：本プロジェクトのコード、VOICEVOX CORE のバイナリ、VOICEVOX の音声モデル、
 Open JTalk の辞書。これらは**同一のライセンスではありません**。このページで境界を明確にし、「本プロジェクトは MIT」が
@@ -16,7 +16,7 @@ Open JTalk の辞書。これらは**同一のライセンスではありませ�
 MIT、[LICENSE](./LICENSE) 参照（日本語参考訳：[LICENSE.ja.md](./LICENSE.ja.md)、英語原文が優先）。対象：
 
 - `app/src/main/java/com/styisme/voicevoxport/**`（Kotlin ソース）
-- `app/src/main/res/**`（レイアウト、3 言語の文言、テーマ）
+- `app/src/main/res/**`（レイアウト、5 言語の文言、テーマ）
 - `*.gradle.kts`、`gradle/`、`tools/`
 - `README.md`、`docs/`、本ファイルとその他のドキュメント
 

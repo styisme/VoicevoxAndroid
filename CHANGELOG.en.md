@@ -1,9 +1,51 @@
 # Changelog
 
-[简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
+[简体中文](CHANGELOG.md) · [繁體中文](CHANGELOG.zh-TW.md) · **English** · [日本語](CHANGELOG.ja.md) · [한국어](CHANGELOG.ko.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.44.0 = 63); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.45.0 = 64); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.45.0] - 2026-12-11
+
+Clears all four items that 0.44.0 listed as "not in this release": **prosody editing**, **per-phoneme singing lengths**, **per-mora detail from `.vvproj`**, and a **Traditional Chinese and Korean interface**.
+
+### Added: prosody editing
+
+The editor no longer mutates the JNI `AudioQuery` directly. A serialisable data model is the single source of truth instead — `ProsodyMora` / `ProsodyPhrase` / `ProsodyModel` in `Prosody.kt` — so phrase boundaries, the accent nucleus and per-mora lengths survive in drafts and project files, and can be verified case by case in JVM tests.
+
+- **Split a phrase**: cut before the selected mora. The left nucleus clamps to the left phrase length; the right nucleus becomes `accent − left length`, clamped. Pause and interrogative marker follow the right phrase, and the left phrase sets `pause = null`.
+- **Merge phrases**: join two adjacent phrases with the nucleus `a1 + a2 − 1`, clamped; the pause comes from the right phrase. Merging the last phrase is a no-op.
+- **Move the nucleus**: shift it one mora left or right, with morae before the nucleus shown in bold, so it is obvious where the stress falls.
+- **Per-mora lengths**: three sliders for consonant 0–300 ms, vowel 20–1000 ms and pause 0–2000 ms; morae without a consonant disable the consonant slider. Ranges are clamped inside `withMoraLengths` / `withPauseLength` rather than relying on the UI.
+- **Where it lands**: `VoiceEdit` gains a `prosody` field. `synthesizeEdited` applies `ProsodyModel.applyTo(query, model)` before any other edit, and `.vvproj` export rebuilds from the same model, so manual phrase boundaries and nuclei reach downstream tools.
+- **Reset**: the editor keeps the auto-analysed result and a "changed" flag, writes nothing into project files when untouched, and can return to the automatic result in one tap.
+
+### Added: singing
+
+- **Per-phoneme lengths**: with notes selected, set "Consonant ×" and "Vowel ×" (0.2–4.0). `SongScore.toEngineScore()` assigns a stable id to every voiced note (`n$index`), core copies it into `FramePhoneme.noteId`, and `SongPhonemes.apply()` rewrites `frameLength` per note before rebuilding f0 and volume. Multipliers are applied after `createSingFrameQuery` and before tuning is written, so tuning curves stay on the right frame numbers.
+- **Frame resampling**: `resample()` is a pure, testable function (nearest neighbour) mapping an old frame sequence onto a new length, filling out-of-range points with a fallback.
+- **Project round trip**: `.vvmproj` gains `"phoneme": {"consonant", "vowel"}`, written only when actually changed; the 1.0 default is not stored.
+
+### Added: per-mora detail from `.vvproj`
+
+- Importing `.vvproj` no longer discards the `query` field: `VvProj.Item` keeps the raw query string and `ProsodyModel.fromQueryJson()` parses its camelCase form (`accent`, `moras`, `pauseMora`, `isInterrogative`) straight into an editable model. A whole project object or a single query both parse; bad data returns null instead of throwing.
+
+### Added: languages
+
+- **Traditional Chinese** (`values-zh-rTW`): all 649 strings generated from the simplified set with OpenCC `s2twp`, using Taiwan terminology (軟體, 設定, 快取, 聲庫).
+- **Korean** (`values-ko`): 649 strings translated by hand, following the terminology already used in the UI (음성 엔진, 모라, 억양).
+- The language picker, first-run setup and settings page each gain two entries; `SettingsTransfer` includes them in its allow-list, so a settings export never drops the language.
+- `LocaleUtil` fallbacks: `zh-TW` falls back to `zh` for voicebank names (no dedicated Japanese-to-Traditional transcription), `ko` falls back to `en` (upstream has no Korean character names). `zh-TW` / `zh-Hant` is checked before `zh`, otherwise Traditional is swallowed as Simplified.
+
+### Not in this release
+
+- **Engine port / thread count / background start-stop**: needs safe in-process engine rebuilds, which touches the serial queue and the TTS service.
+- **Automatic voicebank catalogue updates**: needs a new catalogue source and verification strategy, so a half-updated catalogue cannot mark installed voicebanks as unknown.
+
+### Verification
+
+- New `ProsodyTest` (13 cases: splits keep every mora, pause follows the right phrase, nucleus conversion, out-of-range rejection, merged nucleus addition and clamping, merging the last phrase is a no-op, nucleus and length clamping, JSON round trip, bad JSON, `fromQueryJson`, empty query) and `SongPhonemesTest` (8 cases: vowel test, equal-length / stretch / compress resampling, out-of-range fallback, empty input, only notes with multipliers collected, no multiplier means no work). Total **201 tests, 0 failures**.
+- Boundaries: `ProsodyModel.applyTo` wraps the final `query.validate()` in `runCatching` and falls back silently instead of interrupting reading; per-phoneme lengths depend on core filling in `noteId`, and everything beyond the pure computation is covered by JVM tests only — on-device listening checks are still pending.
 
 ## [0.44.0] - 2026-12-11
 

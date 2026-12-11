@@ -84,6 +84,9 @@ object SongRenderer {
                     try {
                         val engineScore: Score = chunk.score.toEngineScore()
                         val query = engine.createSingFrameQuery(engineScore, teacherStyleId)
+                        // 0.45.0：先把逐音素的辅音/元音长度改掉（会重建 f0/volume 数组），
+                        // 再叠加调音曲线——顺序反了的话曲线会留在旧帧号上，拉长的音会跑调。
+                        SongPhonemes.apply(query, chunk.score)
                         onPitch?.invoke(query, chunk)
                         val bytes = engine.frameSynthesize(query, singerStyleId)
                         if (key != null) cache.put(key, bytes)

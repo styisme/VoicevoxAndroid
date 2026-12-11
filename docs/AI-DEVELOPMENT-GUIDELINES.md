@@ -1,11 +1,11 @@
-**简体中文** · [English](AI-DEVELOPMENT-GUIDELINES.en.md) · [日本語](AI-DEVELOPMENT-GUIDELINES.ja.md)
+**简体中文** · [繁體中文](AI-DEVELOPMENT-GUIDELINES.zh-TW.md) · [English](AI-DEVELOPMENT-GUIDELINES.en.md) · [日本語](AI-DEVELOPMENT-GUIDELINES.ja.md) · [한국어](AI-DEVELOPMENT-GUIDELINES.ko.md)
 
 > 本文件是 [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines) **v1.0.0** 的采纳副本
 > （原文 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，署名：styisme）。**条款一字未改**，只做两件事：
 > 裁掉本仓库不用的语种、把交叉链接指向同目录文件。规范有更新时以上游为准。
 
 > ⚠️ **AI 生成声明**
-> 本文档（含规范文本与模板）由 AI 起草生成，并经人工审阅定稿。我们以身作则，践行本规范所倡导的透明度原则。
+> 本文档（含规范文本与模板）由 AI 起草生成，并经人工审阅定稿。本仓库以此践行规范所倡导的透明度原则。
 
 > 💡 **开发环境约束：** 若本项目受硬件或环境限制未能完成全量测试，请查看 [开发环境约束说明](DEVELOPMENT-CONSTRAINTS.md)。
 

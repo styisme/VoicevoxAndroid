@@ -1,9 +1,9 @@
 # Contributing
 
-**简体中文** · [English](CONTRIBUTING.en.md) · [日本語](CONTRIBUTING.ja.md)
+**简体中文** · [繁體中文](CONTRIBUTING.zh-TW.md) · [English](CONTRIBUTING.en.md) · [日本語](CONTRIBUTING.ja.md) · [한국어](CONTRIBUTING.ko.md)
 
-感谢愿意花时间改进 VoicevoxAndroid。这个项目的难点不在 UI，而在「JNI + 大模型 + 音频时间轴」，
-提交前请先读完这份约定，能省掉很多往返。
+提交前请先读完本约定。本项目的难点集中在 JNI 边界、模型生命周期与音频时间轴，不在界面层；
+先对齐这些约束，可以避免多数返工。
 
 ## 开发环境
 
@@ -69,14 +69,14 @@ tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime�
 - **所有引擎调用必须串行**：`VoicevoxEngine` 的方法都标了 `@Synchronized`，新方法请照做，
   底层 `Synthesizer` 不是线程安全的；
 - 长任务只在 `worker`（单线程 Executor）上跑，UI 用 `ui.post`；`renderToken` 自增用来取消；
-- 所有用户可见文字进 `strings.xml`，**三语同步**（`values/` 英文、`values-zh-rCN/` 中文、`values-ja/` 日文），禁止硬编码；
+- 所有用户可见文字进 `strings.xml`，**五语同步**（`values/` 英文、`values-zh-rCN/` 简体、`values-zh-rTW/` 繁体、`values-ja/` 日文、`values-ko/` 韩语），禁止硬编码；缺条目会静默回落英文；
 - 颜色/间距走主题属性（`?attr/colorSurface`、`?attr/colorPrimary`），不要写死色值；
 - 注释用中文，写「为什么」而不是复述「做了什么」；涉及音频时间轴的地方请标清单位（tick / 帧 / 采样）；
 - 纯逻辑（切段、导入导出、缓存键）尽量放进可单测的类，配套在 `app/src/test` 加用例。
 
 ## 音频时间轴的三条铁律
 
-踩过的坑，新增代码请遵守：
+以下三条约束来自已发生过的缺陷，新增代码必须遵守：
 
 1. **tick 是唯一时间基准**（1 拍 = `tpq` tick），不要用秒做中间量；
 2. `SongScore.chunks()` 的第 0 段从 tick 0 起、之后每段从上一段终点起——否则前奏与段间空拍会被吃掉（0.18.1 修过）；
@@ -101,7 +101,7 @@ docs: 补 LICENSE-SCOPE 与 licenses/
 1. **动机**：解决什么问题，为什么是这个方案；
 2. **影响面**：是否改动缓存键、谱面结构、API 协议（会影响到已装用户）；
 3. **验证**：跑了哪些命令、跑过哪些单测；没有真机验证请明确写「未验证」；
-4. **三语检查**：新增文案是否 en / zh-rCN / ja 齐全；
+4. **五语检查**：新增文案是否 en / zh-rCN / zh-rTW / ja / ko 齐全；
 5. **许可**：新增第三方代码/模型/字体时，请同时在 `THIRD-PARTY-NOTICES.md` 与 `licenses/` 补条款。
 
 ## 关于 AI 生成代码

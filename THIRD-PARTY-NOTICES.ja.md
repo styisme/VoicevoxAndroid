@@ -1,6 +1,6 @@
 # サードパーティ製コンポーネントとライセンス
 
-[简体中文](THIRD-PARTY-NOTICES.md) · [English](THIRD-PARTY-NOTICES.en.md) · **日本語**
+[简体中文](THIRD-PARTY-NOTICES.md) · [繁體中文](THIRD-PARTY-NOTICES.zh-TW.md) · [English](THIRD-PARTY-NOTICES.en.md) · **日本語** · [한국어](THIRD-PARTY-NOTICES.ko.md)
 
 本リポジトリには**ソースコードと Gradle/AAR 依存のみ**が含まれます。実行時に必要な大きなバイナリ資産（音声モデル、辞書）は
 `tools/fetch-assets.sh` が上流の公式リリースから取得し、git には入れていません——単一ファイルが GitHub の 100 MB 上限を

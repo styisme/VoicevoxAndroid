@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# 文档三语齐备性自检：每个文档必须有 中文(.md) / English(.en.md) / 日本語(.ja.md) 三份，
-# 每份顶部都要有交叉链接的切换行；日文版不得残留简体中文用词（切换行本身除外）。
-# 用法：bash tools/check-docs.sh   （在仓库根执行；CI 里的 "Check docs trilingual" 步骤也调用它）
+# 文档五语齐备性自检：每个文档必须有 中文(.md) / 繁體中文(.zh-TW.md) / English(.en.md) /
+# 日本語(.ja.md) / 한국어(.ko.md) 五份，每份顶部都要有交叉链接的切换行（链到其余四种）；
+# 日文版不得残留简体中文用词（切换行本身除外）。
+# 用法：bash tools/check-docs.sh   （在仓库根执行；CI 里的 "Check docs languages" 步骤也调用它）
 set -uo pipefail
 
 DOC_BASES=(
@@ -30,38 +31,43 @@ note() { printf '  \033[31m✗\033[0m %s\n' "$1"; fail=$((fail + 1)); }
 pass() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 
 # 取文件前 8 行里的切换行（切换行必须紧跟标题，纵深不超过 3 行）
-switch_line() { head -8 "$1" | grep -m1 -E '简体中文|日本語|English' || true; }
+switch_line() { head -8 "$1" | grep -m1 -E '简体中文|繁體中文|日本語|English|한국어' || true; }
 
 for base in "${DOC_BASES[@]}"; do
-  zh="${base}.md"
-  en="${base}.en.md"
-  ja="${base}.ja.md"
   echo "[$base]"
   before=$fail
 
-  for f in "$zh" "$en" "$ja"; do
-    [ -f "$f" ] || note "缺少 $f"
+  # 语言标签 → 文件后缀
+  langs=(zh tw en ja ko)
+  suffixes=(.md .zh-TW.md .en.md .ja.md .ko.md)
+  files=()
+  for i in "${!langs[@]}"; do
+    files+=("${base}${suffixes[$i]}")
   done
-  [ -f "$zh" ] && [ -f "$en" ] && [ -f "$ja" ] || continue
 
-  zh_name=$(basename "$zh")
-  en_name=$(basename "$en")
-  ja_name=$(basename "$ja")
+  missing=0
+  for f in "${files[@]}"; do
+    if [ ! -f "$f" ]; then note "缺少 $f"; missing=1; fi
+  done
+  [ "$missing" -eq 0 ] || continue
 
-  for pair in "$zh:$en_name:$ja_name" "$en:$zh_name:$ja_name" "$ja:$zh_name:$en_name"; do
-    f=${pair%%:*}
-    rest=${pair#*:}
-    a=${rest%%:*}
-    b=${rest#*:}
+  # 每个文件都必须链到另外四份
+  for i in "${!files[@]}"; do
+    f="${files[$i]}"
     line=$(switch_line "$f")
     if [ -z "$line" ]; then
       note "$f 顶部缺少语言切换行"
-    elif ! printf '%s' "$line" | grep -qF "($a)" || ! printf '%s' "$line" | grep -qF "($b)"; then
-      note "$f 的切换行没有同时链到 $a 与 $b"
+      continue
     fi
+    for j in "${!files[@]}"; do
+      [ "$i" -eq "$j" ] && continue
+      other=$(basename "${files[$j]}")
+      printf '%s' "$line" | grep -qF "($other)" || note "$f 的切换行没有链到 $other"
+    done
   done
 
   # 日文版中文残留（剔除切换行后扫描）
+  ja="${base}.ja.md"
   body=$(grep -v -F "$(switch_line "$ja")" "$ja" 2>/dev/null || true)
   for w in "${ZH_ONLY[@]}"; do
     if printf '%s' "$body" | grep -qF "$w"; then
@@ -70,7 +76,7 @@ for base in "${DOC_BASES[@]}"; do
     fi
   done
 
-  [ "$fail" -eq "$before" ] && pass "三语齐备且切换行互链"
+  [ "$fail" -eq "$before" ] && pass "五语齐备且切换行互链"
 done
 
 # LICENSE 是法务文本：英文原文为唯一有效版本，另附中/日参考译本
@@ -138,7 +144,7 @@ grep -qE "最后更新：20[0-9]{2}-|Last updated: 20[0-9]{2}-" AI_DISCLOSURE.md
 
 echo
 if [ "$fail" -ne 0 ]; then
-  echo "文档三语自检失败：$fail 项"
+  echo "文档五语自检失败：$fail 项"
   exit 1
 fi
-echo "文档三语自检通过"
+echo "文档五语自检通过"

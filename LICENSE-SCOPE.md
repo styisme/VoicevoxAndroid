@@ -1,8 +1,8 @@
 # 许可适用范围
 
-**简体中文** · [English](LICENSE-SCOPE.en.md) · [日本語](LICENSE-SCOPE.ja.md)
+**简体中文** · [繁體中文](LICENSE-SCOPE.zh-TW.md) · [English](LICENSE-SCOPE.en.md) · [日本語](LICENSE-SCOPE.ja.md) · [한국어](LICENSE-SCOPE.ko.md)
 
-一个 APK 里塞了四种不同来源的东西：我们自己的代码、VOICEVOX CORE 的二进制、VOICEVOX 的音源、
+一个 APK 里包含四种不同来源的内容：本项目自己的代码、VOICEVOX CORE 的二进制、VOICEVOX 的音源、
 Open JTalk 的词典。它们**不是**同一个许可，这一页把边界划清楚，避免「本项目是 MIT」被误读成
 「随便拿音频去商用」。
 
@@ -15,7 +15,7 @@ Open JTalk 的词典。它们**不是**同一个许可，这一页把边界划�
 MIT，见 [LICENSE](./LICENSE)（中文参考译本：[LICENSE.zh-CN.md](./LICENSE.zh-CN.md)，以英文原文为准）。覆盖：
 
 - `app/src/main/java/com/styisme/voicevoxport/**`（Kotlin 源码）
-- `app/src/main/res/**`（布局、三语文案、主题）
+- `app/src/main/res/**`（布局、五种语言文案、主题）
 - `*.gradle.kts`、`gradle/`、`tools/`
 - `README.md`、`docs/`、本文件与其它文档
 

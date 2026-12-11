@@ -270,6 +270,8 @@ class OobeActivity : AppCompatActivity() {
     private fun languageName(tag: String): String = when (tag) {
         LocaleUtil.JA -> getString(R.string.lang_ja)
         LocaleUtil.ZH -> getString(R.string.lang_zh)
+        LocaleUtil.ZH_TW -> getString(R.string.lang_zh_tw)
+        LocaleUtil.KO -> getString(R.string.lang_ko)
         LocaleUtil.EN -> getString(R.string.lang_en)
         else -> getString(R.string.lang_system)
     }
@@ -285,7 +287,9 @@ class OobeActivity : AppCompatActivity() {
         val items = listOf(
             LocaleUtil.AUTO to getString(R.string.lang_system),
             LocaleUtil.ZH to getString(R.string.lang_zh),
+            LocaleUtil.ZH_TW to getString(R.string.lang_zh_tw),
             LocaleUtil.JA to getString(R.string.lang_ja),
+            LocaleUtil.KO to getString(R.string.lang_ko),
             LocaleUtil.EN to getString(R.string.lang_en),
         )
         val current = LocaleUtil.current()

@@ -1,6 +1,6 @@
-**简体中文** · [English](AI_DISCLOSURE.en.md) · [日本語](AI_DISCLOSURE.ja.md)
+**简体中文** · [繁體中文](AI_DISCLOSURE.zh-TW.md) · [English](AI_DISCLOSURE.en.md) · [日本語](AI_DISCLOSURE.ja.md) · [한국어](AI_DISCLOSURE.ko.md)
 
-> 最后更新：2026-12-10（版本 0.42.1）。参与范围或风险发生实质变化时同步更新本文件。
+> 最后更新：2026-12-11（版本 0.45.0）。参与范围或风险发生实质变化时同步更新本文件。
 > 规范依据：[AI 开发规范](docs/AI-DEVELOPMENT-GUIDELINES.md)（v1.0.0）｜环境与验证边界：[开发环境约束](docs/DEVELOPMENT-CONSTRAINTS.md)
 
 # AI 参与声明
@@ -14,7 +14,7 @@
 ## AI 参与的部分
 
 - `app/src/main/java/com/styisme/voicevoxport/**`：几乎全部 Kotlin 代码（引擎封装、系统 TTS 服务与握手、对话页、钢琴卷帘、多轨工程、渲染与混音、本地 HTTP 服务、声库下载、格式读写、许可页、引导流程）
-- `app/src/main/res/**`：布局、主题、三语文案初稿
+- `app/src/main/res/**`：布局、主题、多语言文案初稿（简体中文 / 繁體中文 / 英 / 日 / 韩）
 - `tools/**`：资产拉取、UST→USTX 转换、中文读音表生成、许可自检、文档三语自检脚本
 - `docs/**`、`README*`、`CHANGELOG*`、`licenses/*` 的译文：初稿与结构化整理
 - `.github/workflows/android.yml`：CI 流程初稿

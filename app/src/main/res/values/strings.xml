@@ -41,6 +41,8 @@
     <string name="lang_ja">日本語</string>
     <string name="lang_zh">简体中文</string>
     <string name="lang_en">English</string>
+    <string name="lang_zh_tw">Traditional Chinese</string>
+    <string name="lang_ko">한국어</string>
 
     <string name="api_title">Local API — external voicebank provider</string>
     <string name="api_hint">Exposes this app\'s voices on 127.0.0.1 so the UtauTTS app can register it via \"Settings → External voice engine\". UtauTTS does the editing; synthesis happens here.</string>
@@ -233,6 +235,21 @@
     <string name="editor_preview_failed">Preview failed: %1$s</string>
     <string name="editor_value_cents">%1$d ct</string>
     <string name="editor_saved">Edit saved to this card</string>
+    <string name="editor_phrase">Phrases</string>
+    <string name="editor_phrase_status">Phrase %1$d of %2$d · accent nucleus at mora %3$d</string>
+    <string name="editor_split">Split here</string>
+    <string name="editor_merge">Merge with next</string>
+    <string name="editor_accent_lower">Nucleus earlier</string>
+    <string name="editor_accent_raise">Nucleus later</string>
+    <string name="editor_split_done">Split into two phrases</string>
+    <string name="editor_merge_done">Merged into one phrase</string>
+    <string name="editor_split_invalid">Pick a mora that is not the first one in its phrase</string>
+    <string name="editor_merge_invalid">This is the last phrase</string>
+    <string name="editor_consonant">Consonant</string>
+    <string name="editor_vowel">Vowel</string>
+    <string name="editor_pause">Pause</string>
+    <string name="editor_pause_none">no pause</string>
+    <string name="editor_value_ms">%1$d ms</string>
 
     <string name="batch_title">Batch edit</string>
     <string name="batch_select">Pick cards</string>
@@ -398,6 +415,13 @@
     <string name="song_vibrato_applied">Added vibrato to %1$d notes</string>
     <string name="song_vibrato_cleared">Cleared vibrato on %1$d notes</string>
     <string name="song_vibrato_clear">Clear vibrato</string>
+    <string name="song_phoneme">Phoneme length…</string>
+    <string name="song_phoneme_hint">Multipliers over the engine default. Consonant stretches the k/s/t part, vowel stretches the sung part.</string>
+    <string name="song_phoneme_consonant">Consonant ×</string>
+    <string name="song_phoneme_vowel">Vowel ×</string>
+    <string name="song_phoneme_applied">Updated %1$d notes</string>
+    <string name="song_phoneme_clear">Reset to 1.0</string>
+    <string name="song_phoneme_cleared">Reset %1$d notes</string>
     <string name="song_volume_hint">Drag horizontally on notes to draw dynamics: center = original, up = louder.</string>
     <string name="song_volume_clear">Clear dynamics</string>
     <string name="song_volume_cleared">Dynamics cleared</string>

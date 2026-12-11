@@ -33,6 +33,11 @@ object VvProj {
         val pitchScale: Double,
         val intonationScale: Double,
         val volumeScale: Double,
+        /**
+         * 原始 `query` 对象（0.45.0）。导入时不再丢弃逐 mora 明细：
+         * 句界、声调核、每个音节的辅音/元音长度都在这里，交给 [ProsodyModel.fromQueryJson] 变成可编辑结构。
+         */
+        val query: String? = null,
     )
 
     data class Document(val items: List<Item>, val skipped: Int)
@@ -86,6 +91,7 @@ object VvProj {
                     pitchScale = query.optDouble("pitchScale", 0.0),
                     intonationScale = query.optDouble("intonationScale", 1.0),
                     volumeScale = query.optDouble("volumeScale", 1.0),
+                    query = query.toString(),
                 )
             )
         }

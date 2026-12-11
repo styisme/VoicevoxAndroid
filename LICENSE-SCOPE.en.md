@@ -1,8 +1,8 @@
 # License scope
 
-[简体中文](LICENSE-SCOPE.md) · **English** · [日本語](LICENSE-SCOPE.ja.md)
+[简体中文](LICENSE-SCOPE.md) · [繁體中文](LICENSE-SCOPE.zh-TW.md) · **English** · [日本語](LICENSE-SCOPE.ja.md) · [한국어](LICENSE-SCOPE.ko.md)
 
-An APK bundles four things from different origins: our own code, the VOICEVOX CORE binaries, VOICEVOX voice models, and the
+An APK bundles four things from different origins: this project's code, the VOICEVOX CORE binaries, VOICEVOX voice models, and the
 Open JTalk dictionary. They are **not** under one license. This page draws the boundaries, so that "this project is MIT" is
 never misread as "take the audio and use it commercially however you like".
 
@@ -16,7 +16,7 @@ If the Japanese terms are hard to read, every original has a Chinese/English ref
 MIT, see [LICENSE](./LICENSE) (Chinese reference translation: [LICENSE.zh-CN.md](./LICENSE.zh-CN.md); the English text prevails). Covers:
 
 - `app/src/main/java/com/styisme/voicevoxport/**` (Kotlin sources)
-- `app/src/main/res/**` (layouts, three-language strings, theme)
+- `app/src/main/res/**` (layouts, strings in five locales, theme)
 - `*.gradle.kts`, `gradle/`, `tools/`
 - `README.md`, `docs/`, this file and the other documents
 

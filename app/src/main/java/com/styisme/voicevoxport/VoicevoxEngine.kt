@@ -390,6 +390,8 @@ class VoicevoxEngine private constructor(
     @Synchronized
     fun createEditedQuery(text: String, styleId: Int, edit: VoiceEdit): AudioQuery {
         val query = synthesizer.createAudioQuery(dictated(text), styleId)
+        // 0.45.0：导出的工程文件要带着手动改过的句界与声调核，否则在官方编辑器里打开就变回自动韵律
+        edit.prosodyModel()?.let { ProsodyModel.applyTo(query, it) }
         applyEdit(query, edit)
         return query
     }
@@ -422,6 +424,7 @@ class VoicevoxEngine private constructor(
         }
         return cached("sentence", material) {
             val query = speechQuery(text, styleId)
+            edit.prosodyModel()?.let { ProsodyModel.applyTo(query, it) }
             applyEdit(query, edit)
             query.speedScale = speed
             query.pitchScale = pitch
@@ -431,6 +434,18 @@ class VoicevoxEngine private constructor(
             query.outputStereo = false
             synthesizer.synthesis(query, styleId).perform()
         }
+    }
+
+    /**
+     * 取一份原始韵律（0.45.0）：编辑页要在它上面做切分/合并/改声调核。
+     *
+     * 与 [analyzeMoras] 的区别是给的是**完整结构**（含每句的 accent、句尾停顿、辅音/元音长度），
+     * 而不只是摊平后的一串音节；编辑页拿它当草稿，保存时序列化进 `VoiceEdit.prosody`。
+     */
+    @Synchronized
+    fun prosodyOf(text: String, styleId: Int): ProsodyModel {
+        val query = speechQuery(text, styleId)
+        return ProsodyModel.fromQuery(query)
     }
 
     /**
@@ -665,6 +680,8 @@ class VoicevoxEngine private constructor(
         moraLength.entries.sortedBy { it.key }.forEach { (index, value) ->
             append(index).append(':').append(fmt(value)).append(';')
         }
+        // 韵律结构（0.45.0）：切分/合并/声调核都会改变听感，必须进缓存键
+        append(",p").append(prosody?.hashCode() ?: 0)
     }
 
     /** 把每个 mora 拉/压到目标时长，并在末句写 postPhonemeLength。 */

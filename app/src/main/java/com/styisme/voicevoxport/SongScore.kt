@@ -20,7 +20,20 @@ data class SongNote(
     var vibratoRate: Double = 5.5,
     /** 颤音延迟：音符开唱后多久才起颤，按音符时长的比例（0.2 = 头 20% 平直）。 */
     var vibratoDelay: Double = 0.2,
-)
+    /**
+     * 辅音时长倍率（0.45.0）。1.0 = 引擎默认；>1 把这个音的辅音拉长，听感更「咬字」。
+     *
+     * 为什么存在音符上而不是全曲一张表：同一句里「か行」的辅音本来就不该和「た行」一样长，
+     * 官方编辑器的音素长编辑器也是按音符改的。
+     */
+    var consonantScale: Double = 1.0,
+    /** 元音时长倍率（0.45.0）。1.0 = 引擎默认；只影响元音，不影响辅音。 */
+    var vowelScale: Double = 1.0,
+) {
+    /** 没有任何音素长度改动时不进渲染链路，省一次逐帧重建。 */
+    val hasPhonemeScale: Boolean
+        get() = consonantScale != 1.0 || vowelScale != 1.0
+}
 
 /** 调音曲线上的一个点：[position] 是绝对 tick，[semitone] 是相对音符音高的偏移（半音）。 */
 data class PitchPoint(
@@ -358,7 +371,7 @@ data class SongScore(
             if (seconds > 0.0) engineNotes.add(Note(null, null, "", frames.toLong()))
         }
 
-        merged.forEach { note ->
+        merged.forEachIndexed { index, note ->
             val startSec = secondsOf(note.position)
             val gap = startSec - cursorSec
             // 引擎要求音符之间「首尾相接」，一帧的空隙都不能留；首音前还要有一点静默
@@ -367,7 +380,9 @@ data class SongScore(
             val frames = framesOf(note.duration)
             // 歌词里的中文按普通话近似转成片假名；假名歌词原样交给 Kana
             val lyric = Kana.toKana(ZhJa.engine(note.lyric))
-            engineNotes.add(Note(null, note.tone.toByte(), lyric, frames.toLong()))
+            // 0.45.0：给每个发音的音守一个稳定 id，`FrameAudioQuery` 的 phoneme.noteId 会回填它，
+            // 逐音素的辅音/元音长度的倍率才能准确落到「这个音」上（而不是按帧号猜）。
+            engineNotes.add(Note("n$index", note.tone.toByte(), lyric, frames.toLong()))
             cursorSec = startSec + secondsOf(note.duration)
         }
         // 尾部休止：引擎要求最后一个不是音符

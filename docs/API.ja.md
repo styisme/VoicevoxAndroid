@@ -1,6 +1,6 @@
 # ローカル API リファレンス
 
-[简体中文](API.md) · [English](API.en.md) · **日本語**
+[简体中文](API.md) · [繁體中文](API.zh-TW.md) · [English](API.en.md) · **日本語** · [한국어](API.ko.md)
 
 アプリには HTTP サーバ（`LocalApiServer`）が内蔵されており、**`127.0.0.1` のみにバインド**します。既定ポートは `8765`。
 同じポートで 2 つのプロトコルが動きます：
@@ -84,8 +84,56 @@ AudioQuery のフィールド（公式と同じ）：`accent_phrases[]`（`moras
 `speedScale`、`pitchScale`、`intonationScale`、`volumeScale`、`prePhonemeLength`、`postPhonemeLength`、
 `outputSamplingRate`（24000 固定）、`outputStereo`（false 固定）、`kana`。
 
+> アプリ内の韻律編集（句境界、アクセント核、モーラ単位の長さ）は端末内の読み上げと `.vvproj` の書き出しにのみ作用し、
+> 対応する HTTP 端点は**ありません**。クライアント側で韻律を変える場合は AudioQuery の `accent_phrases` を直接編集してください。
+
 `is_kana=true` のときテキストは AquesTalk 風のかな表記として解析され、**アクセント位置が必須**です。例：`コン'ニチワ`。
 `コンニチワ` と書くと 422（`accent not found in accent phrase`）になります。
+
+### プリセットとエンジン設定（0.44.0）
+
+| メソッド | パス | パラメータ／ボディ |
+| --- | --- | --- |
+| GET | `/presets` | なし → `[{id, name, speaker_uuid, style_id, speedScale, pitchScale, intonationScale, volumeScale, prePhonemeLength, postPhonemeLength}]` |
+| POST | `/add_preset` | ボディは Preset JSON 1 件。`id` 省略時は自動採番 → 204 |
+| POST / DELETE | `/delete_preset` | `preset_id` → 204。存在しなければ 404 |
+| POST | `/audio_query_from_preset` | `preset_id`、`text` → AudioQuery |
+| GET | `/setting` | → `{use_gpu: bool}`（アプリの高速化設定を返す） |
+| POST | `/setting` | `{"use_gpu": bool}` → 204 |
+
+`/setting` の書き込みは設定値の保存のみで、**リクエスト内でバックエンドを再構築しません**。再構築には数秒かかり、
+クライアントにはタイムアウトしか見えないためです。設定画面からの切り替えは即時、それ以外は次回起動時に反映されます。
+
+### MCP（0.44.0）
+
+`POST /mcp` は JSON-RPC 2.0 で、他のすべてのエンドポイントと同じポート（既定 8765）で待ち受けます。
+
+| メソッド | 内容 |
+| --- | --- |
+| `initialize` | `protocolVersion`（`2025-06-18`）、`capabilities.tools`、`serverInfo` を返す |
+| `tools/list` | `list_speakers`、`audio_query`、`synthesis`、`user_dict_list`、`user_dict_add` |
+| `tools/call` | ツール名で呼び出し、結果は `content[0].text`。失敗時は `isError: true` |
+
+`synthesis` は `{wav_base64, bytes, sample_rate: 24000}` を返します。`resources/*`、`prompts/*`、SSE の進捗通知は
+**未実装**で、`-32601` を返します。通知（`id` のないリクエスト）は仕様どおり本文を返さず、HTTP 層は 202 を返します。
+
+### ユーザー辞書（0.43.0）
+
+| メソッド | パス | パラメータ／ボディ |
+| --- | --- | --- |
+| GET | `/user_dict` | なし → `{uuid: {word, pronunciation, accent_type, word_type, priority}}` |
+| POST | `/user_dict` | `word`（旧名 `surface` も可）、`pronunciation`、`accent_type`、`word_type`、`priority` → uuid 文字列 |
+| PUT | `/user_dict_word` | `uuid` と変更するフィールド → 204。未知の uuid は 404 |
+| DELETE | `/user_dict_word` | `uuid` → 204。未知の uuid は 404 |
+| POST | `/import_user_dict` | 上と同じ形の JSON、`override=true/false` → 204 |
+
+`pronunciation` は片仮名必須（平仮名や漢字が混じると 422 `invalid_pronunciation`）。`word_type` は
+`PROPER_NOUN` / `COMMON_NOUN` / `VERB` / `ADJECTIVE` / `SUFFIX`、`priority` は 0〜10 です。
+語彙は**合成前**に最長一致で置換され、同じ位置で長さが同じなら `priority` の高い方が優先されます。
+
+**公式との差**：公式は辞書を Open JTalk の解析段階へ渡すためアクセント核も変わりますが、本移植版はテキスト層で
+置換するため、`accent_type` は保存と返却のみで**アクセント計算には関与しません**。`is_kana=true` のリクエストは
+すでに仮名なので二重置換しません。
 
 ### 歌唱
 

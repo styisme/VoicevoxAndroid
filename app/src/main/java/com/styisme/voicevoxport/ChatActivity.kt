@@ -145,6 +145,8 @@ class ChatActivity : AppCompatActivity() {
             lengthScale = data.getDoubleExtra(MoraEditorActivity.EXTRA_SCALE, 1.0),
             moraPitch = parseMapJson(data.getStringExtra(MoraEditorActivity.EXTRA_MORA_PITCH)),
             moraLength = parseMapJson(data.getStringExtra(MoraEditorActivity.EXTRA_MORA_LENGTH)),
+            // 0.45.0：手动改过的句界/声调核/停顿跟着卡片走，下次整句合成时才有同样的语调
+            prosody = data.getStringExtra(MoraEditorActivity.EXTRA_PROSODY),
         )
         target.edit = edit
         target.revision++
@@ -883,6 +885,8 @@ class ChatActivity : AppCompatActivity() {
                     .put("scale", card.edit.lengthScale)
                     .put("mora_pitch", mapJson(card.edit.moraPitch))
                     .put("mora_length", mapJson(card.edit.moraLength))
+                    // 0.45.0：手动韵律（句界/声调核/停顿）也要落草稿，否则重启后语调白调
+                    .also { json -> card.edit.prosody?.let { json.put("prosody", it) } }
             )
         }
         val text = JSONObject().put("cards", snapshot).toString()
@@ -908,6 +912,7 @@ class ChatActivity : AppCompatActivity() {
                     lengthScale = entry.optDouble("scale", 1.0),
                     moraPitch = parseMapJson(entry.optString("mora_pitch", "")),
                     moraLength = parseMapJson(entry.optString("mora_length", "")),
+                    prosody = entry.optString("prosody", "").takeIf { it.isNotEmpty() },
                 )
                 refreshEditedBadge(it)
             }
@@ -1112,7 +1117,14 @@ class ChatActivity : AppCompatActivity() {
                     val styleId = item.styleId
                         ?.takeIf { id -> voices.any { it.styleId == id } }
                         ?: currentStyleId()
-                    if (addCard(item.text, styleId) != null) restored++
+                    val card = addCard(item.text, styleId) ?: return@forEach
+                    // 0.45.0：工程文件里的逐 mora 明细（句界、声调核、辅音/元音长度）落进卡片，
+                    // 不是「导进来再自动重分析一遍」——那等于把别人的调音全抹掉。
+                    ProsodyModel.fromQueryJson(item.query)?.let { model ->
+                        card.edit = VoiceEdit(prosody = model.toJson())
+                        refreshEditedBadge(card)
+                    }
+                    restored++
                 }
                 saveDraft()
                 scrollToBottom()
@@ -1128,11 +1140,15 @@ class ChatActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
 
     private fun showLanguageDialog() {
-        val tags = listOf(LocaleUtil.AUTO, LocaleUtil.JA, LocaleUtil.ZH, LocaleUtil.EN)
+        val tags = listOf(
+            LocaleUtil.AUTO, LocaleUtil.JA, LocaleUtil.ZH, LocaleUtil.ZH_TW, LocaleUtil.KO, LocaleUtil.EN,
+        )
         val labels = listOf(
             getString(R.string.lang_system),
             getString(R.string.lang_ja),
             getString(R.string.lang_zh),
+            getString(R.string.lang_zh_tw),
+            getString(R.string.lang_ko),
             getString(R.string.lang_en),
         )
         val current = tags.indexOf(LocaleUtil.current()).coerceAtLeast(0)

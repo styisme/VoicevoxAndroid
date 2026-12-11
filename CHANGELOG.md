@@ -1,9 +1,66 @@
 # Changelog
 
-**简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
+**简体中文** · [繁體中文](CHANGELOG.zh-TW.md) · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md) · [한국어](CHANGELOG.ko.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.44.0 = 63），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.45.0 = 64），不套 `主*10000+次*100+修订` 那套。
+
+## [0.45.0] - 2026-12-11
+
+把 0.44.0 里标注「没有做的」四项一次补齐：**韵律编辑**、**歌唱逐音素长度**、**`.vvproj` 逐 mora 明细**、
+以及**繁體中文与韩语界面**。
+
+### 新增：韵律编辑
+
+编辑页不再直接改 JNI 的 `AudioQuery`，改以可序列化的纯数据模型为唯一真源：`ProsodyMora` / `ProsodyPhrase` /
+`ProsodyModel`（`Prosody.kt`）。这样句界、声调核、逐音素长度既能进草稿、进工程文件，也能在 JVM 单测里逐个验证。
+
+- **句界切分**：在选中 mora 前切一刀。左句声调核夹取到左句长度，右句声调核按 `accent − 左句长度` 折算并夹取；
+  停顿与疑问语气跟随右句，左句 `pause = null`。
+- **句界合并**：相邻两句合并，声调核取 `a1 + a2 − 1` 并夹取；停顿取右句。最后一句再合并为空操作。
+- **声调核移动**：核前移 / 后移一位，音节条上核之前的 mora 加粗，便于确认「这句话的重音落在哪」。
+- **逐音节时长**：辅音 0–300 ms、元音 20–1000 ms、停顿 0–2000 ms 三支滑块；无辅音的音节自动禁用辅音滑块。
+  取值范围在 `withMoraLengths` / `withPauseLength` 里夹取，不靠界面兜底。
+- **生效链路**：`VoiceEdit` 新增 `prosody` 字段；`synthesizeEdited` 在应用其他编辑之前先
+  `ProsodyModel.applyTo(query, model)`，导出 `.vvproj` 时同样重建，因此手动句界与核能保留到下游。
+- **重置**：编辑页保留自动分析结果与「是否改过」标记，未改动时不写入工程，改动后可一键回到自动结果。
+
+### 新增：歌唱
+
+- **逐音素长度**：选中音符后设「辅音 ×」「元音 ×」（0.2–4.0）。`SongScore.toEngineScore()` 给每个发音音符分配
+  稳定 id（`n$index`），核心把它回填到 `FramePhoneme.noteId`，`SongPhonemes.apply()` 再按 noteId 改
+  `frameLength` 并重建 f0 与音量曲线。倍率在 `createSingFrameQuery` 之后、调音写入之前应用，这样调音曲线
+  仍落在正确的帧号上。
+- **帧重采样**：`resample()` 是纯函数（最近邻，可测），把旧帧序列映射到新长度，越界处用 fallback 填充。
+- **工程往返**：`.vvmproj` 增加 `"phoneme": {"consonant", "vowel"}`，只在真改过时写入，默认 1.0 不落盘。
+
+### 新增：`.vvproj` 逐 mora 明细
+
+- 导入 `.vvproj` 时不再丢弃 `query` 字段：`VvProj.Item` 保留原始 query 字符串，
+  `ProsodyModel.fromQueryJson()` 解析其 camelCase（`accent`、`moras`、`pauseMora`、`isInterrogative`），
+  直接转成可编辑的韵律模型。整份工程对象或单个 query 都能解析，坏数据返回 null 而不是抛出。
+
+### 新增：语言
+
+- **繁體中文**（`values-zh-rTW`）：649 条文案由 OpenCC `s2twp` 从简体逐条转换生成，术语按台湾习惯
+  （軟體、設定、快取、聲庫）。
+- **한국어**（`values-ko`）：649 条人工翻译，术语随界面既有口径（음성 엔진、모라、억양）。
+- 语言选择器、首次设置与设置页各加两项；`SettingsTransfer` 白名单同步，导入导出不会把语言丢掉。
+- `LocaleUtil` 的回落规则：`zh-TW` 的声库译名回落 `zh`（不做日语名的繁体转写），`ko` 回落 `en`
+  （上游没有韩文角色名）。判断顺序先 `zh-TW` / `zh-Hant` 再 `zh`，否则繁体会被吞成简体。
+
+### 这一版没有做的
+
+- **引擎端口 / 线程数 / 后台启停**：需要在运行中安全重建引擎，牵涉串行队列与 TTS 服务，留下一版。
+- **声库目录自动更新**：要改目录来源与校验策略，避免半更新的目录把已装声库标成未知。
+
+### 验证
+
+- 新增 `ProsodyTest` 13 例（切分不丢 mora、停顿随右句、核折算、越界拒绝、合并核相加与夹取、最后句合并空操作、
+  核与长度夹取、JSON 往返、坏 JSON、`fromQueryJson`、空 query）与 `SongPhonemesTest` 8 例
+  （元音判定、等长 / 拉长 / 压缩重采样、越界 fallback、空输入、只收带倍率的音符、无倍率不工作）。总数 **201 例 0 失败**。
+- 边界：`ProsodyModel.applyTo` 末尾的 `query.validate()` 包在 `runCatching` 中，失败时静默回退，不会中断朗读；
+  逐音素长度依赖核心回填 `noteId`，纯计算之外的链路只做了 JVM 单测，真机听感尚待验收。
 
 ## [0.44.0] - 2026-12-11
 

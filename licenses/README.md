@@ -23,7 +23,7 @@
 3. **音源条款是两层的**：`VOICEVOX-VOICE-MODEL-TERMS.txt` 只给「可以嵌进 App 再分发」，具体每个角色的使用条件在
    `ZUNKO-VOICE-TERMS.txt`（ずんだもん、東北ずん子、四国めたん等 9 个角色同一份）。前者每个角色节里那句
    「利用規約の詳細は以下をご確認ください」指的就是它，所以两份必须一起随包，离线也读得到；
-4. **ONNX Runtime 不是 MIT**：它虽基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款，别和 `VOICEVOX-CORE-MIT.txt` 混读；
+4. **ONNX Runtime 不是 MIT**：它虽基于 MIT 的 ONNX Runtime，但 VOICEVOX 自建版另有条款，不要与 `VOICEVOX-CORE-MIT.txt` 混读；
 5. **jump3r 是 LGPL-2.1**：`JUMP3R-LGPL-2.1.txt` 是 GNU 标准条款，没有译本也不会少义务——它是整个仓库里唯一一个
    要求「保留许可声明 + 可替换同版本库」的组件，只用于「导出 MP3」，WAV 路径不涉及。
 

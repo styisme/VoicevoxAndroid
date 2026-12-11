@@ -167,7 +167,7 @@ object SettingsTransfer {
         return Decoded.Ok(
             Snapshot(
                 language = when (val lang = s.optString("language", "")) {
-                    LocaleUtil.AUTO, LocaleUtil.ZH, LocaleUtil.JA, LocaleUtil.EN -> lang
+                    LocaleUtil.AUTO, LocaleUtil.ZH, LocaleUtil.ZH_TW, LocaleUtil.JA, LocaleUtil.KO, LocaleUtil.EN -> lang
                     else -> LocaleUtil.AUTO
                 },
                 themeMode = AppearancePrefs.clamp(s.optInt("theme_mode", AppearancePrefs.MODE_AUTO)),

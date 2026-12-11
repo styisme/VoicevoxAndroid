@@ -1,4 +1,4 @@
-[简体中文](DEVELOPMENT-CONSTRAINTS.md) · [English](DEVELOPMENT-CONSTRAINTS.en.md) · **日本語**
+[简体中文](DEVELOPMENT-CONSTRAINTS.md) · [繁體中文](DEVELOPMENT-CONSTRAINTS.zh-TW.md) · [English](DEVELOPMENT-CONSTRAINTS.en.md) · **日本語** · [한국어](DEVELOPMENT-CONSTRAINTS.ko.md)
 
 > [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines) **v1.0.0**（CC BY 4.0）の制約
 > テンプレートを採用したものです。構成は変えず、チェック項目とモジュール一覧を本リポジトリの実情に合わせて記入しています。
@@ -13,7 +13,7 @@
 
 - [x] ローカルの JDK 17 と Android SDK 34 で、オフラインビルドが可能（`./gradlew --offline`）
 - [x] 行単位でレビューできるローカルの diff ツール
-- [x] 単体テストを実行可能（0.42.2 時点で 157 件、失敗 0）
+- [x] 単体テストを実行可能（0.45.0 時点で 201 件、失敗 0）
 - [ ] Android Lint は未導入で、CI にも含まれていません
 - [ ] PR フローなし：単独リポジトリで `main` へ直接プッシュ
 - [ ] クラウド CI だけに頼らない（ローカルでもビルド可、CI は二つ目の門）
@@ -58,6 +58,10 @@
 - マルチトラックのミックスと MP3 エンコードの聴感：パラメータの正しさを基準とし、盲聴比較は未実施
 - ジェスチャの境界（極端な拡大縮小、長押しドラッグ、トラックをまたぐ選択）：抜き取り確認のみで、ロングテールの問題は残り得る
 - 第三者のアプリからのシステム読み上げ呼び出し：少数の閲覧系アプリで確認済み
+- 韻律編集（句の分割／統合、アクセント核、モーラ単位の長さ）：モデルと JSON の往復は単体テスト済みだが、
+  分割後に再構築した AudioQuery を core が受け入れるかは `runCatching` 内の `validate()` に委ねており、実機での聴感確認は未実施
+- 歌唱の音素単位長：再サンプリングの計算は単体テスト済みだが、core が `Score` の音符 id を `FramePhoneme.noteId` へ
+  書き戻すかは実機で未確認。id がない場合は倍率が静かに効かない
 
 ## 4. センシティブなモジュール
 
@@ -68,10 +72,12 @@
 | `SongRenderer` / `SongExporter`（分割、WAV ヘッダ、結合、MP3） | ✅ 単体テストと実機での書き出し。0.27.0 の書き直し以降、既知のクラッシュなし |
 | `TtsService` / `TtsCompat`（システム読み上げの入口と握手） | ✅ 実機で確認：優先エンジンの保存、既定言語の状態、試聴の再生（0.42.1 以降） |
 | `ProjectBinder` / `UstxFile` / `UstFile` / `VvProj`（形式の往復） | ✅ 単体テストで網羅。サンプルはプログラム生成 |
+| `Prosody.kt`（句の分割／統合、アクセント核、JSON の往復、`.vvproj` の query 解析） | ⚠️ 単体テストのみ（13 件）。再構築した AudioQuery の実機聴感は未確認 |
+| `SongPhonemes.kt`（音素単位長、フレーム再サンプリング） | ⚠️ 単体テストのみ（8 件）。core による `FramePhoneme.noteId` の書き戻しに依存 |
 | `.github/workflows/android.yml`（リリース処理、署名注入） | ✅ CI で実際に稼働。`apksigner verify` で正式証明書を確認済み |
 | `copyLegalDocs` / `LicenseActivity`（規約の同梱） | ✅ 検査スクリプトが項目ごとに確認 |
 
-> ✅ は上記の範囲で検証が通ったことを意味するだけで、全端末での等価性を意味しません。
+> ✅ は上記の範囲で検証が通ったことを意味するだけで、全端末での等価性を意味しません。⚠️ は JVM の単体テストのみで、実機確認が未了であることを示します。
 
 ## 5. 制約下の取捨
 

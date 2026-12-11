@@ -1,13 +1,13 @@
 # 第三方组件与许可
 
-**简体中文** · [English](THIRD-PARTY-NOTICES.en.md) · [日本語](THIRD-PARTY-NOTICES.ja.md)
+**简体中文** · [繁體中文](THIRD-PARTY-NOTICES.zh-TW.md) · [English](THIRD-PARTY-NOTICES.en.md) · [日本語](THIRD-PARTY-NOTICES.ja.md) · [한국어](THIRD-PARTY-NOTICES.ko.md)
 
 本仓库只包含**源码与 Gradle/AAR 依赖**。运行时需要的大块二进制资产（音源、词典）由
 `tools/fetch-assets.sh` 从上游官方 release 拉取，不进 git——单文件超过 GitHub 100 MB 上限，
 也便于跟随上游版本。
 
 许可边界（哪部分 MIT、哪部分不是）见 [LICENSE-SCOPE.md](./LICENSE-SCOPE.md)，条款原文见 [`licenses/`](./licenses/)。
-四份原文都配了中文/英文参考译本，从 [licenses/README.md](./licenses/README.md) 进入；译本是读懂用的，效力以原文为准。
+每份原文都配了中文/英文参考译本，从 [licenses/README.md](./licenses/README.md) 进入；译本是读懂用的，效力以原文为准。
 
 ## 随 APK 分发的组件
 
@@ -31,7 +31,7 @@
 > `0.vvm` / `s0.vvm` 是**音源**。VOICEVOX 音声モデル利用規約允许「組み込んで再配布」——
 > 把音源打进 APK 分发是被许可的，但必须保留条款原文、并在公开音频时署名 `VOICEVOX:角色名`。
 > 各角色的附加限制（政治、宗教、诽谤等）见条款原文，与本项目代码的 MIT 无关。
-> `voicevox_vvm_TERMS.txt` 每个角色节只写「详细请看 zunko.jp」并给链接，所以我们把该页正文
+> `voicevox_vvm_TERMS.txt` 的每个角色节只写「详细请看 zunko.jp」并给出链接，因此本仓库把该页正文
 > （`ZUNKO-VOICE-TERMS.txt`）也一并随包，离线也能读到真正的条件——否则等于只给了目录没给条文。
 
 ## 只在开发/构建时使用的组件

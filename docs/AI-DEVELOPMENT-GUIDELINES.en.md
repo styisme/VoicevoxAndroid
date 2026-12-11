@@ -1,4 +1,4 @@
-[简体中文](AI-DEVELOPMENT-GUIDELINES.md) · **English** · [日本語](AI-DEVELOPMENT-GUIDELINES.ja.md)
+[简体中文](AI-DEVELOPMENT-GUIDELINES.md) · [繁體中文](AI-DEVELOPMENT-GUIDELINES.zh-TW.md) · **English** · [日本語](AI-DEVELOPMENT-GUIDELINES.ja.md) · [한국어](AI-DEVELOPMENT-GUIDELINES.ko.md)
 
 > Adopted copy of [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines) **v1.0.0**
 > ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), attribution: styisme). **The clauses are unmodified**; only the

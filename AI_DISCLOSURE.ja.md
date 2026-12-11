@@ -1,6 +1,6 @@
-[简体中文](AI_DISCLOSURE.md) · [English](AI_DISCLOSURE.en.md) · **日本語**
+[简体中文](AI_DISCLOSURE.md) · [繁體中文](AI_DISCLOSURE.zh-TW.md) · [English](AI_DISCLOSURE.en.md) · **日本語** · [한국어](AI_DISCLOSURE.ko.md)
 
-> 最終更新：2026-12-10（バージョン 0.42.1）。AI の関与範囲やリスクが実質的に変わったときに更新します。
+> 最終更新：2026-12-11（バージョン 0.45.0）。AI の関与範囲やリスクが実質的に変わったときに更新します。
 > 規範：[AI 開発ガイドライン](docs/AI-DEVELOPMENT-GUIDELINES.ja.md)（v1.0.0）｜環境と検証範囲：[開発環境の制約](docs/DEVELOPMENT-CONSTRAINTS.ja.md)
 
 # AI 関与の開示
@@ -14,7 +14,7 @@
 ## AI が関与した範囲
 
 - `app/src/main/java/com/styisme/voicevoxport/**`：ほぼすべての Kotlin コード（エンジンラッパー、システム TTS サービスと握手、会話画面、ピアノロール、マルチトラック、レンダリングとミックス、ローカル HTTP サービス、音源のダウンロード、形式の読み書き、ライセンス画面、初回ガイド）
-- `app/src/main/res/**`：レイアウト、テーマ、三言語の文言の初稿
+- `app/src/main/res/**`：レイアウト、テーマ、各言語の文言の初稿（簡体字・繁体字中国語、英語、日本語、韓国語）
 - `tools/**`：アセット取得、UST→USTX 変換、中国語読み表の生成、ライセンス検査、三言語ドキュメント検査のスクリプト
 - `docs/**`、`README*`、`CHANGELOG*`、`licenses/*` の翻訳：初稿と構造化
 - `.github/workflows/android.yml`：CI の初稿

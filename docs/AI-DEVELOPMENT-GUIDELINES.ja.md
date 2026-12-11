@@ -1,4 +1,4 @@
-[简体中文](AI-DEVELOPMENT-GUIDELINES.md) · [English](AI-DEVELOPMENT-GUIDELINES.en.md) · **日本語**
+[简体中文](AI-DEVELOPMENT-GUIDELINES.md) · [繁體中文](AI-DEVELOPMENT-GUIDELINES.zh-TW.md) · [English](AI-DEVELOPMENT-GUIDELINES.en.md) · **日本語** · [한국어](AI-DEVELOPMENT-GUIDELINES.ko.md)
 
 > [styisme/ai-development-guidelines](https://github.com/styisme/ai-development-guidelines) **v1.0.0** の採用コピーです
 > （[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)、クレジット：styisme）。**条項は一切改変していません**。本リポジトリで

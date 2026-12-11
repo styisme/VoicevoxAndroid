@@ -1,9 +1,9 @@
 # Contributing
 
-[简体中文](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md) · **日本語**
+[简体中文](CONTRIBUTING.md) · [繁體中文](CONTRIBUTING.zh-TW.md) · [English](CONTRIBUTING.en.md) · **日本語** · [한국어](CONTRIBUTING.ko.md)
 
-VoicevoxAndroid を改善するために時間を割いてくださりありがとうございます。このプロジェクトの難所は UI ではなく
-「JNI + 大きなモデル + 音声タイムライン」です。投稿前にこの約束事を読んでおくと、往復を大幅に減らせます。
+投稿前に本約束事を読んでください。本プロジェクトの難所は UI 層ではなく、JNI 境界、モデルのライフサイクル、
+音声タイムラインにあります。先にこれらの制約を揃えておけば、手戻りの大半を避けられます。
 
 ## 開発環境
 
@@ -71,8 +71,8 @@ push 前に `bash tools/check-docs.sh` を実行してください（3 ファイ
 - **エンジン呼び出しはすべて直列**：`VoicevoxEngine` のメソッドはすべて `@Synchronized` です。新しいメソッドも同様にしてください。
   下層の `Synthesizer` はスレッドセーフではありません；
 - 長い処理は `worker`（単一スレッド Executor）でのみ実行し、UI は `ui.post`。`renderToken` の増加でキャンセルする；
-- ユーザー可視の文字列はすべて `strings.xml` に入れ、**3 言語を同期**（`values/` 英語、`values-zh-rCN/` 中国語、
-  `values-ja/` 日本語）。ハードコード禁止；
+- ユーザー可視の文字列はすべて `strings.xml` に入れ、**5 言語を同期**（`values/` 英語、`values-zh-rCN/` 簡体字、
+  `values-zh-rTW/` 繁体字、`values-ja/` 日本語、`values-ko/` 韓国語）。ハードコード禁止。未訳の項目は英語へ静かにフォールバックする；
 - 色・余白はテーマ属性（`?attr/colorSurface`、`?attr/colorPrimary`）を介して指定し、色値を直書きしない；
 - コメントは「何をしたか」ではなく「なぜ」を書く。音声タイムラインに関わる箇所は単位（tick / フレーム / サンプル）を明記する；
 - 純粋なロジック（分割、インポート/エクスポート、キャッシュキー）は単体テスト可能なクラスに寄せ、`app/src/test` にケースを追加する。
@@ -105,7 +105,7 @@ docs: LICENSE-SCOPE と licenses/ を追加
 1. **動機**：何を解決するのか、なぜこの案なのか；
 2. **影響範囲**：キャッシュキー、楽譜構造、API プロトコルを変えるか（既存ユーザーに影響します）；
 3. **検証**：実行したコマンド、通した単体テスト。実機検証が無い場合は「未検証」と明記してください；
-4. **3 言語チェック**：新しい文言が en / zh-rCN / ja に揃っているか；
+4. **5 言語チェック**：新しい文言が en / zh-rCN / zh-rTW / ja / ko に揃っているか；
 5. **ライセンス**：第三者のコード／モデル／フォントを追加する場合、`THIRD-PARTY-NOTICES.md` と `licenses/` にも規約を追加する。
 
 ## AI 生成コードについて

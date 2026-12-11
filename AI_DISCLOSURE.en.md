@@ -1,6 +1,6 @@
-[简体中文](AI_DISCLOSURE.md) · **English** · [日本語](AI_DISCLOSURE.ja.md)
+[简体中文](AI_DISCLOSURE.md) · [繁體中文](AI_DISCLOSURE.zh-TW.md) · **English** · [日本語](AI_DISCLOSURE.ja.md) · [한국어](AI_DISCLOSURE.ko.md)
 
-> Last updated: 2026-12-10 (version 0.42.1). This file is updated whenever the scope of AI involvement or the risks change materially.
+> Last updated: 2026-12-11 (version 0.45.0). This file is updated whenever the scope of AI involvement or the risks change materially.
 > Spec: [AI development guidelines](docs/AI-DEVELOPMENT-GUIDELINES.en.md) (v1.0.0) · Environment and verification: [constraints](docs/DEVELOPMENT-CONSTRAINTS.en.md)
 
 # AI involvement disclosure
@@ -14,7 +14,7 @@ The proportion is a conservative estimate by line count, not a precise measureme
 ## What AI produced
 
 - `app/src/main/java/com/styisme/voicevoxport/**`: nearly all Kotlin code — engine wrapper, system TTS service and handshake, conversation page, piano roll, multi-track project, rendering and mixing, local HTTP service, voicebank downloads, format readers and writers, license screen, onboarding flow
-- `app/src/main/res/**`: layouts, themes, first drafts of the trilingual strings
+- `app/src/main/res/**`: layouts, themes, first drafts of the strings in every locale (Simplified / Traditional Chinese, English, Japanese, Korean)
 - `tools/**`: asset fetching, UST→USTX conversion, Chinese reading table generation, license checks, trilingual docs checks
 - First drafts and structuring of `docs/**`, `README*`, `CHANGELOG*` and the translations in `licenses/*`
 - First draft of `.github/workflows/android.yml`

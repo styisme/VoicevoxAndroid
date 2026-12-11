@@ -15,8 +15,12 @@ object LocaleUtil {
 
     const val AUTO = ""
     const val ZH = "zh-CN"
+    /** 繁體中文（台灣）。0.45.0 新增：資源在 `values-zh-rTW`。 */
+    const val ZH_TW = "zh-TW"
     const val EN = "en"
     const val JA = "ja"
+    /** 韓語。0.45.0 新增：資源在 `values-ko`。 */
+    const val KO = "ko"
 
     /** @param tag "" でシステム追従、それ以外は BCP-47 タグ */
     fun apply(tag: String) {
@@ -35,7 +39,11 @@ object LocaleUtil {
     fun displayLanguage(): String {
         val tag = current()
         if (tag == ZH) return "zh"
+        // 繁體中文与簡体共用一套中文译名，声库目录不另做一份转写
+        if (tag == ZH_TW) return "zh"
         if (tag == JA) return "ja"
+        // 韓語界面用英文译名：官方没有韩文角色名，英文至少读得懂
+        if (tag == KO) return "en"
         if (tag == EN) return "en"
         val system = java.util.Locale.getDefault().language
         return when (system) {
@@ -51,8 +59,11 @@ object LocaleUtil {
         if (locales.isEmpty) return AUTO
         val tag = locales.toLanguageTags().orEmpty()
         return when {
+            // zh-Hant / zh-TW 都按繁體处理；不能先判 `startsWith("zh")` 否则会被吞成簡体
+            tag.startsWith("zh-TW") || tag.startsWith("zh-Hant") -> ZH_TW
             tag.startsWith("zh") -> ZH
             tag.startsWith("ja") -> JA
+            tag.startsWith("ko") -> KO
             tag.startsWith("en") -> EN
             else -> AUTO
         }

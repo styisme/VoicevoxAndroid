@@ -40,6 +40,8 @@
     <string name="lang_ja">日本語</string>
     <string name="lang_zh">简体中文</string>
     <string name="lang_en">English</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_ko">한국어</string>
 
     <string name="api_title">ローカル API — 外部声庫の提供元</string>
     <string name="api_hint">127.0.0.1 でこのアプリの声を公開します。UtauTTS 側の「設定 → 外部声庫エンジン」に登録すると、編集は UtauTTS、合成はここで行えます。</string>
@@ -686,4 +688,27 @@
     <string name="preset_delete_confirm">「%1$s」を削除しますか？</string>
     <string name="preset_deleted">プリセットを削除しました</string>
     <string name="preset_style_hint">スタイル：%1$d</string>
+
+    <string name="editor_phrase">アクセント句</string>
+    <string name="editor_phrase_status">アクセント句 %1$d / %2$d ・アクセント核は %3$d 番目のモーラ</string>
+    <string name="editor_split">ここで分割</string>
+    <string name="editor_merge">次の句と統合</string>
+    <string name="editor_accent_lower">核を前へ</string>
+    <string name="editor_accent_raise">核を後ろへ</string>
+    <string name="editor_split_done">2 つの句に分割しました</string>
+    <string name="editor_merge_done">1 つの句に統合しました</string>
+    <string name="editor_split_invalid">句頭ではないモーラを選んでください</string>
+    <string name="editor_merge_invalid">最後の句です</string>
+    <string name="editor_consonant">子音</string>
+    <string name="editor_vowel">母音</string>
+    <string name="editor_pause">ポーズ</string>
+    <string name="editor_pause_none">ポーズなし</string>
+    <string name="editor_value_ms">%1$d ms</string>
+    <string name="song_phoneme">音素長…</string>
+    <string name="song_phoneme_hint">エンジン既定を 1 とした倍率です。子音は k/s/t の部分、母音は歌う部分を伸ばします。</string>
+    <string name="song_phoneme_consonant">子音 ×</string>
+    <string name="song_phoneme_vowel">母音 ×</string>
+    <string name="song_phoneme_applied">%1$d 個の音符を変更しました</string>
+    <string name="song_phoneme_clear">1.0 に戻す</string>
+    <string name="song_phoneme_cleared">%1$d 個の音符を初期化しました</string>
 </resources>

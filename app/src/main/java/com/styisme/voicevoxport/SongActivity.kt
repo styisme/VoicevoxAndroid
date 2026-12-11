@@ -822,6 +822,69 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             .show()
     }
 
+    /**
+     * 逐音素长度（0.45.0）：给选中音符（没选就整轨）设辅音/元音倍率。
+     *
+     * 用倍率而不是毫秒：同一条轨里音的时长差异很大（长音 2 秒、短音 0.2 秒），
+     * 给绝对毫秒会把这个音直接撑爆；倍率是「本来多长，再乘多少」，官方编辑器拖竖条也是这个语义。
+     */
+    private fun applyPhonemeLength() {
+        if (project.active?.isAudio == true) return
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val sample = selectedNotes().firstOrNull() ?: score.notes.firstOrNull()
+        val consonant = EditText(this).apply {
+            hint = getString(R.string.song_phoneme_consonant)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(String.format(Locale.US, "%.2f", sample?.consonantScale ?: 1.0))
+        }
+        val vowel = EditText(this).apply {
+            hint = getString(R.string.song_phoneme_vowel)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(String.format(Locale.US, "%.2f", sample?.vowelScale ?: 1.0))
+        }
+        container.addView(consonant)
+        container.addView(vowel)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.song_phoneme)
+            .setMessage(R.string.song_phoneme_hint)
+            .setView(container)
+            .setPositiveButton(R.string.song_save) { _, _ ->
+                val targets = selectedNotes().ifEmpty { score.notes }
+                if (targets.isEmpty()) return@setPositiveButton
+                val c = consonant.text.toString().toDoubleOrNull()?.coerceIn(0.2, 4.0) ?: 1.0
+                val v = vowel.text.toString().toDoubleOrNull()?.coerceIn(0.2, 4.0) ?: 1.0
+                pushUndo()
+                targets.forEach {
+                    it.consonantScale = c
+                    it.vowelScale = v
+                }
+                roll.invalidate()
+                scheduleAutosave()
+                Toast.makeText(
+                    this,
+                    getString(R.string.song_phoneme_applied, targets.size),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNeutralButton(R.string.song_phoneme_clear) { _, _ ->
+                val targets = selectedNotes().ifEmpty { score.notes }
+                if (targets.isEmpty()) return@setNeutralButton
+                pushUndo()
+                targets.forEach {
+                    it.consonantScale = 1.0
+                    it.vowelScale = 1.0
+                }
+                roll.invalidate()
+                scheduleAutosave()
+                Toast.makeText(this, getString(R.string.song_phoneme_cleared, targets.size), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     /** 颤音：给选中音符（没选就整轨）加统一的深度/速率/延迟；深度 0 = 清除。 */
     private fun applyVibrato() {
         if (project.active?.isAudio == true) return
@@ -1790,6 +1853,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         menu.add(0, M_DELETE_SELECTION, 18, R.string.song_delete_selection)
         menu.add(0, M_TRANSPOSE, 19, R.string.song_transpose)
         menu.add(0, M_VIBRATO, 20, R.string.song_vibrato)
+        menu.add(0, M_PHONEME, 25, R.string.song_phoneme)
         menu.add(0, M_CLEAR_VOLUME, 21, R.string.song_volume_clear)
         menu.add(0, M_HOLD, 22, R.string.song_hold)
         menu.add(0, M_EXPORT_MP3, 23, R.string.song_export_mp3)
@@ -1866,6 +1930,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         M_VIBRATO -> {
             applyVibrato()
+            true
+        }
+        M_PHONEME -> {
+            applyPhonemeLength()
             true
         }
         M_HOLD -> {
@@ -2024,6 +2092,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         private const val M_DELETE_SELECTION = 9320
         private const val M_TRANSPOSE = 9321
         private const val M_VIBRATO = 9322
+        private const val M_PHONEME = 9327
         private const val M_CLEAR_VOLUME = 9323
         private const val M_HOLD = 9326
 

@@ -120,7 +120,10 @@ class RenderCache(
                     .append(note.tone).append(':').append(note.lyric).append(':')
                     .append(fmt(note.vibratoDepth)).append(':')
                     .append(fmt(note.vibratoRate)).append(':')
-                    .append(fmt(note.vibratoDelay)).append(';')
+                    .append(fmt(note.vibratoDelay)).append(':')
+                    // 0.45.0 逐音素长度：改过辅音/元音长短的那一段不能复用旧音频
+                    .append(fmt(note.consonantScale)).append(':')
+                    .append(fmt(note.vowelScale)).append(';')
             }
             append('|')
             score.pitchEdit.forEach { point ->
