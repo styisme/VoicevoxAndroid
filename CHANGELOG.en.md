@@ -3,7 +3,36 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.43.0 = 62); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.44.0 = 63); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.44.0] - 2026-12-11
+
+Closes the remaining protocol-level gaps in one go: **presets**, a writable `/setting`, and an **MCP endpoint**. None of them changes the audio itself, which is why they ship apart from tuning and singing — if a device misbehaves, the regression can be bisected to the protocol layer.
+
+### Added
+
+- **Parameter presets**: a "Parameter presets" entry on the single-sentence page; tap an entry to apply speed / pitch / intonation plus the voicebank, long-press to delete, and save the current values as a new preset. Presets live in `presets.json` with the official `Preset` fields (`id`, `name`, `speaker_uuid`, `style_id`, four scales, pre/post silence length).
+- **`/presets` family**: `GET /presets`, `POST /add_preset`, `POST|DELETE /delete_preset`, `POST /audio_query_from_preset` (build an AudioQuery from a preset, taking its `style_id`). These used to be 404 / 501.
+- **Writable `/setting`**: `GET` reports the current acceleration preference; `POST {"use_gpu": bool}` stores it. Rebuilding the backend takes seconds and is deliberately not done inside this request — the client would only see a timeout. It applies immediately from Settings, or on the next launch, and the response says so.
+- **MCP endpoint `POST /mcp`**: JSON-RPC 2.0 with `initialize`, `ping`, `tools/list` and `tools/call`. Tools: `list_speakers`, `audio_query`, `synthesis` (base64 WAV), `user_dict_list`, `user_dict_add`. Tool calls are forwarded to the same `EngineApi`, so validation is identical to the HTTP API.
+
+### Implementation
+
+- Preset ids are allocated and never reused (`nextId()` = max + 1), so an official client can `GET /presets` then overwrite the same id with `add_preset`.
+- MCP implements only the required methods: `resources/*`, `prompts/*` and SSE progress are **not implemented** and answer `-32601`, instead of an empty list pretending support.
+- MCP `synthesis` builds a query first; it only overrides `speedScale` / `pitchScale` / `intonationScale` and leaves the rest at engine defaults.
+
+### Not in this release
+
+- **Intonation editing** (accent phrase split/merge, accent nucleus position, separate consonant / vowel / pause lengths): it changes the AudioQuery pitch and duration model, i.e. it changes how the voice sounds, so it needs its own release with on-device listening checks.
+- **Song phoneme-length editing, editable pitch curve, per-mora detail on `.vvproj` import**: same reason, plus it touches the singing render path.
+- **Traditional Chinese / Korean UI**: beyond the three current languages that is ~650 strings × 2, to be scheduled separately.
+- **Engine port / threads / start-stop, automatic voicebank catalog updates**: the first needs in-process engine rebuilds, the second a new catalog source; both are left for later releases.
+
+### Verification
+
+- New `PresetStoreTest` (5 cases: overwrite, id allocation, delete, on-disk field names, missing file) and `McpTest` (8 cases: initialize, tools/list, schema, notification without body, unknown method, bad JSON, no-engine error, unknown tool). Total **180 tests, 0 failures**.
+- Both ABI release builds pass, signed with the same certificate as 0.42.0–0.43.0.
 
 ## [0.43.0] - 2026-12-11
 

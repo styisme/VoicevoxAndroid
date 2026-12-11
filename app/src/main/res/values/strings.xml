@@ -676,4 +676,16 @@
     <string name="dict_row_meta">%1$s · priority %2$d</string>
     <string name="dict_word_type_title">Part of speech</string>
     <string name="dict_save">Save</string>
+
+    <string name="preset_entry">Parameter presets</string>
+    <string name="preset_title">Presets</string>
+    <string name="preset_empty">No presets yet. Save the current speed / pitch / intonation as one.</string>
+    <string name="preset_save">Save current</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_saved">Preset saved</string>
+    <string name="preset_applied">Applied “%1$s”</string>
+    <string name="preset_delete">Delete preset</string>
+    <string name="preset_delete_confirm">Delete “%1$s”?</string>
+    <string name="preset_deleted">Preset deleted</string>
+    <string name="preset_style_hint">Style: %1$d</string>
 </resources>

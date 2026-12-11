@@ -3,7 +3,45 @@
 **简体中文** · [English](CHANGELOG.en.md) · [日本語](CHANGELOG.ja.md)
 
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
-`versionCode` 简单 +1（当前 0.43.0 = 62），不套 `主*10000+次*100+修订` 那套。
+`versionCode` 简单 +1（当前 0.44.0 = 63），不套 `主*10000+次*100+修订` 那套。
+
+## [0.44.0] - 2026-12-11
+
+把协议层剩下的口子一次补齐：**预设**、可写的 `/setting`、以及 **MCP 端点**。
+这三项都不改音频本身，所以和调音/歌唱分开发——万一真机上出问题，能直接二分到协议层。
+
+### 新增
+
+- **参数预设**：单句页「参数预设」入口，点一项套用（语速 / 音高 / 语调 + 声库），长按删除，底部可把当前参数存成一套。
+  预设落盘为 `presets.json`，字段与官方 `Preset` 一致（`id` / `name` / `speaker_uuid` / `style_id` / 四个 scale / 前后静音长度）。
+- **`/presets` 系列接口**：`GET /presets`、`POST /add_preset`、`POST|DELETE /delete_preset`、
+  `POST /audio_query_from_preset`（按预设建 AudioQuery，声库取预设里的 `style_id`）。
+  以前这三个是 404 / 501。
+- **`/setting` 可写**：`GET` 如实回当前加速偏好；`POST {"use_gpu": bool}` 落偏好。
+  后端重建要几秒，不在这条请求里做（否则客户端只会看到超时），从设置页切换立即生效，或下次启动生效——响应里也写明了。
+- **MCP 端点 `POST /mcp`**：JSON-RPC 2.0，支持 `initialize` / `ping` / `tools/list` / `tools/call`。
+  工具：`list_speakers`、`audio_query`、`synthesis`（返回 base64 WAV）、`user_dict_list`、`user_dict_add`。
+  工具调用直接转给同一个 `EngineApi`，所以校验与 HTTP API 完全一致。
+
+### 实现
+
+- 预设 id 自动分配且不复用（`nextId()` 取最大 +1），官方客户端可以先 `GET /presets` 再 `add_preset` 覆盖同 id。
+- MCP 只做必需方法：`resources/*`、`prompts/*`、SSE 流式进度**没有实现**，客户端问起来明确回 `-32601`，而不是回一个空列表装作支持。
+- MCP 的 `synthesis` 先建 query 再合成，参数只覆盖 `speedScale` / `pitchScale` / `intonationScale`，其它字段保持引擎默认。
+
+### 这一版没有做的
+
+- **语调编辑**（语义块切分/合并、声调核位置、辅音/元音/停顿分开调）：要改 `AudioQuery` 的音高曲线与时长模型，
+  属于「会让声音变化」的改动，必须单独一版并配真机听感验收。
+- **歌唱音素长度编辑、可编辑音高曲线**、`.vvproj` 导入保留逐 mora 明细：同上，且要动歌唱渲染链路。
+- **界面语言补繁体 / 韩语**：三语之外还有约 650 条文案 ×2，翻译与校对单独排期。
+- **引擎端口 / 线程数 / 启停**、**声库目录自动更新**：前者要能在运行中重建引擎，后者要动目录源，都放到后续版本。
+
+### 验证
+
+- 新增 `PresetStoreTest` 5 例（覆盖、id 分配、删除、落盘字段名、无文件不炸）与 `McpTest` 8 例
+  （initialize、tools/list、schema、通知不回包、未知方法、坏 JSON、无引擎报错、未知工具）。总数 **180 例 0 失败**。
+- 双 ABI release 构建通过，签名与 0.42.0–0.43.0 相同。
 
 ## [0.43.0] - 2026-12-11
 

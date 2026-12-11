@@ -55,6 +55,7 @@ object EngineApi {
         "/synthesis", "/multi_synthesis", "/cancellable_synthesis", "/connect_waves",
         "/sing_frame_audio_query", "/frame_synthesis", "/sing_frame_f0", "/sing_frame_volume",
         "/initialize_speaker", "/is_initialized_speaker", "/setting", "/user_dict", "/user_dict_word",
+        "/presets", "/add_preset", "/delete_preset",
         "/import_user_dict",
     )
 
@@ -253,9 +254,22 @@ object EngineApi {
             json(true)
         }
         "/setting" -> {
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
             when (method) {
-                "GET" -> json(JSONObject().put("use_gpu", false))
-                "POST" -> Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+                "GET" -> {
+                    val gpu = EnginePrefs.acceleration(engine.appContext) == Acceleration.GPU
+                    json(JSONObject().put("use_gpu", gpu))
+                }
+                "POST" -> {
+                    // 官方 /setting 的请求体是 {"use_gpu": bool}。这里只改偏好，
+                    // 真正的后端重建由设置页（可立刻切换）或下次启动完成——
+                    // 在 HTTP 线程里重建会话要几秒，会把这次请求挂住，客户端只会看到超时。
+                    val want = parseSettingWantsGpu(body, query)
+                        ?: throw ApiError(400, "invalid_setting", "body must be {\"use_gpu\": true|false}")
+                    EnginePrefs.setAcceleration(engine.appContext, if (want) Acceleration.GPU else Acceleration.CPU)
+                    LogStore.add("api", "setting use_gpu=$want (applies on next launch or from Settings)")
+                    Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+                }
                 else -> throw ApiError(405, "method_not_allowed", "use GET or POST")
             }
         }
@@ -318,9 +332,70 @@ object EngineApi {
             LogStore.add("api", "user_dict imported $count entries (override=$override)")
             Reply(204, "text/plain; charset=utf-8", ByteArray(0))
         }
+        "/presets" -> {
+            need(method, "GET")
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val store = PresetStore.open(engine.appContext)
+            val array = JSONArray()
+            store.all().forEach { array.put(store.toJson(it)) }
+            json(array)
+        }
+        "/add_preset" -> {
+            need(method, "POST")
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val store = PresetStore.open(engine.appContext)
+            val input = body.takeIf { it.isNotBlank() }?.let {
+                runCatching { JSONObject(it) }.getOrElse {
+                    throw ApiError(400, "invalid_preset", "body must be a Preset JSON object")
+                }
+            } ?: JSONObject()
+            val name = input.optString("name").ifBlank {
+                throw ApiError(400, "name_required", "preset name is required")
+            }
+            val preset = PresetStore.Preset(
+                id = input.optInt("id", store.nextId()),
+                name = name,
+                speakerUuid = input.optString("speaker_uuid", ""),
+                styleId = input.optInt("style_id", query["style_id"]?.toIntOrNull() ?: 0),
+                speedScale = input.optDouble("speedScale", 1.0),
+                pitchScale = input.optDouble("pitchScale", 0.0),
+                intonationScale = input.optDouble("intonationScale", 1.0),
+                volumeScale = input.optDouble("volumeScale", 1.0),
+                prePhonemeLength = input.optDouble("prePhonemeLength", 0.1),
+                postPhonemeLength = input.optDouble("postPhonemeLength", 0.1),
+            )
+            store.upsert(preset)
+            LogStore.add("api", "add_preset ${preset.id} ${preset.name}")
+            Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+        }
+        "/delete_preset" -> {
+            // 官方用 POST + preset_id；这里 DELETE 也收，两边都不难
+            if (method != "POST" && method != "DELETE") throw ApiError(405, "method_not_allowed", "use POST or DELETE")
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val store = PresetStore.open(engine.appContext)
+            val id = (query["preset_id"] ?: query["id"])?.toIntOrNull()
+                ?: throw ApiError(400, "preset_id_required", "query parameter \"preset_id\" is required")
+            if (!store.remove(id)) throw ApiError(404, "preset_not_found", "no such preset: $id")
+            Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+        }
         "/audio_query_from_preset" -> {
             need(method, "POST")
-            throw ApiError(404, "preset_not_found", "本移植版没有预设")
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val text = query["text"]?.trim().orEmpty()
+            if (text.isEmpty()) throw ApiError(400, "text_required", "query parameter \"text\" is required")
+            val id = query["preset_id"]?.toIntOrNull()
+                ?: throw ApiError(400, "preset_id_required", "query parameter \"preset_id\" is required")
+            val preset = PresetStore.open(engine.appContext).find(id)
+                ?: throw ApiError(404, "preset_not_found", "no such preset: $id")
+            val styleId = preset.styleId.takeIf { it >= 0 } ?: styleOf(engine, query["speaker"])
+            val audio = engine.audioQuery(text, styleId, isKana = false)
+            audio.speedScale = preset.speedScale
+            audio.pitchScale = preset.pitchScale
+            audio.intonationScale = preset.intonationScale
+            audio.volumeScale = preset.volumeScale
+            audio.prePhonemeLength = preset.prePhonemeLength
+            audio.postPhonemeLength = preset.postPhonemeLength
+            json(audioQueryJson(audio))
         }
         else -> throw ApiError(404, "not_found", "unknown path $path")
     }
@@ -652,6 +727,16 @@ object EngineApi {
 
     private fun json(value: Any): Reply =
         Reply(200, "application/json", value.toString().toByteArray(Charsets.UTF_8))
+
+    /** `/setting` 的写入：body 支持 JSON，也允许 `use_gpu=true` 这种老式查询参数。 */
+    private fun parseSettingWantsGpu(body: String, query: Map<String, String>): Boolean? {
+        if (body.isNotBlank()) {
+            val o = runCatching { JSONObject(body) }.getOrNull() ?: return null
+            if (!o.has("use_gpu")) return null
+            return o.optBoolean("use_gpu")
+        }
+        return query["use_gpu"]?.toBooleanStrictOrNull()
+    }
 
     /** 兼容官方的两套参数名（`word` / 老版本的 `surface`）。 */
     private fun arg(query: Map<String, String>, vararg names: String): String? =

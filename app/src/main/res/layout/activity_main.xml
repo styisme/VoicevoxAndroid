@@ -163,6 +163,16 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
 
+            <!-- 0.44.0：参数预设。一行一个入口，弹窗里套用/保存/删除 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPreset"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="start|center_vertical"
+                android:text="@string/preset_entry" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

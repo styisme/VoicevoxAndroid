@@ -674,4 +674,16 @@
     <string name="dict_row_meta">%1$s · 優先度 %2$d</string>
     <string name="dict_word_type_title">品詞</string>
     <string name="dict_save">保存</string>
+
+    <string name="preset_entry">パラメータプリセット</string>
+    <string name="preset_title">プリセット</string>
+    <string name="preset_empty">まだプリセットがありません。現在の速さ・ピッチ・抑揚を 1 組として保存できます。</string>
+    <string name="preset_save">現在の値を保存</string>
+    <string name="preset_name">プリセット名</string>
+    <string name="preset_saved">プリセットを保存しました</string>
+    <string name="preset_applied">「%1$s」を適用しました</string>
+    <string name="preset_delete">プリセットを削除</string>
+    <string name="preset_delete_confirm">「%1$s」を削除しますか？</string>
+    <string name="preset_deleted">プリセットを削除しました</string>
+    <string name="preset_style_hint">スタイル：%1$d</string>
 </resources>

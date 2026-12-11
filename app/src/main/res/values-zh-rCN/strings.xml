@@ -674,4 +674,16 @@
     <string name="dict_row_meta">%1$s · 优先度 %2$d</string>
     <string name="dict_word_type_title">品词</string>
     <string name="dict_save">保存</string>
+
+    <string name="preset_entry">参数预设</string>
+    <string name="preset_title">预设</string>
+    <string name="preset_empty">还没有预设。把当前的语速 / 音高 / 语调存成一套。</string>
+    <string name="preset_save">保存当前</string>
+    <string name="preset_name">预设名称</string>
+    <string name="preset_saved">已保存预设</string>
+    <string name="preset_applied">已套用「%1$s」</string>
+    <string name="preset_delete">删除预设</string>
+    <string name="preset_delete_confirm">删除「%1$s」？</string>
+    <string name="preset_deleted">已删除预设</string>
+    <string name="preset_style_hint">风格：%1$d</string>
 </resources>

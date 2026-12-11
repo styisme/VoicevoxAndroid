@@ -9,7 +9,10 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.SeekBar
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.styisme.voicevoxport.databinding.ActivityMainBinding
 import java.io.File
@@ -44,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         binding.progress.visibility = View.VISIBLE
         binding.btnSpeak.setOnClickListener { synthesize(export = false) }
         binding.btnExport.setOnClickListener { synthesize(export = true) }
+        binding.btnPreset.setOnClickListener { showPresets() }
         binding.btnWrap.setOnClickListener { wrapLines() }
         listOf(binding.speed, binding.pitch, binding.intonation).forEach {
             it.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -122,6 +126,97 @@ class MainActivity : AppCompatActivity() {
         val label = binding.voiceInput.text?.toString().orEmpty()
         val style = voices.firstOrNull { it.label == label } ?: voices.firstOrNull()
         return style?.styleId
+    }
+
+    // ------------------------------------------------------------------
+    // 参数预设（0.44.0）
+    // ------------------------------------------------------------------
+
+    /**
+     * 预设弹窗：点一项套用，长按删除，底部「保存当前」。
+     *
+     * 与官方编辑器的差别：官方把预设挂在整个编辑器上、随时可换；这里只管
+     * 语速 / 音高 / 语调三个滑块与声库，够单句页用，也不假装支持「逐音节参数」。
+     */
+    private fun showPresets() {
+        val store = PresetStore.open(this)
+        val presets = store.all()
+        val names = presets.map { "${it.name} · ${getString(R.string.preset_style_hint, it.styleId)}" }
+            .ifEmpty { listOf(getString(R.string.preset_empty)) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.preset_title)
+            .setItems(names.toTypedArray()) { d, which ->
+                if (which < presets.size) {
+                    applyPreset(presets[which])
+                    Toast.makeText(this, getString(R.string.preset_applied, presets[which].name), Toast.LENGTH_SHORT).show()
+                    d.dismiss()
+                }
+            }
+            .setNeutralButton(R.string.preset_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                askPresetName(store) { dialog.dismiss() }
+            }
+            if (presets.isNotEmpty()) {
+                dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
+                    val preset = presets[position]
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.preset_delete)
+                        .setMessage(getString(R.string.preset_delete_confirm, preset.name))
+                        .setPositiveButton(R.string.preset_delete) { _, _ ->
+                            store.remove(preset.id)
+                            Toast.makeText(this, R.string.preset_deleted, Toast.LENGTH_SHORT).show()
+                            dialog.dismiss()
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                    true
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun askPresetName(store: PresetStore, onSaved: () -> Unit) {
+        val input = EditText(this).apply { hint = getString(R.string.preset_name) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.preset_save)
+            .setView(input)
+            .setPositiveButton(R.string.preset_save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty()) return@setPositiveButton
+                val styleId = selectedStyleId() ?: -1
+                store.upsert(
+                    PresetStore.Preset(
+                        id = store.nextId(),
+                        name = name,
+                        speakerUuid = "",
+                        styleId = styleId,
+                        speedScale = binding.speed.progress / 50.0,
+                        pitchScale = (binding.pitch.progress - 50) / 50.0,
+                        intonationScale = binding.intonation.progress / 50.0,
+                        volumeScale = 1.0,
+                        prePhonemeLength = 0.1,
+                        postPhonemeLength = 0.1,
+                    ),
+                )
+                Toast.makeText(this, R.string.preset_saved, Toast.LENGTH_SHORT).show()
+                onSaved()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyPreset(preset: PresetStore.Preset) {
+        binding.speed.progress = (preset.speedScale * 50.0).toInt().coerceIn(0, 100)
+        binding.pitch.progress = (50.0 + preset.pitchScale * 50.0).toInt().coerceIn(0, 100)
+        binding.intonation.progress = (preset.intonationScale * 50.0).toInt().coerceIn(0, 100)
+        updateLabels()
+        // 声库能对上就一并换掉；对不上（预设来自已删声库）只套参数，不动当前选择
+        val picked = voices.firstOrNull { it.styleId == preset.styleId }
+        if (picked != null) binding.voiceInput.setText(picked.label, false)
     }
 
     // ------------------------------------------------------------------

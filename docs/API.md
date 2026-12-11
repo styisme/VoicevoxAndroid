@@ -87,6 +87,34 @@ AudioQuery 字段（与官方一致）：`accent_phrases[]`（`moras[]`、`accen
 `is_kana=true` 时文本按 AquesTalk 风假名写法解析，**必须带重音位置**，例如 `コン'ニチワ`；
 写成 `コンニチワ` 会 422（`accent not found in accent phrase`）。
 
+### 预设与引擎设置（0.44.0）
+
+| 方法 | 路径 | 参数 / 请求体 |
+| --- | --- | --- |
+| GET | `/presets` | 无 → `[{id, name, speaker_uuid, style_id, speedScale, pitchScale, intonationScale, volumeScale, prePhonemeLength, postPhonemeLength}]` |
+| POST | `/add_preset` | 请求体是一个 Preset JSON；`id` 缺省时自动分配 → 204 |
+| POST / DELETE | `/delete_preset` | `preset_id` → 204；不存在 404 |
+| POST | `/audio_query_from_preset` | `preset_id`、`text` → AudioQuery |
+| GET | `/setting` | → `{use_gpu: bool}`（读的是应用里的加速偏好） |
+| POST | `/setting` | `{"use_gpu": bool}` → 204 |
+
+`/setting` 的写入只落偏好，**不在请求里重建后端**：重建要几秒，客户端只会看到超时。
+从设置页切换立即生效，否则下次启动生效。
+
+### MCP（0.44.0）
+
+`POST /mcp`，JSON-RPC 2.0，与上面所有端点共享同一个端口（默认 `8765`）：
+
+| 方法 | 说明 |
+| --- | --- |
+| `initialize` | 回 `protocolVersion`（`2025-06-18`）、`capabilities.tools`、`serverInfo` |
+| `tools/list` | `list_speakers`、`audio_query`、`synthesis`、`user_dict_list`、`user_dict_add` |
+| `tools/call` | 按工具名调用，结果放在 `content[0].text`；失败时 `isError: true` |
+
+`synthesis` 返回 `{wav_base64, bytes, sample_rate: 24000}`。
+`resources/*`、`prompts/*`、SSE 流式进度**未实现**，统一回 `-32601`。
+通知（没有 `id` 的请求）按规范不回内容，HTTP 层给 202。
+
 ### 用户词典（0.43.0）
 
 | 方法 | 路径 | 参数 / 请求体 |
@@ -137,7 +165,7 @@ AudioQuery 字段（与官方一致）：`accent_phrases[]`（`moras[]`、`accen
 ```
 
 常见状态码：400 参数缺失/格式错，404 style 或角色不存在，405 方法不对，422 假名解析失败，
-501 未实现（`/presets` 系列以外的少数端点），503 引擎未就绪（还没加载任何 `.vvm`）。
+501 未实现（少数端点），503 引擎未就绪（还没加载任何 `.vvm`）。
 
 ## UtauTTS `/v1` 协议
 

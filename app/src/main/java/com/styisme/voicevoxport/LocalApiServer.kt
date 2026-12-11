@@ -142,7 +142,7 @@ object LocalApiServer {
             // 官方 VOICEVOX ENGINE API 不设鉴权：按官方协议写的客户端（编辑器、插件）
             // 根本不知道我们的 X-UtauTTS-Token，凭 token 拦它只会让所有人 401。
             // 服务只监听 127.0.0.1，外部进程进不来，本地信任是合理的。
-            if (!EngineApi.handles(path) && !authorized(headers, query, token)) {
+            if (!EngineApi.handles(path) && path != Mcp.PATH && !authorized(headers, query, token)) {
                 reply(
                     output, 401, "application/json",
                     jsonError("unauthorized", "send X-UtauTTS-Token or Authorization: Bearer <token>"),
@@ -178,6 +178,17 @@ object LocalApiServer {
         // 下面那套 /v1/* 是 UtauTTS 的外部声库协议，两者互不影响。
         if (EngineApi.handles(path)) {
             val reply = EngineApi.handle(readyEngine(app), method, path, EngineApi.parseQuery(query), body)
+            send(reply.status, reply.contentType, reply.bytes, emptyMap())
+            return
+        }
+
+        // MCP（0.44.0）：同一个端口，POST JSON-RPC。客户端只需要一个服务器地址。
+        if (path == Mcp.PATH) {
+            if (method != "POST") {
+                send(405, "application/json", jsonError("method_not_allowed", "use POST"), emptyMap())
+                return
+            }
+            val reply = Mcp.handle(readyEngine(app), body)
             send(reply.status, reply.contentType, reply.bytes, emptyMap())
             return
         }

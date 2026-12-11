@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.43.0-green.svg)](CHANGELOG.ja.md)
+[![version](https://img.shields.io/badge/version-0.44.0-green.svg)](CHANGELOG.ja.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) を Android に載せた、オフラインの読み上げ・歌唱アプリです。テキスト読み上げ、会話形式の読み上げ、ピアノロール式の歌唱編集を、すべて端末内の推論で処理します。Python も VOICEVOX ENGINE もネットワークも不要です。
 
@@ -37,6 +37,7 @@
 | モーラ単位の編集 | カードのアイコンを長押しすると起動。音節ごとに音高（セント）と長さ倍率を調整し、文全体を移調・時間伸縮 |
 | 一括編集 | 複数カードを選び、文全体の値を加算または上書き。音源の一括変更、自動韻律への復帰も可能 |
 | 連続再生・書き出し | すべてのカードを順に読み上げ。カードごとの WAV を zip にまとめて書き出し |
+| パラメータプリセット | 単文ページで速さ・ピッチ・抑揚＋音源を 1 組として保存し、タップで適用、長押しで削除 |
 | ユーザー辞書 | 「表記 → カタカナ読み」を登録。合成前に最長一致で置き換えます。公式形式の辞書 JSON を読み書きできます |
 | 自動追従 | 読み上げ中のカードを画面内へスクロールし、読んでいる文へ下地色を付与。手動スクロール後 2.5 秒は追従しない |
 | システム読み上げ | TTS エンジンとして登録。速度・音高を `speedScale` / `pitchScale` へ対応付け、長文は 60 文字ごとに分割して PCM を逐次送出 |
@@ -255,4 +256,4 @@ issue と PR を歓迎します。まず [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md
 
 ## 版
 
-現在 0.43.0（`versionCode 62`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。
+現在 0.44.0（`versionCode 63`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。
