@@ -627,23 +627,12 @@ class SettingsActivity : AppCompatActivity() {
     // 界面语言
     // ------------------------------------------------------------------
 
-    private fun languageName(tag: String): String = when (tag) {
-        LocaleUtil.JA -> getString(R.string.lang_ja)
-        LocaleUtil.ZH -> getString(R.string.lang_zh)
-        LocaleUtil.ZH_TW -> getString(R.string.lang_zh_tw)
-        LocaleUtil.KO -> getString(R.string.lang_ko)
-        LocaleUtil.EN -> getString(R.string.lang_en)
-        else -> getString(R.string.lang_system)
-    }
+    private fun languageName(tag: String): String = getString(LocaleUtil.labelRes(tag))
 
     private fun showLanguageMenu() {
         val menu = PopupMenu(this, binding.btnLanguage)
-        val items = listOf(
-            LocaleUtil.AUTO to getString(R.string.lang_system),
-            LocaleUtil.JA to getString(R.string.lang_ja),
-            LocaleUtil.ZH to getString(R.string.lang_zh),
-            LocaleUtil.EN to getString(R.string.lang_en),
-        )
+        // 0.45.1：改为读 LocaleUtil.SELECTABLE，0.45.0 这里手写四项导致繁體中文与한국어在设置页消失
+        val items = LocaleUtil.SELECTABLE.map { it to getString(LocaleUtil.labelRes(it)) }
         val current = LocaleUtil.current()
         items.forEachIndexed { index, (tag, label) ->
             menu.menu.add(0, index, index, if (tag == current) "✓ $label" else label)

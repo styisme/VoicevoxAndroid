@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 自檢
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 單元測試（0.45.0 共 201 例）
+./gradlew --offline testReleaseUnitTest    # 單元測試（0.45.1 共 205 例）
 bash tools/check-docs.sh                   # 三語文件齊備性與切換行
 bash tools/check-legal.sh <apk>            # 包內條款原文是否齊全
 ```

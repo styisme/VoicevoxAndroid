@@ -1140,17 +1140,9 @@ class ChatActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
 
     private fun showLanguageDialog() {
-        val tags = listOf(
-            LocaleUtil.AUTO, LocaleUtil.JA, LocaleUtil.ZH, LocaleUtil.ZH_TW, LocaleUtil.KO, LocaleUtil.EN,
-        )
-        val labels = listOf(
-            getString(R.string.lang_system),
-            getString(R.string.lang_ja),
-            getString(R.string.lang_zh),
-            getString(R.string.lang_zh_tw),
-            getString(R.string.lang_ko),
-            getString(R.string.lang_en),
-        )
+        // 0.45.1：三处语言入口统一读 LocaleUtil.SELECTABLE，避免再加语言时又漏掉某一处
+        val tags = LocaleUtil.SELECTABLE
+        val labels = tags.map { getString(LocaleUtil.labelRes(it)) }
         val current = tags.indexOf(LocaleUtil.current()).coerceAtLeast(0)
         AlertDialog.Builder(this)
             .setTitle(R.string.language)

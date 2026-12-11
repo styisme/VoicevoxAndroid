@@ -22,6 +22,25 @@ object LocaleUtil {
     /** 韓語。0.45.0 新增：資源在 `values-ko`。 */
     const val KO = "ko"
 
+    /**
+     * 0.45.1：语言菜单的唯一来源。
+     *
+     * 0.45.0 把两种新语言分别加在朗读页、引导页、设置页三个地方，结果设置页那份漏了，
+     * 用户在设置里只看到四国语言。以后新增语言只改这里，三个入口自动同步。
+     * 顺序固定为：系统 → 日本語 → 簡体中文 → 繁體中文 → 한국어 → English。
+     */
+    val SELECTABLE: List<String> = listOf(AUTO, JA, ZH, ZH_TW, KO, EN)
+
+    /** 语言菜单每项显示用的文案资源，供 [SELECTABLE] 逐项取值。 */
+    fun labelRes(tag: String): Int = when (tag) {
+        JA -> R.string.lang_ja
+        ZH -> R.string.lang_zh
+        ZH_TW -> R.string.lang_zh_tw
+        KO -> R.string.lang_ko
+        EN -> R.string.lang_en
+        else -> R.string.lang_system
+    }
+
     /** @param tag "" でシステム追従、それ以外は BCP-47 タグ */
     fun apply(tag: String) {
         if (tag.isEmpty()) {

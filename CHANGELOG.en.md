@@ -3,7 +3,15 @@
 [简体中文](CHANGELOG.md) · [繁體中文](CHANGELOG.zh-TW.md) · **English** · [日本語](CHANGELOG.ja.md) · [한국어](CHANGELOG.ko.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.45.0 = 64); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.45.1] - 2026-12-11
+
+Fixes one omission in 0.45.0: the language menu in Settings listed only four languages, so **Traditional Chinese and Korean were not reachable there**. 0.45.0 added both to the reading screen and the onboarding screen, but the Settings copy was still a hand-written old list. All three entry points now read a single `LocaleUtil.SELECTABLE`, guarded by a unit test on count and order.
+
+- Settings now offers "Traditional Chinese" and "한국어", matching the other two entry points, in the order System → 日本語 → 简体中文 → 繁體中文 → 한국어 → English
+- Added `LocaleMenuTest`: all five languages present, no duplicates, each with its own label resource
+- 205 unit tests, 0 failures, `versionCode 65`; same signing key, installs over 0.45.0
 
 ## [0.45.0] - 2026-12-11
 

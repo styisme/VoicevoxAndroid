@@ -1,6 +1,6 @@
 [简体中文](AI_DISCLOSURE.md) · [繁體中文](AI_DISCLOSURE.zh-TW.md) · **English** · [日本語](AI_DISCLOSURE.ja.md) · [한국어](AI_DISCLOSURE.ko.md)
 
-> Last updated: 2026-12-11 (version 0.45.0). This file is updated whenever the scope of AI involvement or the risks change materially.
+> Last updated: 2026-12-11 (version 0.45.1). This file is updated whenever the scope of AI involvement or the risks change materially.
 > Spec: [AI development guidelines](docs/AI-DEVELOPMENT-GUIDELINES.en.md) (v1.0.0) · Environment and verification: [constraints](docs/DEVELOPMENT-CONSTRAINTS.en.md)
 
 # AI involvement disclosure

@@ -224,7 +224,7 @@ Signing credentials come from secrets (`ANDROID_KEYSTORE_BASE64`, `VOICEVOX_STOR
 ### Self-checks
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # unit tests (201 cases in 0.45.0)
+./gradlew --offline testReleaseUnitTest    # unit tests (205 cases in 0.45.1)
 bash tools/check-docs.sh                   # trilingual docs and switch lines
 bash tools/check-legal.sh <apk>            # bundled licence texts
 ```

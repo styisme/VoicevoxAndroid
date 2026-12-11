@@ -2,7 +2,7 @@
 
 [简体中文](AI_DISCLOSURE.md) · [繁體中文](AI_DISCLOSURE.zh-TW.md) · [English](AI_DISCLOSURE.en.md) · [日本語](AI_DISCLOSURE.ja.md) · **한국어**
 
-> 최종 갱신: 2026-12-11(버전 0.45.0). 참여 범위나 위험이 실질적으로 바뀌면 이 문서도 함께 갱신합니다.
+> 최종 갱신: 2026-12-11(버전 0.45.1). 참여 범위나 위험이 실질적으로 바뀌면 이 문서도 함께 갱신합니다.
 > 규범 근거: [AI 개발 규범](docs/AI-DEVELOPMENT-GUIDELINES.ko.md)(v1.0.0)｜환경과 검증 경계: [개발 환경 제약](docs/DEVELOPMENT-CONSTRAINTS.ko.md)
 
 이 프로젝트(VoicevoxAndroid, VOICEVOX CORE 0.17.1의 Android 포팅)는 개발 과정에서 대규모 언어 모델을 사용했습니다.

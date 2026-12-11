@@ -1,7 +1,7 @@
 
 [简体中文](AI_DISCLOSURE.md) · **繁體中文** · [English](AI_DISCLOSURE.en.md) · [日本語](AI_DISCLOSURE.ja.md) · [한국어](AI_DISCLOSURE.ko.md)
 
-> 最後更新：2026-12-11（版本 0.45.0）。參與範圍或風險發生實質變化時同步更新本檔案。
+> 最後更新：2026-12-11（版本 0.45.1）。參與範圍或風險發生實質變化時同步更新本檔案。
 > 規範依據：[AI 開發規範](docs/AI-DEVELOPMENT-GUIDELINES.md)（v1.0.0）｜環境與驗證邊界：[開發環境約束](docs/DEVELOPMENT-CONSTRAINTS.md)
 
 # AI 參與宣告

@@ -267,17 +267,10 @@ class OobeActivity : AppCompatActivity() {
     // 界面语言（顶栏按钮）
     // ------------------------------------------------------------------
 
-    private fun languageName(tag: String): String = when (tag) {
-        LocaleUtil.JA -> getString(R.string.lang_ja)
-        LocaleUtil.ZH -> getString(R.string.lang_zh)
-        LocaleUtil.ZH_TW -> getString(R.string.lang_zh_tw)
-        LocaleUtil.KO -> getString(R.string.lang_ko)
-        LocaleUtil.EN -> getString(R.string.lang_en)
-        else -> getString(R.string.lang_system)
-    }
+    private fun languageName(tag: String): String = getString(LocaleUtil.labelRes(tag))
 
     /**
-     * 和设置页同一个四选一菜单，只是挂在顶栏上。
+     * 和设置页同一个六选一菜单（0.45.1 起两处一致），只是挂在顶栏上。
      *
      * 选完 `LocaleUtil.apply` 会让 AppCompat 重建本 Activity；页码靠 `oobeStep` 与 Intent extra
      * 记住，所以重建后仍停在当前这页，界面已经换成新语言。
