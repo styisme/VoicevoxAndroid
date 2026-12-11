@@ -64,6 +64,9 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnSynth.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
         }
+        binding.btnUserDict.setOnClickListener {
+            startActivity(Intent(this, UserDictActivity::class.java))
+        }
         // 0.41.0：唯一的常驻导览入口。不再跳文字目录，直接铺遮罩在真实页面上一步步点
         binding.btnGuide.setOnClickListener { GuideTour.startTour(this) }
 

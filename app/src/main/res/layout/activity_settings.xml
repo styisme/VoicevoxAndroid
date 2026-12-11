@@ -82,6 +82,15 @@
                         android:layout_height="wrap_content"
                         android:gravity="start|center_vertical"
                         android:text="@string/settings_synth" />
+
+                    <!-- 0.43.0：用户词典。放在朗读相关入口旁边，因为它影响的是「读得对不对」 -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnUserDict"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="start|center_vertical"
+                        android:text="@string/settings_user_dict" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -77,6 +77,27 @@ class VoicevoxEngine private constructor(
     var gpuFallbackReason: String? = null
         private set
 
+    /**
+     * 用户词典（0.43.0）。懒加载：只有真的要合成文本时才去读盘，
+     * 词典文件被 `/user_dict` 改动后调用 [reloadUserDict] 换掉实例。
+     */
+    @Volatile
+    private var userDict: UserDict? = null
+
+    /** 应用上下文，给 [EngineApi] 读写词典/预设这类与引擎句柄无关的文件用。 */
+    val appContext: Context get() = context
+
+    private fun dict(): UserDict =
+        userDict ?: UserDict.open(context).also { userDict = it }
+
+    /** 词典写在别处（HTTP 或词典页）之后必须调一次，否则仍用旧词条替换。 */
+    fun reloadUserDict() {
+        userDict = UserDict.open(context)
+    }
+
+    /** 文本进引擎前的唯一入口：所有「文本 → AudioQuery」的路径都必须经过它。 */
+    private fun dictated(text: String): String = dict().apply(text)
+
     /** 启动时请求的方式，用于设置页判断「用户要的是 GPU，实际是 CPU」。 */
     val requestedAcceleration: Acceleration = requested
 
@@ -249,7 +270,7 @@ class VoicevoxEngine private constructor(
             append("wav|").append(activeAcceleration.name).append('|').append(styleId).append('|')
             append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
             append(fmt(intonation)).append('|').append(fmt(volume)).append('|')
-            append(toneMaterial()).append('|').append(text)
+            append(toneMaterial()).append('|').append(dictMaterial()).append('|').append(text)
         }
         return cached("sentence", material) {
             val query: AudioQuery = speechQuery(text, styleId)
@@ -274,7 +295,9 @@ class VoicevoxEngine private constructor(
      *
      * 返回是否真的用了计划，缓存键要用它。
      */
-    private fun speechQuery(text: String, styleId: Int): AudioQuery {
+    private fun speechQuery(rawText: String, styleId: Int): AudioQuery {
+        // 词典替换放在最前面：中文/日文两条路径共用同一份词表，用户只需要登记一次
+        val text = dictated(rawText)
         val plan = ZhJa.speechPlan(text)
         if (plan == null) {
             return synthesizer.createAudioQuery(text, styleId)
@@ -290,6 +313,9 @@ class VoicevoxEngine private constructor(
         return query
     }
 
+    /** 词典里每个词条的指纹，只给缓存键用；不会写进日志。 */
+    private fun dictMaterial() = "dict|" + dict().material()
+
     /** 缓存键里的语调标记：开关与强度变了必须重新合成。 */
     private fun toneMaterial(): String =
         if (UiPrefs.zhTone(context)) ZhTone.material(UiPrefs.zhToneStrength(context)) else "zh-tone|off"
@@ -303,7 +329,8 @@ class VoicevoxEngine private constructor(
     @Synchronized
     fun audioQuery(text: String, styleId: Int, isKana: Boolean): AudioQuery {
         val query = if (isKana) synthesizer.createAudioQueryFromKana(text, styleId)
-        else synthesizer.createAudioQuery(text, styleId)
+        // is_kana 的调用方已经给出假名，再替换只会把假名读坏；只处理普通文本
+        else synthesizer.createAudioQuery(dictated(text), styleId)
         query.outputSamplingRate = 24000
         query.outputStereo = false
         return query
@@ -349,7 +376,7 @@ class VoicevoxEngine private constructor(
         intonation: Double = 1.0,
         volume: Double = 1.0,
     ): AudioQuery {
-        val query = synthesizer.createAudioQuery(text, styleId)
+        val query = synthesizer.createAudioQuery(dictated(text), styleId)
         query.speedScale = speed
         query.pitchScale = pitch
         query.intonationScale = intonation
@@ -362,7 +389,7 @@ class VoicevoxEngine private constructor(
     /** 只取一份带手动编辑的 AudioQuery（导出 `.vvproj` 时用，让工程文件里的曲线就是听得到的曲线）。 */
     @Synchronized
     fun createEditedQuery(text: String, styleId: Int, edit: VoiceEdit): AudioQuery {
-        val query = synthesizer.createAudioQuery(text, styleId)
+        val query = synthesizer.createAudioQuery(dictated(text), styleId)
         applyEdit(query, edit)
         return query
     }
@@ -390,7 +417,8 @@ class VoicevoxEngine private constructor(
             append("edited|").append(activeAcceleration.name).append('|').append(styleId).append('|')
             append(fmt(speed)).append('|').append(fmt(pitch)).append('|')
             append(fmt(intonation)).append('|').append(fmt(volume)).append('|')
-            append(edit.material()).append('|').append(toneMaterial()).append('|').append(text)
+            append(edit.material()).append('|').append(toneMaterial()).append('|')
+            append(dictMaterial()).append('|').append(text)
         }
         return cached("sentence", material) {
             val query = speechQuery(text, styleId)
@@ -412,7 +440,7 @@ class VoicevoxEngine private constructor(
      */
     @Synchronized
     fun analyzeMoras(text: String, styleId: Int): List<MoraInfo> {
-        val query = synthesizer.createAudioQuery(text, styleId)
+        val query = synthesizer.createAudioQuery(dictated(text), styleId)
         val result = mutableListOf<MoraInfo>()
         // 注意：applyEdit 只遍历 phrase.moras，不数 pauseMora，
         // 所以这里的 editIndex 也必须只按 moras 递增，否则编辑结果会整体错位一格。
@@ -495,7 +523,8 @@ class VoicevoxEngine private constructor(
             append(fmt(conf.lead)).append('|').append(fmt(conf.intonation)).append('|')
             append(conf.boundary).append('|').append(conf.stretch).append('|')
             append(conf.pauseContext).append('|').append(conf.timingWarp).append('|')
-            append(conf.microProsody).append('|').append(toneMaterial()).append('|').append(text)
+            append(conf.microProsody).append('|').append(toneMaterial()).append('|')
+            append(dictMaterial()).append('|').append(text)
         }
         return cached("tts", material) {
             val query = speechQuery(text, styleId)

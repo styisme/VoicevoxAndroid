@@ -647,4 +647,31 @@
     <string name="settings_zh_tone_switch">中国語の声調（実験）</string>
     <string name="settings_zh_tone_hint">普通話の四声をピッチ目標として書き込みます。一音節ずつ別フレーズに切るため、自動韻律より細かいリズムになります。</string>
     <string name="settings_zh_tone_value">声調の強さ：%1$s×</string>
+
+    <string name="settings_user_dict">ユーザー辞書</string>
+    <string name="dict_title">ユーザー辞書</string>
+    <string name="dict_hint">ここに登録した語は、エンジンが解析する前にカタカナの読みへ置き換わります。同じ位置では長い語が優先され、長さが同じなら優先度の高い方が勝ちます。</string>
+    <string name="dict_empty">まだ単語がありません。人名や外来語が誤って読まれるときに、ここへ登録します。</string>
+    <string name="dict_add">単語を追加</string>
+    <string name="dict_edit">単語を編集</string>
+    <string name="dict_surface">表記</string>
+    <string name="dict_pronunciation">読み（カタカナ）</string>
+    <string name="dict_priority">優先度 0-10</string>
+    <string name="dict_word_type">品詞：%1$s</string>
+    <string name="dict_delete">削除</string>
+    <string name="dict_delete_confirm">「%1$s」を削除しますか？</string>
+    <string name="dict_bad_katakana">読みはカタカナで入力してください（例：ボイボ）</string>
+    <string name="dict_saved">保存しました</string>
+    <string name="dict_import">JSON を読み込む</string>
+    <string name="dict_export">JSON を書き出す</string>
+    <string name="dict_clear">すべて削除</string>
+    <string name="dict_clear_confirm">%1$d 件すべてを削除しますか？</string>
+    <string name="dict_imported">%1$d 件を読み込みました</string>
+    <string name="dict_exported">%1$s に保存しました</string>
+    <string name="dict_bad_file">ユーザー辞書のファイルではありません</string>
+
+    <string name="dict_row">%1$s → %2$s</string>
+    <string name="dict_row_meta">%1$s · 優先度 %2$d</string>
+    <string name="dict_word_type_title">品詞</string>
+    <string name="dict_save">保存</string>
 </resources>

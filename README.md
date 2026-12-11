@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.42.2-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.43.0-green.svg)](CHANGELOG.md)
 
 把 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) 装进 Android 的离线朗读与歌唱应用：文本转语音、对话朗读、钢琴卷帘歌唱编辑，全部在本机推理，不依赖 Python、VOICEVOX ENGINE 或任何在线服务。
 
@@ -37,6 +37,7 @@ VOICEVOX 的官方发行版是桌面端（Windows / macOS / Linux），由 Elect
 | 逐音节编辑 | 长按卡片头像进入：按音节调音高（音分）与时长倍率，整句可移调与拉伸时间轴 |
 | 批量编辑 | 多选卡片后叠加或覆盖整句参数，可统一换声库，可清空恢复自动韵律 |
 | 连续播放 / 导出 | 全部卡片按序朗读；导出为逐条 WAV 的 zip 包 |
+| 用户词典 | 登记「写法 → 片假名读音」，合成前按最长匹配替换；可导入导出官方格式的词典 JSON |
 | 自动追踪 | 朗读时把当前卡片滚入视野并给正在读的句子加底色，手动翻阅后 2.5 秒内不抢滚动 |
 | 系统朗读 | 注册为 TTS 引擎，语速 / 音高映射到 `speedScale` / `pitchScale`，长文本按 60 字切块流式送 PCM |
 | 本地 API | 回环 HTTP 服务，把每个「角色 / 风格」暴露成一个声库，供 UtauTTS 等外部前端合成 |
@@ -254,4 +255,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 版本
 
-当前 0.42.2（`versionCode 61`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。
+当前 0.43.0（`versionCode 62`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。

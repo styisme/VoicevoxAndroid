@@ -223,6 +223,14 @@
             android:label="@string/editor_title"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 0.43.0：用户词典页（写法 → 片假名读音，合成前替换） -->
+        <activity
+            android:name=".UserDictActivity"
+            android:exported="false"
+            android:label="@string/dict_title"
+            android:parentActivityName=".SettingsActivity"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 0.12.0：批量编辑页 -->
         <activity
             android:name=".BatchEditActivity"

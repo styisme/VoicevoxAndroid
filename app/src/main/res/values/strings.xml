@@ -649,4 +649,31 @@
     <string name="settings_zh_tone_switch">Tone-driven prosody (experimental)</string>
     <string name="settings_zh_tone_hint">Reads the four Mandarin tones into pitch targets. Each syllable is its own phrase, so the rhythm is choppier than automatic prosody.</string>
     <string name="settings_zh_tone_value">Tone strength: %1$s×</string>
+
+    <string name="settings_user_dict">User dictionary</string>
+    <string name="dict_title">User dictionary</string>
+    <string name="dict_hint">Words here are replaced with their katakana reading before the engine analyses the text. The longest match at a position wins; on a tie the higher priority wins.</string>
+    <string name="dict_empty">No words yet. Add one for names or loanwords the engine keeps misreading.</string>
+    <string name="dict_add">Add word</string>
+    <string name="dict_edit">Edit word</string>
+    <string name="dict_surface">Word as written</string>
+    <string name="dict_pronunciation">Reading (katakana)</string>
+    <string name="dict_priority">Priority 0-10</string>
+    <string name="dict_word_type">Part of speech: %1$s</string>
+    <string name="dict_delete">Delete</string>
+    <string name="dict_delete_confirm">Delete “%1$s”?</string>
+    <string name="dict_bad_katakana">The reading must be katakana, e.g. ボイボ</string>
+    <string name="dict_saved">Saved</string>
+    <string name="dict_import">Import JSON</string>
+    <string name="dict_export">Export JSON</string>
+    <string name="dict_clear">Clear all</string>
+    <string name="dict_clear_confirm">Remove all %1$d words?</string>
+    <string name="dict_imported">Imported %1$d words</string>
+    <string name="dict_exported">Saved to %1$s</string>
+    <string name="dict_bad_file">Not a user dictionary file</string>
+
+    <string name="dict_row">%1$s → %2$s</string>
+    <string name="dict_row_meta">%1$s · priority %2$d</string>
+    <string name="dict_word_type_title">Part of speech</string>
+    <string name="dict_save">Save</string>
 </resources>

@@ -87,6 +87,24 @@ AudioQuery 字段（与官方一致）：`accent_phrases[]`（`moras[]`、`accen
 `is_kana=true` 时文本按 AquesTalk 风假名写法解析，**必须带重音位置**，例如 `コン'ニチワ`；
 写成 `コンニチワ` 会 422（`accent not found in accent phrase`）。
 
+### 用户词典（0.43.0）
+
+| 方法 | 路径 | 参数 / 请求体 |
+| --- | --- | --- |
+| GET | `/user_dict` | 无 → `{uuid: {word, pronunciation, accent_type, word_type, priority}}` |
+| POST | `/user_dict` | `word`（兼容旧名 `surface`）、`pronunciation`、`accent_type`、`word_type`、`priority` → uuid 字符串 |
+| PUT | `/user_dict_word` | `uuid` + 要改的字段 → 204；uuid 不存在 404 |
+| DELETE | `/user_dict_word` | `uuid` → 204；uuid 不存在 404 |
+| POST | `/import_user_dict` | 请求体是上面同形的 JSON，`override=true/false` → 204 |
+
+`pronunciation` 必须是片假名（混入平假名或汉字一律 422 `invalid_pronunciation`），
+`word_type` 取 `PROPER_NOUN` / `COMMON_NOUN` / `VERB` / `ADJECTIVE` / `SUFFIX`，
+`priority` 取 0–10。词条在**合成前**按最长匹配替换文本，同一位置长度相同看 `priority`。
+
+**与官方的差别**：官方把词典交给 OpenJTalk 在分析阶段使用，会连带改变音调核；
+本移植版在文本层替换，所以 `accent_type` 只保存与回传，**不参与重音计算**。
+`is_kana=true` 的请求已经是假名，不再二次替换。
+
 ### 歌唱
 
 | 方法 | 路径 | 请求体 |
@@ -119,7 +137,7 @@ AudioQuery 字段（与官方一致）：`accent_phrases[]`（`moras[]`、`accen
 ```
 
 常见状态码：400 参数缺失/格式错，404 style 或角色不存在，405 方法不对，422 假名解析失败，
-501 未实现（`/import_user_dict`），503 引擎未就绪（还没加载任何 `.vvm`）。
+501 未实现（`/presets` 系列以外的少数端点），503 引擎未就绪（还没加载任何 `.vvm`）。
 
 ## UtauTTS `/v1` 协议
 

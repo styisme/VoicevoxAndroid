@@ -647,4 +647,31 @@
     <string name="settings_zh_tone_switch">中文语调（实验）</string>
     <string name="settings_zh_tone_hint">把普通话四声写进音高目标。每个音节单独成短语，节奏比自动韵律碎一些。</string>
     <string name="settings_zh_tone_value">语调强度：%1$s×</string>
+
+    <string name="settings_user_dict">用户词典</string>
+    <string name="dict_title">用户词典</string>
+    <string name="dict_hint">这里的词条会在引擎分析前替换成片假名读音。同一位置按最长匹配优先，长度相同时优先度高的赢。</string>
+    <string name="dict_empty">还没有词条。人名、外来语被读错时，在这里登记一条。</string>
+    <string name="dict_add">添加词条</string>
+    <string name="dict_edit">编辑词条</string>
+    <string name="dict_surface">写法</string>
+    <string name="dict_pronunciation">读音（片假名）</string>
+    <string name="dict_priority">优先度 0-10</string>
+    <string name="dict_word_type">品词：%1$s</string>
+    <string name="dict_delete">删除</string>
+    <string name="dict_delete_confirm">删除「%1$s」？</string>
+    <string name="dict_bad_katakana">读音必须是片假名，例如 ボイボ</string>
+    <string name="dict_saved">已保存</string>
+    <string name="dict_import">导入 JSON</string>
+    <string name="dict_export">导出 JSON</string>
+    <string name="dict_clear">清空</string>
+    <string name="dict_clear_confirm">清空全部 %1$d 条词条？</string>
+    <string name="dict_imported">已导入 %1$d 条词条</string>
+    <string name="dict_exported">已保存到 %1$s</string>
+    <string name="dict_bad_file">不是用户词典文件</string>
+
+    <string name="dict_row">%1$s → %2$s</string>
+    <string name="dict_row_meta">%1$s · 优先度 %2$d</string>
+    <string name="dict_word_type_title">品词</string>
+    <string name="dict_save">保存</string>
 </resources>

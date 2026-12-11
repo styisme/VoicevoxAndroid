@@ -3,7 +3,33 @@
 [简体中文](CHANGELOG.md) · **English** · [日本語](CHANGELOG.ja.md)
 
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
-`versionCode` simply increments by one (currently 0.42.2 = 61); that `major*10000+minor*100+patch` scheme is not used here.
+`versionCode` simply increments by one (currently 0.43.0 = 62); that `major*10000+minor*100+patch` scheme is not used here.
+
+## [0.43.0] - 2026-12-11
+
+Adds the one thing the official editor uses most and this port kept empty: a **user dictionary**. Names and loanwords used to be misread with no way out except rewriting the text — that just pushed the problem back to the user. This release makes “written form → katakana reading” registrable, importable, exportable, and actually applied before synthesis.
+
+### Added
+
+- **User dictionary page** (Settings → User dictionary): lists every entry; tap one to change the form, reading, part of speech or priority; delete from the entry dialog; import / export the official dictionary JSON (uuid → word) and clear everything.
+- **Replacement before synthesis**: every “text → AudioQuery” path (reading, per-mora editing, system TTS, `/audio_query`) goes through the dictionary. At any position the **longest match** wins; ties go to the **higher priority** (0–10).
+- **Official HTTP endpoints**: `GET/POST /user_dict`, `PUT/DELETE /user_dict_word`, `POST /import_user_dict` are live instead of returning 501. `accent_type`, `word_type` and `priority` are read and returned as the official fields; a non-katakana reading is rejected with 422.
+
+### Implementation
+
+- Entries live in `user_dict.json` in app-private storage with the shape of `GET /user_dict`, so a dictionary exported from the official editor imports directly.
+- Replacement is a **single pass and non-recursive**: matched source text is skipped, so a reading produced by one entry is never matched by another; `A→B`, `B→C` cannot chain inside one sentence.
+- Sentence cache keys include a fingerprint of the entries, so editing one word re-synthesizes the affected sentences instead of replaying the old reading.
+
+### Limits
+
+- The official dictionary goes into CORE and is used by OpenJTalk **during analysis**, which also affects the accent nucleus. This port replaces at the **text layer**; `accent_type` is stored and returned faithfully but does **not** drive accent computation. README and the `/user_dict` docs say so instead of pretending.
+- Entries only affect text requests; `is_kana=true` requests are already kana and are left alone.
+
+### Verification
+
+- Ten new `UserDictTest` cases: longest match, priority on the same form, non-recursive replacement, empty entries, import override, round-trip field fidelity, update/delete by uuid, katakana validation, survives reopening from disk. Total **167 tests, 0 failures**.
+- Both ABI release builds pass, signed with the same certificate as 0.42.0 / 0.42.1 / 0.42.2.
 
 ## [0.42.2] - 2026-12-10
 

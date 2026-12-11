@@ -54,7 +54,8 @@ object EngineApi {
         "/audio_query", "/accent_phrases", "/morphable_targets", "/validate_kana", "/audio_query_from_preset",
         "/synthesis", "/multi_synthesis", "/cancellable_synthesis", "/connect_waves",
         "/sing_frame_audio_query", "/frame_synthesis", "/sing_frame_f0", "/sing_frame_volume",
-        "/initialize_speaker", "/is_initialized_speaker", "/setting", "/user_dict", "/import_user_dict",
+        "/initialize_speaker", "/is_initialized_speaker", "/setting", "/user_dict", "/user_dict_word",
+        "/import_user_dict",
     )
 
     fun handles(path: String): Boolean = path.lowercase(Locale.ROOT) in ROUTES
@@ -259,12 +260,63 @@ object EngineApi {
             }
         }
         "/user_dict" -> {
-            need(method, "GET")
-            json(JSONObject())
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val dict = UserDict.open(engine.appContext)
+            when (method) {
+                "GET" -> json(dict.export())
+                "POST" -> {
+                    val word = arg(query, "word", "surface")
+                        ?: throw ApiError(400, "word_required", "query parameter \"word\" is required")
+                    val pronunciation = query["pronunciation"]
+                        ?: throw ApiError(400, "pronunciation_required", "query parameter \"pronunciation\" is required")
+                    val entry = createEntry(dict, word, pronunciation, query)
+                    engine.reloadUserDict()
+                    jsonString(entry.id)
+                }
+                else -> throw ApiError(405, "method_not_allowed", "use GET or POST")
+            }
+        }
+        "/user_dict_word" -> {
+            // PUT 更新 / DELETE 删除，形如 /user_dict_word?uuid=...
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val dict = UserDict.open(engine.appContext)
+            val uuid = query["uuid"] ?: throw ApiError(400, "uuid_required", "query parameter \"uuid\" is required")
+            when (method) {
+                "PUT" -> {
+                    val pronunciation = query["pronunciation"]
+                    if (pronunciation != null && !UserDict.isKatakana(pronunciation)) {
+                        throw ApiError(422, "invalid_pronunciation", "pronunciation must be katakana: $pronunciation")
+                    }
+                    val type = query["word_type"]
+                    if (type != null && type !in UserDict.WORD_TYPES) {
+                        throw ApiError(422, "invalid_word_type", "unknown word_type: $type")
+                    }
+                    if (!dict.update(uuid, arg(query, "word", "surface"), pronunciation,
+                            query["accent_type"]?.toIntOrNull(), type, query["priority"]?.toIntOrNull())) {
+                        throw ApiError(404, "word_not_found", "no such user_dict word: $uuid")
+                    }
+                    engine.reloadUserDict()
+                    Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+                }
+                "DELETE" -> {
+                    if (!dict.remove(uuid)) throw ApiError(404, "word_not_found", "no such user_dict word: $uuid")
+                    engine.reloadUserDict()
+                    Reply(204, "text/plain; charset=utf-8", ByteArray(0))
+                }
+                else -> throw ApiError(405, "method_not_allowed", "use PUT or DELETE")
+            }
         }
         "/import_user_dict" -> {
             need(method, "POST")
-            throw ApiError(501, "not_implemented", "本移植版不维护用户词典")
+            val engine = engine ?: throw ApiError(503, "engine_not_ready", "no .vvm loaded")
+            val root = runCatching { JSONObject(body) }.getOrElse {
+                throw ApiError(400, "invalid_dict", "body must be a JSON object of uuid → word")
+            }
+            val override = query["override"]?.toBooleanStrictOrNull() ?: false
+            val count = UserDict.open(engine.appContext).importFrom(root, override)
+            engine.reloadUserDict()
+            LogStore.add("api", "user_dict imported $count entries (override=$override)")
+            Reply(204, "text/plain; charset=utf-8", ByteArray(0))
         }
         "/audio_query_from_preset" -> {
             need(method, "POST")
@@ -600,6 +652,29 @@ object EngineApi {
 
     private fun json(value: Any): Reply =
         Reply(200, "application/json", value.toString().toByteArray(Charsets.UTF_8))
+
+    /** 兼容官方的两套参数名（`word` / 老版本的 `surface`）。 */
+    private fun arg(query: Map<String, String>, vararg names: String): String? =
+        names.firstNotNullOfOrNull { query[it]?.takeIf { v -> v.isNotBlank() } }
+
+    private fun createEntry(
+        dict: UserDict,
+        word: String,
+        pronunciation: String,
+        query: Map<String, String>,
+    ): UserDict.Entry {
+        if (!UserDict.isKatakana(pronunciation)) {
+            throw ApiError(422, "invalid_pronunciation", "pronunciation must be katakana: $pronunciation")
+        }
+        val type = query["word_type"] ?: UserDict.WORD_TYPE_DEFAULT
+        if (type !in UserDict.WORD_TYPES) throw ApiError(422, "invalid_word_type", "unknown word_type: $type")
+        val priority = query["priority"]?.toIntOrNull() ?: UserDict.PRIORITY_DEFAULT
+        if (priority !in UserDict.PRIORITY_MIN..UserDict.PRIORITY_MAX) {
+            throw ApiError(422, "invalid_priority", "priority must be ${UserDict.PRIORITY_MIN}..${UserDict.PRIORITY_MAX}")
+        }
+        val accent = query["accent_type"]?.toIntOrNull() ?: 0
+        return dict.add(word, pronunciation, accent, type, priority)
+    }
 
     private fun jsonString(value: String): Reply =
         Reply(200, "application/json", JSONObject.quote(value).toByteArray(Charsets.UTF_8))

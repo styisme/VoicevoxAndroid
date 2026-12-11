@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.42.2-green.svg)](CHANGELOG.en.md)
+[![version](https://img.shields.io/badge/version-0.43.0-green.svg)](CHANGELOG.en.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) on Android: an offline text-to-speech and singing app with a piano-roll editor. All inference runs on the device — no Python, no VOICEVOX ENGINE, no network.
 
@@ -37,6 +37,7 @@ Not for: standard Mandarin pronunciation (see [Chinese reading](#chinese-reading
 | Per-mora editing | Long-press a card avatar: adjust pitch (cents) and duration multiplier per syllable; transpose and stretch the whole sentence |
 | Batch editing | Select cards and add or overwrite whole-sentence parameters, switch voicebank for all, or reset to automatic prosody |
 | Continuous play / export | Read every card in order; export as a zip of per-card WAV files |
+| User dictionary | Register “written form → katakana reading” pairs; text is replaced before synthesis by longest match; import and export the official dictionary JSON |
 | Auto follow | Scrolls the active card into view and tints the current sentence; manual scrolling is respected for 2.5 s |
 | System TTS | Registered TTS engine; speech rate and pitch map to `speedScale` / `pitchScale`; long text streams in 60-character chunks |
 | Local API | Loopback HTTP service exposing every "character / style" as a voicebank for UtauTTS and other front ends |
@@ -254,4 +255,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.en.md](CONTRIBUTING.en.
 
 ## Version
 
-Current 0.42.2 (`versionCode 61`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).
+Current 0.43.0 (`versionCode 62`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).
