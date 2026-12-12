@@ -22,6 +22,8 @@ data class SongTrack(
     var pan: Double = 0.0,
     var audioPath: String? = null,
     var audioSeconds: Double = 0.0,
+    /** 音频轨在时间轴上的起点（tick，0.46.0）。默认 0 = 从开头开始，老工程打开也是 0。 */
+    var audioOffsetTicks: Int = 0,
     var peaks: FloatArray = FloatArray(0),
     val id: String = UUID.randomUUID().toString(),
 ) {
@@ -29,7 +31,7 @@ data class SongTrack(
 
     /** 这条轨在时间轴上的长度（tick）。音频轨按秒换算。 */
     fun endTick(tempo: Double, tpq: Int): Int {
-        if (isAudio) return secondsToTicks(audioSeconds, tempo, tpq)
+        if (isAudio) return audioOffsetTicks.coerceAtLeast(0) + secondsToTicks(audioSeconds, tempo, tpq)
         return score.endTick
     }
 
@@ -38,6 +40,10 @@ data class SongTrack(
     companion object {
         fun secondsToTicks(seconds: Double, tempo: Double, tpq: Int): Int =
             Math.round(seconds / (60.0 / tempo / tpq)).toInt()
+
+        /** tick → 秒（0.46.0，音频轨按偏移取波形/取 PCM 用）。 */
+        fun ticksToSeconds(ticks: Int, tempo: Double, tpq: Int): Double =
+            ticks * (60.0 / tempo / tpq)
     }
 }
 

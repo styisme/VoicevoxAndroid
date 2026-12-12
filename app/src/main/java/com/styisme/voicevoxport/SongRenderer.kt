@@ -159,11 +159,17 @@ object SongRenderer {
                     val file = File(track.audioPath!!)
                     if (!file.isFile) return@forEach
                     val fileSamples = ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
-                    val offset = Math.round(secondsOf(window.start, project) * 24000.0).toInt()
+                    // 0.46.0：音频轨有起点偏移，窗口可能整个落在它前面（跳过）或跨过它的起点（补静音延迟）。
+                    val clipStart = SongTrack.ticksToSeconds(track.audioOffsetTicks, project.tempo, project.tpq)
+                    val delta = secondsOf(window.start, project) - clipStart
+                    val delay = if (delta < 0) Math.round(-delta * 24000.0).toInt() else 0
+                    val offset = if (delta > 0) Math.round(delta * 24000.0).toInt() else 0
                     if (offset >= fileSamples) return@forEach
-                    val count = minOf(fileSamples - offset, project.framesBetween(window.start, window.end) * 256)
+                    val length = project.framesBetween(window.start, window.end) * 256
+                    if (delay >= length) return@forEach
+                    val count = minOf(fileSamples - offset, length - delay)
                     if (count <= 0) return@forEach
-                    sources.add(Source(file, offset, count, track.gainLinear(), track.pan / 100.0))
+                    sources.add(Source(file, offset, count, track.gainLinear(), track.pan / 100.0, delay))
                 } else {
                     val slice = track.score.windowSlice(window.start, window.end)
                     if (slice.notes.isEmpty()) return@forEach
@@ -221,6 +227,8 @@ object SongRenderer {
         val samples: Int,
         val gain: Double,
         pan: Double,
+        /** 在本窗里延后多少采样再开始出声（0.46.0，音频块起点不在窗首时用）。 */
+        val delay: Int = 0,
     ) {
         val raf = RandomAccessFile(file, "r")
         val leftGain: Double = if (pan <= 0.0) 1.0 else 1.0 - pan
@@ -230,8 +238,15 @@ object SongRenderer {
     }
 
     /** 打开一条 24k 单声道 WAV 作为混音输入（[offset]/[samples] 是采样数，不是字节）。 */
-    fun openSource(file: File, offset: Int, samples: Int, gainDb: Double, pan: Double): Source =
-        Source(file, offset, samples, Math.pow(10.0, gainDb / 20.0), pan.coerceIn(-1.0, 1.0))
+    fun openSource(
+        file: File,
+        offset: Int,
+        samples: Int,
+        gainDb: Double,
+        pan: Double,
+        delay: Int = 0,
+    ): Source =
+        Source(file, offset, samples, Math.pow(10.0, gainDb / 20.0), pan.coerceIn(-1.0, 1.0), delay)
 
     /** 一个 24k 单声道 WAV 里的采样数；文件不存在或不足一个头时返回 0。 */
     fun samplesOf(file: File): Int =
@@ -273,14 +288,19 @@ object SongRenderer {
             left.fill(0f, 0, count)
             right.fill(0f, 0, count)
             sources.forEach { source ->
-                if (position >= source.samples) return@forEach
-                val available = minOf(count, source.samples - position)
-                source.raf.seek(44L + (source.offset + position) * 2L)
+                // 0.46.0：delay 表示这块里前多少个采样还是静音，源要从第 0 采样开始读
+                val startIndex = (source.delay - position).coerceAtLeast(0)
+                val local = (position - source.delay).coerceAtLeast(0)
+                if (local >= source.samples || startIndex >= count) return@forEach
+                val available = minOf(count - startIndex, source.samples - local)
+                if (available <= 0) return@forEach
+                source.raf.seek(44L + (source.offset + local) * 2L)
                 val read = source.raf.read(buffer, 0, available * 2)
                 if (read <= 0) return@forEach
                 var i = 0
-                var sampleIndex = 0
-                while (i + 1 < read && sampleIndex < available) {
+                var sampleIndex = startIndex
+                val endIndex = startIndex + available
+                while (i + 1 < read && sampleIndex < endIndex) {
                     val value = (((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)) / 32768.0f) * source.gain
                     left[sampleIndex] += (value * source.leftGain).toFloat()
                     right[sampleIndex] += (value * source.rightGain).toFloat()

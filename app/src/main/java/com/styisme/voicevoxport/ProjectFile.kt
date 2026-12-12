@@ -34,7 +34,7 @@ import java.util.Locale
  *       "pitch":  [ { "position": 0, "semitone": 0.0 } ],
  *       "volume": [ { "position": 0, "gain": 1.0 } ]
  *     },
- *     { "name": "Audio", "kind": "audio", "audio": { "file": "voice.wav", "path": "...", "seconds": 12.3, "peaks": [..] } }
+ *     { "name": "Audio", "kind": "audio", "audio": { "file": "voice.wav", "path": "...", "seconds": 12.3, "offset": 960, "peaks": [..] } }
  *   ],
  *   "links": { "ustx": { "name": "song.ustx", "uri": "content://..." } }
  * }
@@ -90,6 +90,7 @@ object ProjectFile {
                         .put("file", track.audioPath?.let { File(it).name } ?: "")
                         .put("path", track.audioPath ?: "")
                         .put("seconds", round(track.audioSeconds))
+                        .put("offset", track.audioOffsetTicks)
                         .put("peaks", peaksJson(track.peaks)),
                 )
             } else {
@@ -214,6 +215,7 @@ object ProjectFile {
                         pan = json.optDouble("pan", 0.0).coerceIn(-100.0, 100.0),
                         audioPath = path,
                         audioSeconds = audio.optDouble("seconds", 0.0),
+                        audioOffsetTicks = audio.optInt("offset", 0).coerceAtLeast(0),
                         peaks = FloatArray(peaks?.length() ?: 0) { peaks!!.optDouble(it, 0.0).toFloat() },
                     ),
                 )

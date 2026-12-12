@@ -5,6 +5,16 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.46.0] - 2026-12-12
+
+Audio tracks finally have a place of their own: a new lane strip above the piano roll shows one row per track on a shared timeline, so audio is no longer a background block squeezed under the notes.
+
+- Track lanes: one row per track — singing tracks draw note bars, audio tracks draw a waveform block. Tap a row to make it active, long-press to open that track's settings. Up to 4 rows are shown; more tracks are reached from the top track bar
+- Audio gets its own waveform lane: drag it sideways to set its start (`audioOffsetTicks`); playback and export mix from that start, and windows that cross the start are padded with silence instead of pulling the audio earlier
+- Lanes and roll share the horizontal viewport: scrolling, zooming and the playhead stay aligned
+- `.vvmproj` stores an optional `offset` for audio tracks; old projects without it open at 0
+- Unit tests 205 → 210 (`AudioLaneTest`, 5 cases: offset math, project round trip, legacy fallback, mix delay)
+
 ## [0.45.1] - 2026-12-11
 
 Fixes one omission in 0.45.0: the language menu in Settings listed only four languages, so **Traditional Chinese and Korean were not reachable there**. 0.45.0 added both to the reading screen and the onboarding screen, but the Settings copy was still a hand-written old list. All three entry points now read a single `LocaleUtil.SELECTABLE`, guarded by a unit test on count and order.

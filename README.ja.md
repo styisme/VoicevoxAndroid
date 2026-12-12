@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.45.1-green.svg)](CHANGELOG.ja.md)
+[![version](https://img.shields.io/badge/version-0.46.0-green.svg)](CHANGELOG.ja.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) の JNI 層を Android アプリのプロセスに直接読み込み、端末内で日本語の音声合成と歌唱合成を行うオフラインアプリです。テキスト読み上げ、一文ずつの会話読み上げ、ピアノロール式の歌唱編集、システム TTS エンジン、ループバック API を備え、Python も VOICEVOX ENGINE もオンラインサービスも必要としません。
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 自己検査
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 単体テスト（0.45.1 は 205 件）
+./gradlew --offline testReleaseUnitTest    # 単体テスト（0.46.0 は 210 件）
 bash tools/check-docs.sh                   # 5 言語ドキュメントの揃い、切替行、版とテスト件数の一致
 bash tools/check-legal.sh <apk>            # 同梱規約の原文が揃っているか
 ```
@@ -289,4 +289,4 @@ issue と PR を歓迎します。着手前に [CONTRIBUTING.ja.md](CONTRIBUTING
 
 ## バージョン
 
-現在 0.45.1（`versionCode 65`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。
+現在 0.46.0（`versionCode 66`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。

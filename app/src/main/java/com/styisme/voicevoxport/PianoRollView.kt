@@ -146,13 +146,11 @@ class PianoRollView @JvmOverloads constructor(
     var curveHint: String = ""
         set(value) { field = value; invalidate() }
 
-    /** 音频轨的波形块：长度（tick）、峰值（0..1）、标签；空/0 表示当前不是音频轨。 */
-    var audioClipTicks: Int = 0
-        set(value) { field = value; invalidate() }
-    var audioPeaks: FloatArray = FloatArray(0)
-        set(value) { field = value; invalidate() }
-    var audioLabel: String = ""
-        set(value) { field = value; invalidate() }
+    /**
+     * 横向视口变化回调（0.46.0）：参数是 [offsetX]（像素）与 [beatWidth]。
+     * 轨道泳道视图靠它和卷帘对齐；泳道自己拖动时反过来调 [panByContent]。
+     */
+    var onViewportChanged: ((offsetPx: Float, beatWidthPx: Float) -> Unit)? = null
 
     /**
      * 播放头位置（tick），< 0 表示不显示。
@@ -259,7 +257,6 @@ class PianoRollView @JvmOverloads constructor(
         super.onDraw(canvas)
         drawRows(canvas)
         drawGrid(canvas)
-        drawAudioClip(canvas)
         drawNotes(canvas)
         drawPitchCurve(canvas)
         drawVolumeCurve(canvas)
@@ -353,38 +350,6 @@ class PianoRollView @JvmOverloads constructor(
                 canvas.drawText(label, rect.centerX() - textWidth / 2, rect.centerY() + textPaint.textSize / 3, textPaint)
             }
         }
-    }
-
-    /** 音频轨画成一个「音频块」：底色 + 512 点峰值波形 + 名字。 */
-    private fun drawAudioClip(canvas: Canvas) {
-        if (audioClipTicks <= 0) return
-        val pxPerTick = beatWidth / score.tpq
-        val left = keyboardWidth + 0f * pxPerTick - offsetX
-        val right = keyboardWidth + audioClipTicks * pxPerTick - offsetX
-        if (right < keyboardWidth || left > width) return
-        val top = dp(8f)
-        val bottom = top + dp(64f)
-        notePaint.color = adjustAlpha(primaryContainer, 0.9f)
-        canvas.drawRoundRect(RectF(maxOf(left, keyboardWidth), top, minOf(right, width.toFloat()), bottom), dp(6f), dp(6f), notePaint)
-
-        val peaks = audioPeaks
-        if (peaks.isNotEmpty()) {
-            pitchPaint.color = primary
-            val clipFrom = maxOf(left, keyboardWidth)
-            val clipTo = minOf(right, width.toFloat())
-            val centerY = (top + bottom) / 2
-            val half = (bottom - top) / 2 - dp(4f)
-            var x = clipFrom
-            while (x <= clipTo) {
-                val ratio = ((x - left) / (right - left)).coerceIn(0f, 1f)
-                val peak = peaks[(ratio * (peaks.size - 1)).toInt()]
-                canvas.drawLine(x, centerY - peak * half, x, centerY + peak * half, pitchPaint)
-                x += dp(2f)
-            }
-        }
-        textPaint.color = onPrimaryContainer
-        textPaint.textSize = dp(12f)
-        canvas.drawText(audioLabel, maxOf(left, keyboardWidth) + dp(6f), top + dp(16f), textPaint)
     }
 
     /**
@@ -939,6 +904,30 @@ class PianoRollView @JvmOverloads constructor(
         val top = (highTone + 2).toFloat()
         val bottom = (lowTone - 2).toFloat() + visible
         offsetTone = offsetTone.coerceIn(bottom.coerceAtMost(top), top)
+        notifyViewport()
+    }
+
+    fun viewportOffsetX(): Float = offsetX
+
+    fun viewportBeatWidth(): Float = beatWidth
+
+    private fun notifyViewport() {
+        onViewportChanged?.invoke(offsetX, beatWidth)
+    }
+
+    /** 泳道视图拖动时反向平移卷帘；[dx] 是手指位移（正 = 内容左移/看后面）。 */
+    fun panByContent(dx: Float) {
+        offsetX -= dx
+        lastUserScrollAt = SystemClock.uptimeMillis()
+        clampScroll()
+        invalidate()
+    }
+
+    /** 由外部设置横向视口（泳道初始化、同步用），不触发回调避免来回打架。 */
+    fun setViewport(offsetPx: Float, beatWidthPx: Float) {
+        offsetX = offsetPx.coerceAtLeast(0f)
+        beatWidth = beatWidthPx.coerceIn(dp(32f), dp(320f))
+        invalidate()
     }
 
     /**
@@ -973,6 +962,7 @@ class PianoRollView @JvmOverloads constructor(
     fun scrollToTick(tick: Int) {
         val pxPerTick = beatWidth / score.tpq
         offsetX = (tick * pxPerTick - (width - keyboardWidth) / 3f).coerceAtLeast(0f)
+        notifyViewport()
         invalidate()
     }
 
@@ -1003,6 +993,7 @@ class PianoRollView @JvmOverloads constructor(
 
     fun zoom(factor: Float) {
         beatWidth = (beatWidth * factor).coerceIn(dp(32f), dp(320f))
+        notifyViewport()
         invalidate()
     }
 

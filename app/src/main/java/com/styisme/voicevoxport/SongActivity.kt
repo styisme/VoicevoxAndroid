@@ -39,7 +39,7 @@ import java.util.concurrent.Executors
  * 声库用随包内置的 `s0.vvm`：解析乐谱要一个 `sing` 样式（波音リツ 6000），出声用各角色自己的
  * `frame_decode` 样式。
  */
-class SongActivity : AppCompatActivity(), PianoRollView.Listener {
+class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView.Listener {
 
     private lateinit var binding: ActivitySongBinding
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "song-worker") }
@@ -64,6 +64,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     private var renderToken = 0
 
     private lateinit var roll: PianoRollView
+    private lateinit var lanes: TrackLanesView
     private lateinit var singerInput: MaterialAutoCompleteTextView
     private lateinit var tempoInput: TextInputEditText
     private lateinit var status: android.widget.TextView
@@ -226,6 +227,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
 
         roll = binding.roll
         roll.followPlayhead = UiPrefs.rollFollow(this)
+        lanes = binding.lanes
         singerInput = binding.singerInput
         tempoInput = binding.tempoInput
         status = binding.songStatus
@@ -249,6 +251,10 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         binding.toolbar.setNavigationOnClickListener { finish() }
 
         roll.listener = this
+        lanes.listener = this
+        // 泳道和卷帘共用横向视口：卷帘滚动/缩放 → 泳道跟随；泳道拖动 → 卷帘平移（0.46.0）
+        roll.onViewportChanged = { offset, beatWidth -> lanes.setViewport(offset, beatWidth) }
+        lanes.setViewport(roll.viewportOffsetX(), roll.viewportBeatWidth())
 
         // 有草稿就恢复草稿（上次没正常退出：切后台被回收、原生 abort、保存途中被重建），
         // 没有才给默认工程。见 SongDraft 里的说明。
@@ -394,6 +400,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         tempoInput.setText(fmtTempo(project.tempo))
         refreshTrackBar()
         refreshRoll()
+        refreshLanes()
     }
 
     /** 轨道按钮：`1 name M S`；点=切换当前轨，长按=打开这条轨的设置。 */
@@ -445,15 +452,11 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         roll.renderWaves = emptyList()
         if (track == null) {
             roll.score = emptyScore
-            roll.audioClipTicks = 0
             return
         }
         if (track.isAudio) {
             val placeholder = SongScore(tempo = project.tempo, tpq = project.tpq)
             roll.score = placeholder
-            roll.audioClipTicks = SongTrack.secondsToTicks(track.audioSeconds, project.tempo, project.tpq)
-            roll.audioPeaks = track.peaks
-            roll.audioLabel = track.name
             btnPitch.isEnabled = false
             btnVolume.isEnabled = false
             if (roll.tool != PianoRollView.Tool.SELECT) {
@@ -464,8 +467,6 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             singerInput.isEnabled = false
         } else {
             roll.score = track.score
-            roll.audioClipTicks = 0
-            roll.audioPeaks = FloatArray(0)
             btnPitch.isEnabled = true
             btnVolume.isEnabled = true
             singerInput.isEnabled = true
@@ -475,7 +476,23 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         }
         roll.scrollToTick(0)
         roll.invalidate()
+        refreshLanes()
         updateStatus()
+    }
+
+    /** 把工程里的轨道摊到泳道视图上（0.46.0）：切轨、加轨、改名字/静音都要重画。 */
+    private fun refreshLanes() {
+        lanes.tracks = project.tracks
+        lanes.activeIndex = project.activeIndex
+        lanes.tempo = project.tempo
+        lanes.tpq = project.tpq
+        lanes.playheadTick = roll.tickOfPlayhead()
+        lanes.setViewport(roll.viewportOffsetX(), roll.viewportBeatWidth())
+    }
+
+    private fun setPlayhead(tick: Int) {
+        roll.playheadTick = tick
+        lanes.playheadTick = tick
     }
 
     private fun addSongTrack() {
@@ -998,6 +1015,38 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
     }
 
     // ------------------------------------------------------------------
+    // 泳道回调（0.46.0）
+    // ------------------------------------------------------------------
+
+    override fun onSelectTrack(index: Int) {
+        if (index !in project.tracks.indices) return
+        if (index == project.activeIndex) return
+        project.activeIndex = index
+        refreshTrackBar()
+        refreshRoll()
+        scheduleAutosave()
+    }
+
+    override fun onTrackLongPress(index: Int) {
+        showTrackSettings(index)
+    }
+
+    override fun onPanBy(dx: Float) {
+        roll.panByContent(dx)
+    }
+
+    override fun onAudioOffsetBegin(index: Int) {
+        if (index in project.tracks.indices) pushUndo()
+    }
+
+    override fun onAudioOffsetChanged(index: Int) {
+        refreshLanes()
+        refreshTrackBar()
+        scheduleAutosave()
+        updateStatus()
+    }
+
+    // ------------------------------------------------------------------
     // 卷帘回调
     // ------------------------------------------------------------------
 
@@ -1267,7 +1316,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         progress.isIndeterminate = true
         btnPlay.isEnabled = false
         btnPitch.isEnabled = false
-        roll.playheadTick = startTick
+        setPlayhead(startTick)
         status.text = if (startTick > 0) {
             getString(R.string.song_playing_from, timeLabel(startTick))
         } else {
@@ -1353,7 +1402,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
             mp.setOnCompletionListener {
                 mp.release()
                 player = null
-                roll.playheadTick = segment.endTick
+                setPlayhead(segment.endTick)
                 val next = segment.index + 1
                 val ready = readySegments[next]
                 if (ready != null) {
@@ -1381,7 +1430,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         val first = readySegments[0] ?: return finishPlayback()
         player = null
         playingIndex = -1
-        roll.playheadTick = first.startTick
+        setPlayhead(first.startTick)
         playSegment(first)
     }
 
@@ -1392,7 +1441,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         val ticker = object : Runnable {
             override fun run() {
                 val elapsed = System.currentTimeMillis() - started
-                roll.playheadTick = baseTick + (elapsed / tickMs).toInt()
+                setPlayhead(baseTick + (elapsed / tickMs).toInt())
                 ui.postDelayed(this, 40)
             }
         }
@@ -1526,7 +1575,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         player?.runCatching { stop(); release() }
         player = null
         playingIndex = -1
-        roll.playheadTick = -1
+        setPlayhead(-1)
         progress.visibility = View.GONE
         progress.isIndeterminate = true
         btnPlay.isEnabled = true
@@ -1542,7 +1591,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener {
         playheadTicker = null
         player?.runCatching { stop(); release() }
         player = null
-        roll.playheadTick = -1
+        setPlayhead(-1)
         progress.visibility = View.GONE
         progress.isIndeterminate = true
         btnPlay.isEnabled = true

@@ -118,13 +118,17 @@ object SongExporter {
                             val file = track.audioPath?.let(::File) ?: return@forEach
                             if (!file.isFile) return@forEach
                             val total = SongRenderer.samplesOf(file)
-                            val offset = Math.round(
-                                (window.start * (60.0 / project.tempo / project.tpq)) * SAMPLE_RATE,
-                            ).toInt().coerceAtLeast(0)
-                            if (offset >= total) return@forEach
-                            val count = minOf(total - offset, length)
+                            // 0.46.0：按音频轨的起点偏移算「本窗里从哪个采样开始出声」
+                            val clipStart = SongTrack.ticksToSeconds(track.audioOffsetTicks, project.tempo, project.tpq)
+                            val delta = window.start * (60.0 / project.tempo / project.tpq) - clipStart
+                            val delay = if (delta < 0) Math.round(-delta * SAMPLE_RATE).toInt() else 0
+                            val offset = if (delta > 0) Math.round(delta * SAMPLE_RATE).toInt() else 0
+                            if (delay >= length || offset >= total) return@forEach
+                            val count = minOf(total - offset, length - delay)
                             if (count <= 0) return@forEach
-                            sources += SongRenderer.openSource(file, offset, count, track.gainDb, track.pan / 100.0)
+                            sources += SongRenderer.openSource(
+                                file, offset, count, track.gainDb, track.pan / 100.0, delay,
+                            )
                         } else {
                             val slice = track.score.windowSlice(window.start, window.end)
                             if (slice.notes.isEmpty()) return@forEach

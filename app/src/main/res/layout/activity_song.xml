@@ -116,6 +116,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/voiceRow" />
 
+    <!-- 轨道泳道（0.46.0）：每轨一行，音频轨单独一行波形，和卷帘共享时间轴 -->
+    <com.styisme.voicevoxport.TrackLanesView
+        android:id="@+id/lanes"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintBottom_toTopOf="@id/roll"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/songHint" />
+
     <com.styisme.voicevoxport.PianoRollView
         android:id="@+id/roll"
         android:layout_width="0dp"
@@ -124,7 +134,7 @@
         app:layout_constraintBottom_toTopOf="@id/transport"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/songHint" />
+        app:layout_constraintTop_toBottomOf="@id/lanes" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progress"
