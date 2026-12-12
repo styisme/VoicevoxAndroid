@@ -36,7 +36,7 @@
 
 ### 门禁
 
-- [x] CI 通过才发版：`.github/workflows/android.yml` 依次跑单测 → 文档三语自检 → 许可自检 → 两个 ABI 打包 → `zipalign -c`
+- [x] CI 通过才发版：`.github/workflows/android.yml` 依次跑单测 → 文档五语自检 → 许可自检 → 两个 ABI 打包 → `zipalign -c`
 - [x] 产物带版本号与 tag（`versionCode` / `versionName` + `v*` tag → Release）
 - [x] `CHANGELOG.md` 记录每次变更，中 / 英 / 日三版同步
 

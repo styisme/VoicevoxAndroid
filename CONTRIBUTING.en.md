@@ -37,34 +37,34 @@ not submit them in a PR (`.gitignore` already blocks them).
 **Do not** create another copy under `app/src/main/assets/`; change the terms only in the root, then run
 `tools/check-legal.sh <apk>` to confirm they really landed in the package.
 
-## Documentation in three languages
+## Documentation in five languages
 
-Every public document exists three times, with Chinese as the default filename:
+Every public document exists five times, with Chinese as the default filename:
 
-| Document | Chinese | English | Japanese |
-| --- | --- | --- | --- |
-| README | `README.md` | `README.en.md` | `README.ja.md` |
-| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` |
-| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` |
-| License scope | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
-| Third-party | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
-| Local API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
-| AI disclosure | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
-| AI guidelines (adopted copy) | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
-| Development constraints | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
+| Document | 简体中文 | 繁體中文 | English | 日本語 | 한국어 |
+| --- | --- | --- | --- | --- | --- |
+| README | `README.md` | `README.zh-TW.md` | `README.en.md` | `README.ja.md` | `README.ko.md` |
+| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.zh-TW.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` | `CHANGELOG.ko.md` |
+| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.zh-TW.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` | `CONTRIBUTING.ko.md` |
+| License scope | `LICENSE-SCOPE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| Third-party | `THIRD-PARTY-NOTICES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| Local API | `docs/API.md` | `docs/API.zh-TW.md` | `docs/API.en.md` | `docs/API.ja.md` | `docs/API.ko.md` |
+| AI disclosure | `AI_DISCLOSURE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| AI guidelines (adopted copy) | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| Development constraints | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
 
 Three hard rules:
 
-1. **Change one, change three**: touching a single language counts as a half-finished PR; the CI step
-   `Check docs trilingual` fails on structural problems;
-2. **Switcher line**: directly below the H1, one line with links to the other two versions, using relative paths
+1. **Change one, change five**: touching a single language counts as a half-finished PR; the CI step
+   `Check docs in five languages` fails on structural problems;
+2. **Switcher line**: directly below the H1, one line with links to the other four versions, using relative paths
    (see the top of this file for the shape);
 3. **`LICENSE` is the exception**: only the English MIT text is legally effective; `LICENSE.zh-CN.md` / `LICENSE.ja.md` are
    reference translations and must state at the top that the English original prevails.
 
-Run `bash tools/check-docs.sh` locally before pushing (it checks the three files exist, that the switcher lines link both
-siblings, and that the Japanese files contain no Simplified Chinese wording). When you add a document, register its basename in
-the `DOC_BASES` array of `tools/check-docs.sh`, otherwise the check will not cover it.
+Run `bash tools/check-docs.sh` locally before pushing (it checks the five files exist, that the switcher lines link the other
+four siblings, and that the Japanese files contain no Simplified Chinese wording). When you add a document, register its
+basename in the `DOC_BASES` array of `tools/check-docs.sh`, otherwise the check will not cover it.
 
 ## Code conventions
 

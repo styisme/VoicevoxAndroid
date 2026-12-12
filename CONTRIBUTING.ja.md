@@ -37,31 +37,31 @@ tools/fetch-assets.sh                       # 辞書 + 音声モデル + onnxrun
 `app/src/main/assets/` の下に別のコピーを**作らないで**ください。規約を変えるときは直下だけを編集し、
 `tools/check-legal.sh <apk>` を実行して実際にパッケージへ入ったことを確認します。
 
-## ドキュメントの三言語運用
+## ドキュメントの五言語運用
 
-公開ドキュメントは必ず 3 つ揃えます。中国語版が既定のファイル名です：
+公開ドキュメントは必ず 5 つ揃えます。中国語版が既定のファイル名です：
 
-| ドキュメント | 中国語 | 英語 | 日本語 |
-| --- | --- | --- | --- |
-| README | `README.md` | `README.en.md` | `README.ja.md` |
-| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` |
-| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` |
-| ライセンス範囲 | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
-| サードパーティ | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
-| ローカル API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
-| AI 関与の開示 | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
-| AI 開発ガイドライン（採用コピー） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
-| 開発環境の制約 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
+| ドキュメント | 簡体中文 | 繁體中文 | English | 日本語 | 한국어 |
+| --- | --- | --- | --- | --- | --- |
+| README | `README.md` | `README.zh-TW.md` | `README.en.md` | `README.ja.md` | `README.ko.md` |
+| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.zh-TW.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` | `CHANGELOG.ko.md` |
+| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.zh-TW.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` | `CONTRIBUTING.ko.md` |
+| ライセンス範囲 | `LICENSE-SCOPE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| サードパーティ | `THIRD-PARTY-NOTICES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| ローカル API | `docs/API.md` | `docs/API.zh-TW.md` | `docs/API.en.md` | `docs/API.ja.md` | `docs/API.ko.md` |
+| AI 関与の開示 | `AI_DISCLOSURE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| AI 開発ガイドライン（採用コピー） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| 開発環境の制約 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
 
 3 つの必須ルール：
 
-1. **1 つ直したら 3 つ直す**：1 言語だけの変更は未完成の PR とみなします。CI の `Check docs trilingual` が構造上の問題で
+1. **1 つ直したら 5 つ直す**：1 言語だけの変更は未完成の PR とみなします。CI の `Check docs in five languages` が構造上の問題で
    失敗します；
-2. **切り替え行**：H1 の直下に、他 2 言語への相互リンクを 1 行で置き、相対パスで書く（書式は本ファイル冒頭を参照）；
+2. **切り替え行**：H1 の直下に、他の 4 言語への相互リンクを 1 行で置き、相対パスで書く（書式は本ファイル冒頭を参照）；
 3. **`LICENSE` は例外**：法的に有効なのは英語の MIT 原文のみで、`LICENSE.zh-CN.md` / `LICENSE.ja.md` は参考訳です。冒頭に
    「非公式の参考訳であり英語原文が優先する」旨を明記してください。
 
-push 前に `bash tools/check-docs.sh` を実行してください（3 ファイルの存在、切り替え行の相互リンク、日本語版に中国語の用語が
+push 前に `bash tools/check-docs.sh` を実行してください（5 ファイルの存在、切り替え行の相互リンク、日本語版に中国語の用語が
 残っていないかを検査します）。ドキュメントを追加したら `tools/check-docs.sh` の `DOC_BASES` 配列にファイル名を登録して
 ください。登録しないと検査対象になりません。
 

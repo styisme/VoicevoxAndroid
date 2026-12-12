@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.45.0-green.svg)](CHANGELOG.ko.md)
+[![version](https://img.shields.io/badge/version-0.45.1-green.svg)](CHANGELOG.ko.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core)의 JNI 계층을 Android 앱 프로세스에 직접 적재해, 기기 안에서 일본어 음성 합성과 노래 합성을 수행하는 오프라인 앱입니다. 텍스트 읽기, 문장 단위 대화 읽기, 피아노 롤 편곡, 시스템 TTS 엔진, 루프백 API를 갖추고 있으며 Python, VOICEVOX ENGINE, 온라인 서비스가 전혀 필요 없습니다.
 
@@ -289,4 +289,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 버전
 
-현재 0.45.0(`versionCode 64`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.
+현재 0.45.1(`versionCode 65`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.

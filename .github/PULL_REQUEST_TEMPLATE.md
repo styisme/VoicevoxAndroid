@@ -12,7 +12,7 @@
 ## 验证
 
 - [ ] 单元测试：`./gradlew :app:testDebugUnitTest`
-- [ ] 文档三语自检：`bash tools/check-docs.sh`
+- [ ] 文档五语自检：`bash tools/check-docs.sh`
 - [ ] 许可自检（改了依赖或资产时）：`bash tools/check-legal.sh <apk>`
 - [ ] 真机 / 模拟器验证：**没有条件就写「未验证」**，不要留空（见 [开发环境约束](https://github.com/styisme/VoicevoxAndroid/blob/main/docs/DEVELOPMENT-CONSTRAINTS.md)）
 

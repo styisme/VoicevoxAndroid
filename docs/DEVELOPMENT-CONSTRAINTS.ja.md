@@ -36,9 +36,9 @@
 
 ### 門（ゲート）
 
-- [x] CI を通過しないとリリースしない：`.github/workflows/android.yml` が単体テスト → 三言語ドキュメント検査 → ライセンス検査 → 2 ABI のビルド → `zipalign -c` を順に実行
+- [x] CI を通過しないとリリースしない：`.github/workflows/android.yml` が単体テスト → 五言語ドキュメント検査 → ライセンス検査 → 2 ABI のビルド → `zipalign -c` を順に実行
 - [x] 成果物に版番号とタグ（`versionCode` / `versionName` と `v*` タグ → Release）
-- [x] `CHANGELOG.md` に全変更を記録し、中・英・日の三言語で同期
+- [x] `CHANGELOG.md` に全変更を記録し、5 言語で同期
 
 ### 検証手段
 

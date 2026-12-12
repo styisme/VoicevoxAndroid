@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.45.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.45.1-green.svg)](CHANGELOG.md)
 
 把 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) 的 JNI 层直接加载进 Android 应用进程，在手机上完成日语语音合成与歌唱合成：文本朗读、逐句对话、钢琴卷帘编曲、系统级 TTS 引擎、本机回环 API，全部离线推理，不依赖 Python、VOICEVOX ENGINE 或任何在线服务。
 
@@ -223,7 +223,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 
 ```bash
 ./gradlew --offline testReleaseUnitTest    # 单元测试（0.45.1 共 205 例）
-bash tools/check-docs.sh                   # 三语文档齐备性与切换行
+bash tools/check-docs.sh                   # 五语文档齐备性与切换行
 bash tools/check-legal.sh <apk>            # 包内条款原文是否齐全
 ```
 
@@ -285,8 +285,8 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 参与
 
-欢迎提交 issue 与 PR。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：其中包含构建环境、代码风格、五语文案与三语文档的同步要求，以及 AI 辅助参与的披露规则（见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)）。回归样本位于 `samples/ustx/`，由 `tools/make-test-fixtures.py` 程序生成，不含他人作品。
+欢迎提交 issue 与 PR。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：其中包含构建环境、代码风格、五语文案与五语文档的同步要求，以及 AI 辅助参与的披露规则（见 [AI_DISCLOSURE.md](AI_DISCLOSURE.md)）。回归样本位于 `samples/ustx/`，由 `tools/make-test-fixtures.py` 程序生成，不含他人作品。
 
 ## 版本
 
-当前 0.45.0（`versionCode 64`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。
+当前 0.45.1（`versionCode 65`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。

@@ -16,7 +16,7 @@
 
 - `app/src/main/java/com/styisme/voicevoxport/**`：幾乎全部 Kotlin 程式碼（引擎封裝、系統 TTS 服務與握手、對話頁、鋼琴捲簾、多軌工程、渲染與混音、本地 HTTP 服務、聲庫下載、格式讀寫、許可頁、引導流程）
 - `app/src/main/res/**`：佈局、主題、多語言文案初稿（簡體中文 / 繁體中文 / 英 / 日 / 韓）
-- `tools/**`：資產拉取、UST→USTX 轉換、中文讀音表生成、許可自檢、文件三語自檢指令碼
+- `tools/**`：資產拉取、UST→USTX 轉換、中文讀音表生成、許可自檢、文件五語自檢指令碼
 - `docs/**`、`README*`、`CHANGELOG*`、`licenses/*` 的譯文：初稿與結構化整理
 - `.github/workflows/android.yml`：CI 流程初稿
 

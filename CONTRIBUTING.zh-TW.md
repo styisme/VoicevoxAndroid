@@ -37,30 +37,30 @@ tools/fetch-assets.sh                       # 拉詞典 + 音源 + onnxruntime�
 **不要**在 `app/src/main/assets/` 下另建一份副本；改條款只改根目錄，然後跑
 `tools/check-legal.sh <apk>` 確認它確實進了包。
 
-## 文件三語約定
+## 文件五語約定
 
-對外文件一律三份，中文為預設檔名：
+對外文件一律五份，中文為預設檔名：
 
-| 文件 | 中文 | English | 日本語 |
-| --- | --- | --- | --- |
-| README | `README.md` | `README.en.md` | `README.ja.md` |
-| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` |
-| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` |
-| 許可範圍 | `LICENSE-SCOPE.md` | `LICENSE-SCOPE.en.md` | `LICENSE-SCOPE.ja.md` |
-| 第三方元件 | `THIRD-PARTY-NOTICES.md` | `THIRD-PARTY-NOTICES.en.md` | `THIRD-PARTY-NOTICES.ja.md` |
-| 本地 API | `docs/API.md` | `docs/API.en.md` | `docs/API.ja.md` |
-| AI 參與宣告 | `AI_DISCLOSURE.md` | `AI_DISCLOSURE.en.md` | `AI_DISCLOSURE.ja.md` |
-| AI 開發規範（採納副本） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.en.md` | `.ja.md` |
-| 開發環境約束 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.en.md` | `.ja.md` |
+| 文件 | 简体中文 | 繁體中文 | English | 日本語 | 한국어 |
+| --- | --- | --- | --- | --- | --- |
+| README | `README.md` | `README.zh-TW.md` | `README.en.md` | `README.ja.md` | `README.ko.md` |
+| CHANGELOG | `CHANGELOG.md` | `CHANGELOG.zh-TW.md` | `CHANGELOG.en.md` | `CHANGELOG.ja.md` | `CHANGELOG.ko.md` |
+| CONTRIBUTING | `CONTRIBUTING.md` | `CONTRIBUTING.zh-TW.md` | `CONTRIBUTING.en.md` | `CONTRIBUTING.ja.md` | `CONTRIBUTING.ko.md` |
+| 許可範圍 | `LICENSE-SCOPE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| 第三方元件 | `THIRD-PARTY-NOTICES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| 本地 API | `docs/API.md` | `docs/API.zh-TW.md` | `docs/API.en.md` | `docs/API.ja.md` | `docs/API.ko.md` |
+| AI 參與聲明 | `AI_DISCLOSURE.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| AI 開發規範（採納副本） | `docs/AI-DEVELOPMENT-GUIDELINES.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
+| 開發環境約束 | `docs/DEVELOPMENT-CONSTRAINTS.md` | `.zh-TW.md` | `.en.md` | `.ja.md` | `.ko.md` |
 
 三條硬規則：
 
-1. **改一處改三處**：只改一個語言版本視為半成品 PR，CI 的 `Check docs trilingual` 會對結構問題直接失敗；
-2. **頂部切換行**：緊跟一級標題，形如 `**簡體中文** · [English](README.en.md) · [日本語](README.ja.md)`，兩側互鏈且用相對路徑；
+1. **改一處改五處**：只改一個語言版本視為半成品 PR，CI 的 `Check docs in five languages` 會對結構問題直接失敗；
+2. **頂部切換行**：緊跟一級標題，形如 `**繁體中文** · [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)`，五份互鏈且用相對路徑；
 3. **`LICENSE` 例外**：MIT 原文只有英文版有效，另附 `LICENSE.zh-CN.md` / `LICENSE.ja.md` 作為參考譯本，開頭必須寫明「非正式譯本，
    以英文原文為準」。
 
-提交前本地跑一遍 `bash tools/check-docs.sh`（檢查三份是否齊全、切換行是否互鏈、日文版是否殘留簡體中文用詞）。
+提交前本地跑一遍 `bash tools/check-docs.sh`（檢查五份是否齊全、切換行是否互鏈、日文版是否殘留簡體中文用詞）。
 新增文件時把檔名加進 `tools/check-docs.sh` 的 `DOC_BASES` 陣列，否則校驗不會覆蓋到它。
 
 ## 程式碼約定

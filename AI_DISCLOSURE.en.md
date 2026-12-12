@@ -15,7 +15,7 @@ The proportion is a conservative estimate by line count, not a precise measureme
 
 - `app/src/main/java/com/styisme/voicevoxport/**`: nearly all Kotlin code — engine wrapper, system TTS service and handshake, conversation page, piano roll, multi-track project, rendering and mixing, local HTTP service, voicebank downloads, format readers and writers, license screen, onboarding flow
 - `app/src/main/res/**`: layouts, themes, first drafts of the strings in every locale (Simplified / Traditional Chinese, English, Japanese, Korean)
-- `tools/**`: asset fetching, UST→USTX conversion, Chinese reading table generation, license checks, trilingual docs checks
+- `tools/**`: asset fetching, UST→USTX conversion, Chinese reading table generation, license checks, five-language docs checks
 - First drafts and structuring of `docs/**`, `README*`, `CHANGELOG*` and the translations in `licenses/*`
 - First draft of `.github/workflows/android.yml`
 

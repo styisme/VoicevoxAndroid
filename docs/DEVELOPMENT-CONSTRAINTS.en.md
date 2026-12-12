@@ -37,7 +37,7 @@ This document states the actual development conditions, the verification methods
 
 ### Gates
 
-- [x] Nothing ships without CI: `.github/workflows/android.yml` runs unit tests → trilingual docs check → license check → both ABI builds → `zipalign -c`
+- [x] Nothing ships without CI: `.github/workflows/android.yml` runs unit tests → five-language docs check → license check → both ABI builds → `zipalign -c`
 - [x] Artifacts carry a version and a tag (`versionCode` / `versionName` plus `v*` tag → Release)
 - [x] `CHANGELOG.md` records every change, kept in sync across Chinese, English and Japanese
 
