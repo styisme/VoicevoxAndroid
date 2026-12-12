@@ -186,7 +186,7 @@ class TrackLanesView @JvmOverloads constructor(
         linePaint.color = adjustAlpha(outline, 0.5f)
         canvas.drawLine(0f, top + rowHeight, width.toFloat(), top + rowHeight, linePaint)
 
-        if (track.isAudio) drawAudioLane(canvas, track, top, pxPerTick) else drawNoteLane(canvas, track, top, pxPerTick)
+        if (track.isAudio) drawAudioLane(canvas, track, index, top, pxPerTick) else drawNoteLane(canvas, track, top, pxPerTick)
 
         // 左侧固定列：序号 + 名字（不随横向滚动跑掉）
         fillPaint.color = if (active) surfaceVariant else surface
@@ -231,35 +231,60 @@ class TrackLanesView @JvmOverloads constructor(
         }
     }
 
-    /** 音频轨：一块波形，可拖动改起点；左缘固定、右缘跟着长度走。 */
-    private fun drawAudioLane(canvas: Canvas, track: SongTrack, top: Float, pxPerTick: Float) {
+    /** 音频轨：一块波形。中间拖动 = 移位，左缘拖动 = 裁头（右端不动），右缘拖动 = 裁尾。 */
+    private fun drawAudioLane(canvas: Canvas, track: SongTrack, index: Int, top: Float, pxPerTick: Float) {
+        val total = track.audioTotalTicks(tempo, tpq).coerceAtLeast(1)
+        val trim = track.audioTrimTicks.coerceIn(0, (total - 1).coerceAtLeast(0))
+        val play = track.audioPlayTicks(tempo, tpq).coerceAtLeast(1)
         val startTick = track.audioOffsetTicks.coerceAtLeast(0)
-        val lengthTicks = SongTrack.secondsToTicks(track.audioSeconds, tempo, tpq).coerceAtLeast(1)
         val left = inset + startTick * pxPerTick - offsetX
-        val right = inset + (startTick + lengthTicks) * pxPerTick - offsetX
+        val right = inset + (startTick + play) * pxPerTick - offsetX
         if (right < inset || left > width) return
         val from = max(left, inset)
         val to = min(right, width.toFloat())
-        fillPaint.color = adjustAlpha(primaryContainer, 0.85f)
+        val dim = if (track.mute) 0.35f else 1f
+        fillPaint.color = adjustAlpha(primaryContainer, 0.85f * dim)
         canvas.drawRoundRect(RectF(from, top + dp(5f), to, top + rowHeight - dp(5f)), dp(5f), dp(5f), fillPaint)
 
         val peaks = track.peaks
         if (peaks.isNotEmpty() && right > left) {
-            fillPaint.color = primary
+            fillPaint.color = adjustAlpha(primary, dim)
             val centerY = top + rowHeight / 2
             val half = rowHeight / 2 - dp(9f)
             var x = from
             while (x <= to) {
-                val ratio = ((x - left) / (right - left)).coerceIn(0f, 1f)
-                val peak = peaks[(ratio * (peaks.size - 1)).toInt()]
+                // 波形只画「裁头之后」的那一段：全局比例 = (trim + 块内比例×play) / 总长
+                val local = ((x - left) / (right - left)).coerceIn(0f, 1f)
+                val global = ((trim + local * play) / total).coerceIn(0f, 1f)
+                val peak = peaks[(global * (peaks.size - 1)).toInt()]
                 canvas.drawLine(x, centerY - peak * half, x, centerY + peak * half, fillPaint)
                 x += dp(2f)
             }
         }
+
+        // 左右握手柄：告诉用户这两条边可以拖
+        if (!track.mute && right - left > dp(20f)) {
+            fillPaint.color = primary
+            canvas.drawRoundRect(RectF(from + dp(1f), top + dp(9f), from + dp(4f), top + rowHeight - dp(9f)), dp(2f), dp(2f), fillPaint)
+            canvas.drawRoundRect(RectF(to - dp(4f), top + dp(9f), to - dp(1f), top + rowHeight - dp(9f)), dp(2f), dp(2f), fillPaint)
+        }
+
         textPaint.color = onPrimaryContainer
         textPaint.textSize = dp(10f)
-        val name = if (track.name.length > 10) track.name.take(10) + "…" else track.name
-        canvas.drawText(name, from + dp(5f), top + dp(14f), textPaint)
+        val label = if (track.name.length > 12) track.name.take(12) + "…" else track.name
+        canvas.drawText(label, from + dp(7f), top + dp(14f), textPaint)
+        if (index == activeIndex && height > rowHeight * 2) {
+            textPaint.color = onSurfaceVariant
+            textPaint.textSize = dp(9f)
+            canvas.drawText("${tickLabel(startTick)} → ${tickLabel(startTick + play)}", from + dp(7f), top + rowHeight - dp(7f), textPaint)
+        }
+    }
+
+    private fun tickLabel(tick: Int): String {
+        val seconds = tick.toDouble() * 60.0 / tempo / tpq
+        val m = (seconds / 60).toInt()
+        val s = seconds - m * 60
+        return String.format(java.util.Locale.US, "%d:%04.1f", m, s)
     }
 
     private fun drawPlayhead(canvas: Canvas, pxPerTick: Float) {
@@ -276,14 +301,16 @@ class TrackLanesView @JvmOverloads constructor(
     // 交互
     // ------------------------------------------------------------------
 
-    private enum class Mode { NONE, PAN, CLIP }
+    private enum class Mode { NONE, PAN, MOVE, HEAD, TAIL }
 
     private var mode = Mode.NONE
     private var downX = 0f
     private var lastX = 0f
     private var row = -1
     private var dragging = false
-    private var clipOriginTick = 0
+    private var originOffset = 0
+    private var originTrim = 0
+    private var originLength = 0
 
     private val longPress = Runnable {
         if (row in tracks.indices && !dragging) {
@@ -301,21 +328,24 @@ class TrackLanesView @JvmOverloads constructor(
                 lastX = event.x
                 dragging = false
                 val track = tracks.getOrNull(row)
-                mode = if (
-                    track != null && track.isAudio && !track.mute &&
-                    withinAudioClip(track, event.x, pxPerTick)
-                ) {
-                    clipOriginTick = track.audioOffsetTicks.coerceAtLeast(0)
-                    listener?.onAudioOffsetBegin(row)
-                    Mode.CLIP
+                mode = if (track != null && track.isAudio && !track.mute) {
+                    val bounds = audioBounds(track, pxPerTick)
+                    when {
+                        bounds == null || event.x < inset -> Mode.PAN
+                        abs(event.x - bounds.first) <= dp(14f) -> startClipDrag(track, Mode.HEAD)
+                        abs(event.x - bounds.second) <= dp(14f) -> startClipDrag(track, Mode.TAIL)
+                        event.x in bounds.first..bounds.second -> startClipDrag(track, Mode.MOVE)
+                        else -> Mode.PAN
+                    }
                 } else {
                     Mode.PAN
                 }
                 postDelayed(longPress, 450)
+                invalidate()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if (abs(event.x - downX) > dp(6f)) {
+                if (abs(event.x - downX) > dp(5f)) {
                     dragging = true
                     removeCallbacks(longPress)
                 }
@@ -325,37 +355,71 @@ class TrackLanesView @JvmOverloads constructor(
                         listener?.onPanBy(event.x - lastX)
                         lastX = event.x
                     }
-                    Mode.CLIP -> {
-                        val track = tracks.getOrNull(row) ?: return true
-                        val grid = (tpq / 8).coerceAtLeast(1)
-                        val delta = ((event.x - downX) / pxPerTick).roundToInt()
-                        val snapped = ((clipOriginTick + delta + grid / 2) / grid) * grid
-                        track.audioOffsetTicks = snapped.coerceAtLeast(0)
-                        invalidate()
-                    }
+                    Mode.MOVE, Mode.HEAD, Mode.TAIL -> dragClip(event.x - downX, pxPerTick)
                     Mode.NONE -> Unit
                 }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPress)
-                if (!dragging && event.actionMasked == MotionEvent.ACTION_UP) {
-                    if (row in tracks.indices) listener?.onSelectTrack(row)
+                val tapped = !dragging && event.actionMasked == MotionEvent.ACTION_UP
+                if (tapped && row in tracks.indices) listener?.onSelectTrack(row)
+                if (dragging && mode in setOf(Mode.MOVE, Mode.HEAD, Mode.TAIL)) {
+                    listener?.onAudioOffsetChanged(row)
                 }
-                if (mode == Mode.CLIP && dragging) listener?.onAudioOffsetChanged(row)
                 mode = Mode.NONE
                 dragging = false
+                invalidate()
                 return true
             }
         }
         return super.onTouchEvent(event)
     }
 
-    private fun withinAudioClip(track: SongTrack, x: Float, pxPerTick: Float): Boolean {
-        val start = inset + track.audioOffsetTicks * pxPerTick - offsetX
-        val len = SongTrack.secondsToTicks(track.audioSeconds, tempo, tpq).coerceAtLeast(1)
-        val end = start + len * pxPerTick
-        return x in start..end && x >= inset
+    /** 波形块在屏幕上的左右端（按住时用来判断命中哪条边）。 */
+    private fun audioBounds(track: SongTrack, pxPerTick: Float): Pair<Float, Float>? {
+        val play = track.audioPlayTicks(tempo, tpq)
+        if (play <= 0) return null
+        val left = inset + track.audioOffsetTicks * pxPerTick - offsetX
+        var right = left + play * pxPerTick
+        // 裁剪得极短时仍留一点可点区域
+        if (right - left < dp(10f)) right = left + dp(10f)
+        return left to right
+    }
+
+    private fun startClipDrag(track: SongTrack, next: Mode): Mode {
+        mode = next
+        originOffset = track.audioOffsetTicks.coerceAtLeast(0)
+        originTrim = track.audioTrimTicks.coerceAtLeast(0)
+        val total = track.audioTotalTicks(tempo, tpq)
+        originLength = track.audioPlayTicks(tempo, tpq).coerceAtMost((total - originTrim).coerceAtLeast(1))
+        listener?.onAudioOffsetBegin(row)
+        return next
+    }
+
+    private fun dragClip(dx: Float, pxPerTick: Float) {
+        val track = tracks.getOrNull(row) ?: return
+        val total = track.audioTotalTicks(tempo, tpq)
+        val grid = (tpq / 8).coerceAtLeast(1)
+        var delta = ((dx / pxPerTick).roundToInt() / grid) * grid
+        when (mode) {
+            Mode.MOVE -> {
+                track.audioOffsetTicks = (originOffset + delta).coerceAtLeast(0)
+            }
+            Mode.HEAD -> {
+                // 裁头：左缘跟着手指走，右缘固定在时间轴上（offset + length 不变）
+                delta = delta.coerceIn(-originTrim, originLength - grid)
+                track.audioOffsetTicks = (originOffset + delta).coerceAtLeast(0)
+                track.audioTrimTicks = originTrim + delta
+                track.audioLengthTicks = originLength - delta
+            }
+            Mode.TAIL -> {
+                val remaining = (total - originTrim).coerceAtLeast(grid)
+                track.audioLengthTicks = (originLength + delta).coerceIn(grid, remaining)
+            }
+            else -> Unit
+        }
+        invalidate()
     }
 
     // ------------------------------------------------------------------

@@ -5,6 +5,16 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.0] - 2026-12-12
+
+The lane strip can be turned off, and audio blocks can finally be trimmed.
+
+- Track lanes are optional: menu "Show / Hide track lanes"; when hidden the roll fills the whole area. The choice is stored in `ui_prefs`
+- Three drags on an audio block: the middle moves it, the left edge trims the head (the right end stays on the timeline), the right edge trims the tail
+- The waveform only shows the untrimmed remainder; the active track's block prints its start and end time, muted blocks dim and stop responding to drags
+- `.vvmproj` gains `trim` and `length` for audio tracks (missing fields read as 0); playback and export read PCM from start + trim with the block length, cutting at the tail
+- Unit tests 210 → 212 (trim/length math and project round trip)
+
 ## [0.46.0] - 2026-12-12
 
 Audio tracks finally have a place of their own: a new lane strip above the piano roll shows one row per track on a shared timeline, so audio is no longer a background block squeezed under the notes.

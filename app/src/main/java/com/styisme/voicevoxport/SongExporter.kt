@@ -118,13 +118,21 @@ object SongExporter {
                             val file = track.audioPath?.let(::File) ?: return@forEach
                             if (!file.isFile) return@forEach
                             val total = SongRenderer.samplesOf(file)
-                            // 0.46.0：按音频轨的起点偏移算「本窗里从哪个采样开始出声」
+                            // 0.46.0/0.47.0：起点偏移 + 裁头 + 块时长都参与，超出块尾就截断
                             val clipStart = SongTrack.ticksToSeconds(track.audioOffsetTicks, project.tempo, project.tpq)
+                            val trim = SongTrack.ticksToSeconds(track.audioTrimTicks, project.tempo, project.tpq)
+                            val playTicks = track.audioPlayTicks(project.tempo, project.tpq)
+                            if (playTicks <= 0) return@forEach
                             val delta = window.start * (60.0 / project.tempo / project.tpq) - clipStart
                             val delay = if (delta < 0) Math.round(-delta * SAMPLE_RATE).toInt() else 0
-                            val offset = if (delta > 0) Math.round(delta * SAMPLE_RATE).toInt() else 0
+                            val consumed = if (delta > 0) Math.round(delta * SAMPLE_RATE).toInt() else 0
+                            val playSamples = Math.round(
+                                SongTrack.ticksToSeconds(playTicks, project.tempo, project.tpq) * SAMPLE_RATE,
+                            ).toInt()
+                            if (consumed >= playSamples) return@forEach
+                            val offset = Math.round(trim * SAMPLE_RATE).toInt() + consumed
                             if (delay >= length || offset >= total) return@forEach
-                            val count = minOf(total - offset, length - delay)
+                            val count = minOf(total - offset, length - delay, playSamples - consumed)
                             if (count <= 0) return@forEach
                             sources += SongRenderer.openSource(
                                 file, offset, count, track.gainDb, track.pan / 100.0, delay,

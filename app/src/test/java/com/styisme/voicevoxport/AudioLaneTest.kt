@@ -41,6 +41,27 @@ class AudioLaneTest {
     }
 
     @Test
+    fun `play ticks honour trim and length`() {
+        val track = SongTrack(audioPath = "/tmp/a.wav", audioSeconds = 1.0)
+        assertEquals(960, track.audioPlayTicks(120.0, 480))
+        track.audioTrimTicks = 240
+        assertEquals("裁头后只剩 720", 720, track.audioPlayTicks(120.0, 480))
+        track.audioLengthTicks = 480
+        assertEquals("显式时长优先", 480, track.audioPlayTicks(120.0, 480))
+        track.audioLengthTicks = 5000
+        assertEquals("时长不超过剩余部分", 720, track.audioPlayTicks(120.0, 480))
+        track.audioOffsetTicks = 480
+        assertEquals("起点 480 + 成片 720", 1200, track.endTick(120.0, 480))
+    }
+
+    @Test
+    fun `trim beyond total clamps to empty`() {
+        val track = SongTrack(audioPath = "/tmp/a.wav", audioSeconds = 1.0)
+        track.audioTrimTicks = 2000
+        assertEquals(0, track.audioPlayTicks(120.0, 480))
+    }
+
+    @Test
     fun `ticks and seconds round trip`() {
         assertEquals(960, SongTrack.secondsToTicks(1.0, 120.0, 480))
         assertEquals(1.0, SongTrack.ticksToSeconds(960, 120.0, 480), 1e-9)
@@ -58,6 +79,8 @@ class AudioLaneTest {
                 audioPath = wav.absolutePath,
                 audioSeconds = 2.0,
                 audioOffsetTicks = 720,
+                audioTrimTicks = 120,
+                audioLengthTicks = 600,
                 peaks = floatArrayOf(0.1f, 0.6f, 0.2f),
             ),
         )
@@ -66,6 +89,8 @@ class AudioLaneTest {
         assertEquals(0, loaded.skippedAudio)
         val audio = loaded.project.tracks.first { it.isAudio }
         assertEquals(720, audio.audioOffsetTicks)
+        assertEquals(120, audio.audioTrimTicks)
+        assertEquals(600, audio.audioLengthTicks)
         assertEquals(2.0, audio.audioSeconds, 1e-6)
         assertEquals(3, audio.peaks.size)
     }

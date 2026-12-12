@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.46.0-green.svg)](CHANGELOG.en.md)
+[![version](https://img.shields.io/badge/version-0.47.0-green.svg)](CHANGELOG.en.md)
 
 An offline Japanese speech and singing app that loads the [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) JNI layer straight into the Android app process: text-to-speech, sentence-by-sentence dialogue, piano-roll singing, a system-wide TTS engine and a loopback API. Everything is inferred on the device — no Python, no VOICEVOX ENGINE service, no online endpoint.
 
@@ -67,7 +67,7 @@ Long-press a card avatar to open the editor. The editable object is a serialisab
 | Phoneme lengths | Set a consonant and a vowel multiplier (0.2–4.0) per selected note, applied through `FramePhoneme.noteId`, then f0 and volume are rebuilt |
 | Dynamics and vibrato | Draw a per-frame dynamics curve; vibrato takes depth, rate and phase |
 | Editing feel | Undo / redo, multi-select, copy and paste, loop region, snap toggle, double-tap to position, tie merging with "＋" |
-| Multiple tracks | Several singing tracks plus audio tracks, per-track volume / pan / mute / solo; one lane per track above the roll, audio tracks get their own waveform lane (drag to set its start), mixed on output |
+| Multiple tracks | Several singing tracks plus audio tracks, per-track volume / pan / mute / solo; one lane per track above the roll, audio tracks get their own waveform lane (drag to set its start, drag either edge to trim; lanes can be hidden), mixed on output |
 | Long songs | Split automatically every 4096 frames (about 43.7 s) on note boundaries only, with roughly one frame of silence at each seam; results are cached, so editing one note re-renders only the affected segment |
 | Playback | Renders while playing, can start anywhere on the canvas, and offers "play from the beginning" |
 
@@ -224,7 +224,7 @@ Signing credentials come from secrets (`ANDROID_KEYSTORE_BASE64`, `VOICEVOX_STOR
 ### Self-checks
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # unit tests (210 cases in 0.46.0)
+./gradlew --offline testReleaseUnitTest    # unit tests (212 cases in 0.47.0)
 bash tools/check-docs.sh                   # five-language docs, switch lines, version and test count
 bash tools/check-legal.sh <apk>            # bundled licence texts
 ```
@@ -291,4 +291,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.en.md](CONTRIBUTING.en.
 
 ## Version
 
-Currently 0.46.0 (`versionCode 66`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).
+Currently 0.47.0 (`versionCode 67`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).

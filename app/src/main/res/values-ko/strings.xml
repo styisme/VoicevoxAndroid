@@ -712,4 +712,7 @@
     <string name="preset_delete_confirm">“%1$s”을(를) 삭제할까요?</string>
     <string name="preset_deleted">프리셋을 삭제했습니다</string>
     <string name="preset_style_hint">스타일: %1$d</string>
+    <string name="song_lanes_show">트랙 레인 표시</string>
+    <string name="song_lanes_hide">트랙 레인 숨기기</string>
+    <string name="song_lanes_audio_hidden">오디오 트랙에는 음표가 없고 파형은 위의 트랙 레인에 있습니다. 메뉴 "트랙 레인 표시"로 열 수 있습니다.</string>
 </resources>

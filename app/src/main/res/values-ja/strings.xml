@@ -711,4 +711,7 @@
     <string name="song_phoneme_applied">%1$d 個の音符を変更しました</string>
     <string name="song_phoneme_clear">1.0 に戻す</string>
     <string name="song_phoneme_cleared">%1$d 個の音符を初期化しました</string>
+    <string name="song_lanes_show">トラックレーンを表示</string>
+    <string name="song_lanes_hide">トラックレーンを隠す</string>
+    <string name="song_lanes_audio_hidden">音声トラックに音符はありません。波形は上のトラックレーンにあります。メニューの「トラックレーンを表示」で開けます。</string>
 </resources>

@@ -711,4 +711,7 @@
     <string name="song_phoneme_applied">已修改 %1$d 个音符</string>
     <string name="song_phoneme_clear">复位为 1.0</string>
     <string name="song_phoneme_cleared">已复位 %1$d 个音符</string>
+    <string name="song_lanes_show">显示轨道泳道</string>
+    <string name="song_lanes_hide">隐藏轨道泳道</string>
+    <string name="song_lanes_audio_hidden">音频轨没有音符，波形在上方的轨道泳道里；菜单「显示轨道泳道」可以打开。</string>
 </resources>

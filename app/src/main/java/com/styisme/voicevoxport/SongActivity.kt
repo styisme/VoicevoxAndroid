@@ -228,6 +228,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         roll = binding.roll
         roll.followPlayhead = UiPrefs.rollFollow(this)
         lanes = binding.lanes
+        binding.lanes.visibility = if (UiPrefs.lanesVisible(this)) View.VISIBLE else View.GONE
         singerInput = binding.singerInput
         tempoInput = binding.tempoInput
         status = binding.songStatus
@@ -488,6 +489,18 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         lanes.tpq = project.tpq
         lanes.playheadTick = roll.tickOfPlayhead()
         lanes.setViewport(roll.viewportOffsetX(), roll.viewportBeatWidth())
+    }
+
+    /** 显示/隐藏轨道泳道（0.47.0）：关掉后卷帘自己占满，选择会记住。 */
+    private fun toggleLanes() {
+        val next = lanes.visibility != View.VISIBLE
+        lanes.visibility = if (next) View.VISIBLE else View.GONE
+        UiPrefs.setLanesVisible(this, next)
+        if (next) {
+            lanes.setViewport(roll.viewportOffsetX(), roll.viewportBeatWidth())
+            refreshLanes()
+        }
+        invalidateOptionsMenu()
     }
 
     private fun setPlayhead(tick: Int) {
@@ -1024,6 +1037,9 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         project.activeIndex = index
         refreshTrackBar()
         refreshRoll()
+        if (project.tracks[index].isAudio && lanes.visibility != View.VISIBLE) {
+            Toast.makeText(this, R.string.song_lanes_audio_hidden, Toast.LENGTH_SHORT).show()
+        }
         scheduleAutosave()
     }
 
@@ -1897,6 +1913,12 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         )
         menu.add(0, M_PLAY_START, 14, R.string.song_play_from_start)
         menu.add(0, M_AUTO_SPLIT, 15, R.string.song_auto_split)
+        menu.add(
+            0,
+            M_LANES,
+            15,
+            if (lanes.visibility == View.VISIBLE) R.string.song_lanes_hide else R.string.song_lanes_show,
+        )
         menu.add(0, M_COPY, 16, R.string.song_copy)
         menu.add(0, M_PASTE, 17, R.string.song_paste)
         menu.add(0, M_DELETE_SELECTION, 18, R.string.song_delete_selection)
@@ -1936,6 +1958,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         M_EXPORT_MP3 -> { saveMp3.launch("song-" + stamp() + ".mp3"); true }
         M_CANCEL_EXPORT -> { cancelExport(); true }
         M_ADD_AUDIO -> { openAudio.launch(arrayOf("audio/*")); true }
+        M_LANES -> { toggleLanes(); true }
         M_DEMO -> {
             replaceProject(SongProject.single(demoScore()))
             status.setText(R.string.song_demo_loaded)
@@ -2129,6 +2152,7 @@ class SongActivity : AppCompatActivity(), PianoRollView.Listener, TrackLanesView
         private const val M_CLEAR = 9307
         private const val M_CLEAR_PITCH = 9308
         private const val M_ADD_AUDIO = 9309
+        private const val M_LANES = 9328
         private const val M_ZOOM_Y_IN = 9310
         private const val M_ZOOM_Y_OUT = 9311
         private const val M_ZOOM_Y_FIT = 9312

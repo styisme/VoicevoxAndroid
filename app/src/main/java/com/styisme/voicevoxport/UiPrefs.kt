@@ -88,6 +88,12 @@ object UiPrefs {
         prefs(context).edit().putBoolean("roll_follow", value).apply()
     }
 
+    /** 唱歌页要不要显示轨道泳道（0.47.0）：默认显示，关掉后卷帘占满。 */
+    fun lanesVisible(context: Context) = prefs(context).getBoolean("lanes_visible", true)
+    fun setLanesVisible(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("lanes_visible", value).apply()
+    }
+
     /** 钢琴帘的吸附网格（0.26.0）：8 = 八分音符，0 = 关。 */
     fun rollSnap(context: Context) = prefs(context).getInt("roll_snap", 8)
     fun setRollSnap(context: Context, value: Int) {

@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.46.0-green.svg)](CHANGELOG.ko.md)
+[![version](https://img.shields.io/badge/version-0.47.0-green.svg)](CHANGELOG.ko.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core)의 JNI 계층을 Android 앱 프로세스에 직접 적재해, 기기 안에서 일본어 음성 합성과 노래 합성을 수행하는 오프라인 앱입니다. 텍스트 읽기, 문장 단위 대화 읽기, 피아노 롤 편곡, 시스템 TTS 엔진, 루프백 API를 갖추고 있으며 Python, VOICEVOX ENGINE, 온라인 서비스가 전혀 필요 없습니다.
 
@@ -65,7 +65,7 @@ VOICEVOX 공식 배포판은 데스크톱(Windows / macOS / Linux)을 대상으�
 | 음소 길이 | 선택한 음표에 자음 배율과 모음 배율(0.2–4.0)을 지정하고 `FramePhoneme.noteId`를 거쳐 해당 음소에 적용한 뒤 f0와 볼륨을 재구성 |
 | 다이내믹·비브라토 | 프레임 단위 다이내믹 곡선을 그리고, 비브라토는 깊이·속도·위상 세 파라미터 |
 | 편집 감각 | 실행 취소·다시 실행, 다중 선택, 복사·붙여넣기, 구간 반복, 스냅 전환, 두 번 눌러 위치 지정, "＋"로 음표 잇기 |
-| 멀티트랙 | 여러 노래 트랙과 오디오 트랙, 트랙별 볼륨·패닝·음소거·솔로. 롤 위에 트랙마다 레인 한 줄, 오디오 트랙은 파형 전용 레인(시작점 드래그 가능), 믹스 후 출력 |
+| 멀티트랙 | 여러 노래 트랙과 오디오 트랙, 트랙별 볼륨·패닝·음소거·솔로. 롤 위에 트랙마다 레인 한 줄, 오디오 트랙은 파형 전용 레인(시작점 드래그, 양끝 트리밍 가능, 레인 숨기기 가능), 믹스 후 출력 |
 | 긴 곡 | 4096 프레임(약 43.7초)마다 자동 분할하며 분할점은 음표 시작에만 둡니다. 이음매는 약 1프레임의 무음이고, 결과는 캐시되어 한 음만 고치면 영향 구간만 다시 렌더링 |
 | 재생 | 렌더링하며 재생, 캔버스 어디서든 시작 가능, "처음부터 재생" 제공 |
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 자체 검사
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 단위 테스트(0.46.0 210건)
+./gradlew --offline testReleaseUnitTest    # 단위 테스트(0.47.0 212건)
 bash tools/check-docs.sh                   # 5개 언어 문서 구비, 전환 줄, 버전과 테스트 건수 일치
 bash tools/check-legal.sh <apk>            # 패키지 내 약관 원문
 ```
@@ -289,4 +289,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 버전
 
-현재 0.46.0(`versionCode 66`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.
+현재 0.47.0(`versionCode 67`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.

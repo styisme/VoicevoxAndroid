@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.46.0-green.svg)](CHANGELOG.ja.md)
+[![version](https://img.shields.io/badge/version-0.47.0-green.svg)](CHANGELOG.ja.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) の JNI 層を Android アプリのプロセスに直接読み込み、端末内で日本語の音声合成と歌唱合成を行うオフラインアプリです。テキスト読み上げ、一文ずつの会話読み上げ、ピアノロール式の歌唱編集、システム TTS エンジン、ループバック API を備え、Python も VOICEVOX ENGINE もオンラインサービスも必要としません。
 
@@ -65,7 +65,7 @@
 | 音素長 | 選択した音符に子音倍率と母音倍率（0.2〜4.0）を設定し、`FramePhoneme.noteId` 経由で該当音素へ適用した後、f0 と音量を再構築 |
 | 音量とビブラート | フレーム単位の音量カーブを描画。ビブラートは深さ・速度・位相の 3 パラメータ |
 | 編集操作 | 元に戻す／やり直し、複数選択、コピー＆貼り付け、ループ区間、スナップ切替、ダブルタップで位置決め、「＋」でタイ扱いの結合 |
-| マルチトラック | 複数の歌唱トラックと音声トラック、トラックごとの音量・定位・ミュート・ソロ、ミックスして出力 |
+| マルチトラック | 複数の歌唱トラックと音声トラック、トラックごとの音量・定位・ミュート・ソロ。ロール上に 1 トラック 1 レーンの一覧があり、音声トラックは波形だけの独立レーン(開始位置をドラッグ、両端でトリム可、レーンは非表示にできる)、ミックスして出力 |
 | 長い曲 | 4096 フレーム（約 43.7 秒）ごとに自動分割。分割点は音符の先頭のみで、継ぎ目は約 1 フレームの無音。分割結果はキャッシュされ、1 音の変更で影響する区間だけを再計算 |
 | 再生 | 描画しながら再生。キャンバス上の任意位置から開始でき、「先頭から再生」も可能 |
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 自己検査
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 単体テスト（0.46.0 は 210 件）
+./gradlew --offline testReleaseUnitTest    # 単体テスト（0.47.0 は 212 件）
 bash tools/check-docs.sh                   # 5 言語ドキュメントの揃い、切替行、版とテスト件数の一致
 bash tools/check-legal.sh <apk>            # 同梱規約の原文が揃っているか
 ```
@@ -289,4 +289,4 @@ issue と PR を歓迎します。着手前に [CONTRIBUTING.ja.md](CONTRIBUTING
 
 ## バージョン
 
-現在 0.46.0（`versionCode 66`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。
+現在 0.47.0（`versionCode 67`）。版ごとの変更、修正、検証データは [CHANGELOG.ja.md](CHANGELOG.ja.md) にあります。

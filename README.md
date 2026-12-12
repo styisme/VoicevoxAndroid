@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.46.0-green.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.47.0-green.svg)](CHANGELOG.md)
 
 把 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) 的 JNI 层直接加载进 Android 应用进程，在手机上完成日语语音合成与歌唱合成：文本朗读、逐句对话、钢琴卷帘编曲、系统级 TTS 引擎、本机回环 API，全部离线推理，不依赖 Python、VOICEVOX ENGINE 或任何在线服务。
 
@@ -65,7 +65,7 @@ VOICEVOX 官方发行版面向桌面端（Windows / macOS / Linux），由 Elect
 | 逐音素长度 | 对选中音符设辅音倍率与元音倍率（0.2–4.0），按 `FramePhoneme.noteId` 落到对应音素，改长度后重建 f0 与音量曲线 |
 | 力度与颤音 | 力度曲线逐帧可画；颤音有深度、频率与相位三个参数 |
 | 编辑手感 | 撤销 / 重做、多选、复制粘贴、循环区间、吸附开关、双击定位、延音「＋」合并音符 |
-| 多轨 | 多条歌唱轨 + 音频轨，逐轨音量 / 声道 / 静音 / solo；卷帘上方每轨一条泳道，音频轨单独一行波形（可拖起点），混音后输出 |
+| 多轨 | 多条歌唱轨 + 音频轨，逐轨音量 / 声道 / 静音 / solo；卷帘上方每轨一条泳道，音频轨单独一行波形（可拖起点、裁头裁尾，泳道可隐藏），混音后输出 |
 | 长歌 | 按 4096 帧（约 43.7 秒）自动分段，段界只落在音符起点，合成时首尾只留约 1 帧静默；分段结果进缓存，改一个音只重算受影响的段 |
 | 播放 | 边渲染边播，可从画布任意位置起播，也可「从头播放」 |
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 自检
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 单元测试（0.46.0 共 210 例）
+./gradlew --offline testReleaseUnitTest    # 单元测试（0.47.0 共 212 例）
 bash tools/check-docs.sh                   # 五语文档齐备性、切换行、版本与用例数一致
 bash tools/check-legal.sh <apk>            # 包内条款原文是否齐全
 ```
@@ -289,4 +289,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 版本
 
-当前 0.46.0（`versionCode 66`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。
+当前 0.47.0（`versionCode 67`）。逐版变更、修复与验证数据见 [CHANGELOG.md](CHANGELOG.md)。

@@ -159,15 +159,22 @@ object SongRenderer {
                     val file = File(track.audioPath!!)
                     if (!file.isFile) return@forEach
                     val fileSamples = ((file.length() - 44) / 2).toInt().coerceAtLeast(0)
-                    // 0.46.0：音频轨有起点偏移，窗口可能整个落在它前面（跳过）或跨过它的起点（补静音延迟）。
+                    // 0.46.0/0.47.0：音频块有起点、裁头与时长；窗口可能落在它前面（跳过）、
+                    // 跨过起点（补静音），或超出它的尾巴（截到块尾）。
                     val clipStart = SongTrack.ticksToSeconds(track.audioOffsetTicks, project.tempo, project.tpq)
+                    val trim = SongTrack.ticksToSeconds(track.audioTrimTicks, project.tempo, project.tpq)
+                    val playTicks = track.audioPlayTicks(project.tempo, project.tpq)
+                    if (playTicks <= 0) return@forEach
                     val delta = secondsOf(window.start, project) - clipStart
                     val delay = if (delta < 0) Math.round(-delta * 24000.0).toInt() else 0
-                    val offset = if (delta > 0) Math.round(delta * 24000.0).toInt() else 0
+                    val consumed = if (delta > 0) Math.round(delta * 24000.0).toInt() else 0
+                    val playSamples = Math.round(SongTrack.ticksToSeconds(playTicks, project.tempo, project.tpq) * 24000.0).toInt()
+                    if (consumed >= playSamples) return@forEach
+                    val offset = Math.round(trim * 24000.0).toInt() + consumed
                     if (offset >= fileSamples) return@forEach
                     val length = project.framesBetween(window.start, window.end) * 256
                     if (delay >= length) return@forEach
-                    val count = minOf(fileSamples - offset, length - delay)
+                    val count = minOf(fileSamples - offset, length - delay, playSamples - consumed)
                     if (count <= 0) return@forEach
                     sources.add(Source(file, offset, count, track.gainLinear(), track.pan / 100.0, delay))
                 } else {

@@ -24,6 +24,10 @@ data class SongTrack(
     var audioSeconds: Double = 0.0,
     /** 音频轨在时间轴上的起点（tick，0.46.0）。默认 0 = 从开头开始，老工程打开也是 0。 */
     var audioOffsetTicks: Int = 0,
+    /** 裁掉音频开头多少 tick（0.47.0，拖波形左缘）。源文件不动，只改读取起点。 */
+    var audioTrimTicks: Int = 0,
+    /** 波形块时长（tick，0.47.0，拖右缘）；0 = 用「总长 − 裁头」的剩余部分。 */
+    var audioLengthTicks: Int = 0,
     var peaks: FloatArray = FloatArray(0),
     val id: String = UUID.randomUUID().toString(),
 ) {
@@ -31,11 +35,24 @@ data class SongTrack(
 
     /** 这条轨在时间轴上的长度（tick）。音频轨按秒换算。 */
     fun endTick(tempo: Double, tpq: Int): Int {
-        if (isAudio) return audioOffsetTicks.coerceAtLeast(0) + secondsToTicks(audioSeconds, tempo, tpq)
+        if (isAudio) return audioOffsetTicks.coerceAtLeast(0) + audioPlayTicks(tempo, tpq)
         return score.endTick
     }
 
     fun gainLinear(): Double = Math.pow(10.0, gainDb / 20.0)
+
+    /** 音频文件本身的长度（tick）。 */
+    fun audioTotalTicks(tempo: Double, tpq: Int): Int =
+        secondsToTicks(audioSeconds, tempo, tpq).coerceAtLeast(0)
+
+    /** 波形块实际占用的长度（tick）：裁头之后的剩余，或显式设的 [audioLengthTicks]。 */
+    fun audioPlayTicks(tempo: Double, tpq: Int): Int {
+        if (!isAudio) return 0
+        val total = audioTotalTicks(tempo, tpq)
+        val trim = audioTrimTicks.coerceIn(0, total)
+        val remaining = (total - trim).coerceAtLeast(0)
+        return if (audioLengthTicks > 0) audioLengthTicks.coerceAtMost(remaining) else remaining
+    }
 
     companion object {
         fun secondsToTicks(seconds: Double, tempo: Double, tpq: Int): Int =
