@@ -60,7 +60,8 @@ tools/fetch-assets.sh                       # 拉词典 + 音源 + onnxruntime�
 3. **`LICENSE` 例外**：MIT 原文只有英文版有效，另附 `LICENSE.zh-CN.md` / `LICENSE.ja.md` 作为参考译本，开头必须写明「非正式译本，
    以英文原文为准」。
 
-提交前本地跑一遍 `bash tools/check-docs.sh`（检查五份是否齐全、切换行是否互链、日文版是否残留简体中文用词）。
+提交前本地跑一遍 `bash tools/check-docs.sh`（检查五份是否齐全、切换行是否互链、日文版是否残留简体中文用词，
+并把五语的版本徽章、`versionCode` 与用例数对齐 `app/build.gradle.kts` 与实测单测条数）。
 新增文档时把文件名加进 `tools/check-docs.sh` 的 `DOC_BASES` 数组，否则校验不会覆盖到它。
 
 ## 代码约定

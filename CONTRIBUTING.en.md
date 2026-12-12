@@ -63,7 +63,8 @@ Three hard rules:
    reference translations and must state at the top that the English original prevails.
 
 Run `bash tools/check-docs.sh` locally before pushing (it checks the five files exist, that the switcher lines link the other
-four siblings, and that the Japanese files contain no Simplified Chinese wording). When you add a document, register its
+four siblings, that the Japanese files contain no Simplified Chinese wording, and that all five languages agree on the
+version badge, `versionCode` and unit-test count with `app/build.gradle.kts` and the actual test run). When you add a document, register its
 basename in the `DOC_BASES` array of `tools/check-docs.sh`, otherwise the check will not cover it.
 
 ## Code conventions

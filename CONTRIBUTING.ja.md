@@ -62,7 +62,7 @@ tools/fetch-assets.sh                       # 辞書 + 音声モデル + onnxrun
    「非公式の参考訳であり英語原文が優先する」旨を明記してください。
 
 push 前に `bash tools/check-docs.sh` を実行してください（5 ファイルの存在、切り替え行の相互リンク、日本語版に中国語の用語が
-残っていないかを検査します）。ドキュメントを追加したら `tools/check-docs.sh` の `DOC_BASES` 配列にファイル名を登録して
+残っていないか、五言語の版バッジ・`versionCode`・テスト件数が `app/build.gradle.kts` と実測値に揃っているかを検査します）。ドキュメントを追加したら `tools/check-docs.sh` の `DOC_BASES` 配列にファイル名を登録して
 ください。登録しないと検査対象になりません。
 
 ## コードの約束

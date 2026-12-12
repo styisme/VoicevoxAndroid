@@ -223,7 +223,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 
 ```bash
 ./gradlew --offline testReleaseUnitTest    # 単体テスト（0.45.1 は 205 件）
-bash tools/check-docs.sh                   # 5 言語ドキュメントの揃いと切替行
+bash tools/check-docs.sh                   # 5 言語ドキュメントの揃い、切替行、版とテスト件数の一致
 bash tools/check-legal.sh <apk>            # 同梱規約の原文が揃っているか
 ```
 

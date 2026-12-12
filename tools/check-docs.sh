@@ -142,6 +142,96 @@ grep -qE "最后更新：20[0-9]{2}-|Last updated: 20[0-9]{2}-" AI_DISCLOSURE.md
   || note "PR 模板缺少 AI 参与三项检查"
 [ "$fail" -eq "$before" ] && pass "AI 规范采纳信息与披露齐全"
 
+# 版本与用例数一致：五语 README/CHANGELOG 的版本、versionCode、单元测试条数必须与
+# app/build.gradle.kts 一致，且五种语言之间不得互相矛盾（0.45.0 就出现过三语都改了、剩下一语没改）。
+echo "[consistency]"
+before=$fail
+V=$(grep -m1 -oE 'versionName *= *"[^"]+"' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+C=$(grep -m1 -oE 'versionCode *= *[0-9]+' app/build.gradle.kts | grep -oE '[0-9]+')
+if [ -z "$V" ] || [ -z "$C" ]; then
+  note "读不到 app/build.gradle.kts 里的 versionName / versionCode"
+else
+  for suffix in .md .zh-TW.md .en.md .ja.md .ko.md; do
+    f="README$suffix"
+    grep -qF "badge/version-$V-green.svg" "$f" || note "$f 版本徽章不是 $V"
+    grep -qF "versionCode $C" "$f" || note "$f 缺少 versionCode $C"
+  done
+  for suffix in .md .zh-TW.md .en.md .ja.md .ko.md; do
+    f="CHANGELOG$suffix"
+    grep -qE "^## \[$V\]" "$f" || note "$f 最新版本段不是 [$V]"
+  done
+fi
+
+# 从一行文字里抽出用例数：中文/繁中「N 例」，英文「N cases」，日文「N 件」，韩文「N건」
+count_in() {
+  local line=$1 suffix=$2 pat
+  case $suffix in
+    .md|.zh-TW.md) pat='[0-9]+ 例' ;;
+    .en.md) pat='[0-9]+ cases' ;;
+    .ja.md) pat='[0-9]+ 件' ;;
+    .ko.md) pat='[0-9]+건' ;;
+    *) return 1 ;;
+  esac
+  printf '%s' "$line" | grep -m1 -oE "$pat" | grep -oE '[0-9]+' | head -1
+}
+
+# CI 跑的是 testDebugUnitTest，本地常跑 testReleaseUnitTest，两个目录谁先有就用谁
+xml_dir=""
+for d in app/build/test-results/testReleaseUnitTest app/build/test-results/testDebugUnitTest; do
+  [ -d "$d" ] && { xml_dir=$d; break; }
+done
+actual=""
+if [ -n "$xml_dir" ]; then
+  actual=$(grep -ho 'tests="[0-9]*"' "$xml_dir"/*.xml 2>/dev/null | grep -oE '[0-9]+' | awk '{s+=$1} END{print s+0}')
+fi
+
+counts=()
+for suffix in .md .zh-TW.md .en.md .ja.md .ko.md; do
+  line=$(grep -m1 "testReleaseUnitTest" "README$suffix" || true)
+  n=$(count_in "$line" "$suffix" || true)
+  if [ -z "${n:-}" ]; then
+    note "README$suffix 的 testReleaseUnitTest 行没有写明用例数"
+  else
+    counts+=("$n")
+    [ -n "$actual" ] && [ "$n" != "$actual" ] && note "README$suffix 写 $n 例，实际单测 $actual 例"
+  fi
+  dc="docs/DEVELOPMENT-CONSTRAINTS$suffix"
+  # 直接找带数字的第一行，避免抓到「单测覆盖…」这类不含条数的句子
+  case $suffix in
+    .md|.zh-TW.md) dpat='[0-9]+ 例' ;;
+    .en.md) dpat='[0-9]+ cases' ;;
+    .ja.md) dpat='[0-9]+ 件' ;;
+    .ko.md) dpat='[0-9]+건' ;;
+    *) dpat='[0-9]+ 例' ;;
+  esac
+  dline=$(grep -m1 -E "$dpat" "$dc" || true)
+  dn=$(printf '%s' "$dline" | grep -m1 -oE "$dpat" | grep -oE '[0-9]+' | head -1)
+  if [ -z "${dn:-}" ]; then
+    note "$dc 没有写明用例数"
+  elif [ "$dn" != "$n" ]; then
+    note "$dc 写 $dn 例，README$suffix 写 $n 例"
+  fi
+done
+if [ "${#counts[@]}" -eq 5 ]; then
+  uniq_count=$(printf '%s\n' "${counts[@]}" | sort -u | wc -l | tr -d ' ')
+  [ "$uniq_count" -eq 1 ] || note "五语 README 的用例数互不一致：${counts[*]}"
+fi
+
+# wiki 是独立仓库，本地副本在的话顺带对齐；CI 只检仓库本身
+wiki_dir=../VoicevoxAndroid.wiki
+if [ -d "$wiki_dir" ]; then
+  if [ -n "$V" ] && [ -n "$C" ]; then
+    for w in "" -zh-TW -en -ja -ko; do
+      f="$wiki_dir/Home$w.md"
+      [ -f "$f" ] || { note "wiki 缺少 Home$w.md"; continue; }
+      grep -qF "badge/version-$V-green.svg" "$f" || note "wiki Home$w.md 版本徽章不是 $V"
+      grep -qF "versionCode $C" "$f" || note "wiki Home$w.md 缺少 versionCode $C"
+    done
+  fi
+fi
+
+[ "$fail" -eq "$before" ] && pass "版本、versionCode 与用例数五语一致（${counts[*]}）"
+
 echo
 if [ "$fail" -ne 0 ]; then
   echo "文档五语自检失败：$fail 项"
