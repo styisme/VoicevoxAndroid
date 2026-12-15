@@ -165,15 +165,17 @@ object TtsCompat {
      * voice 名字 → styleId。
      *
      * - `voicevox-3` / `voicevox-3-zh` / `voicevox-3-en` → 3（老版本存下的旧名字仍有效）；
-     * - 占位名 → 已就绪时的第一个 style，**没就绪时给 [PENDING_STYLE]**（不再返回 null，
-     *   否则系统 `loadVoice` 直接判失败）；
+     * - 占位名 → [PENDING_STYLE]（-1，非 null，系统 `loadVoice` 不会因此判失败，
+     *   合成阶段再回落到设置页选的声库）；
      * - 其它 → null。
      */
     fun styleIdOf(voiceName: String?, availableStyleIds: List<Int>): Int? {
         if (voiceName == null) return null
-        if (isPlaceholderVoice(voiceName)) {
-            return availableStyleIds.firstOrNull() ?: PENDING_STYLE
-        }
+        // 0.47.7：占位名一律回 PENDING_STYLE(-1)，**不再**替成「第一个 style」。
+        // 替成第一个 style 会让合成阶段以为「系统点名要了这个音色」，
+        // 于是设置页选的声库被跳过 —— 真机上表现为「聆听示例读的不是我选的声库」。
+        // loadVoice 只要求非 null，-1 同样能通过。
+        if (isPlaceholderVoice(voiceName)) return PENDING_STYLE
         val body = voiceName.removePrefix("voicevox-")
         val id = body.substringBefore('-').toIntOrNull() ?: return null
         // 0.42.2：只要名字里的 styleId 是数字就放行，不再要求它此刻出现在列表里。
@@ -181,6 +183,20 @@ object TtsCompat {
         // 旧逻辑让 loadVoice 回 ERROR，系统随即把整个引擎判成不可用。
         // 真正不存在的音色在合成阶段自然会回落到「设置页选的声库」，没有必要在这里失败。
         return id.takeIf { it >= 0 }
+    }
+
+    /**
+     * 合成阶段到底用哪个 styleId（0.47.7）。
+     *
+     * 优先级：系统点名的真实音色 > 设置页选的声库 > 引擎第一个 style。
+     * 占位名（[PENDING_STYLE]）与「名字里有 styleId 但那个 .vvm 已经被删」都不算点名，
+     * 必须继续往回落，否则设置页选的声库永远不生效。
+     */
+    fun chooseStyleId(voiceName: String?, configured: Int, availableIds: List<Int>): Int? {
+        val loaded = styleIdOf(voiceName, availableIds)
+        if (loaded != null && loaded >= 0 && loaded in availableIds) return loaded
+        if (configured >= 0 && configured in availableIds) return configured
+        return availableIds.firstOrNull()
     }
 
     /**

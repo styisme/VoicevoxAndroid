@@ -267,9 +267,11 @@ class TtsService : TextToSpeechService() {
         val available = engine.styles
         // 占位音色（TtsCompat.PENDING_STYLE = -1）只是为了让系统 loadVoice 通过，
         // 真正合成时按「设置页选的声库 → 引擎第一个 style」回落。
-        val styleId = resolveStyleId(loadedVoiceName)?.takeIf { it >= 0 }
-            ?: configured.takeIf { id -> id != -1 && available.any { it.styleId == id } }
-            ?: available.firstOrNull()?.styleId
+        val styleId = TtsCompat.chooseStyleId(
+            voiceName = loadedVoiceName,
+            configured = configured,
+            availableIds = available.map { it.styleId },
+        )
         if (styleId == null) {
             LogStore.add("tts", "no voice available (.vvm not loaded)")
             safeError(callback)

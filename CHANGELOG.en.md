@@ -5,6 +5,11 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.7] - 2026-12-15
+
+- Fix the sample (and all system speech) reading a voice other than the one chosen in settings: placeholder voices were resolved to "the engine's first style", so the synth stage thought the system had named that voice and skipped the configured one
+- Placeholders now always resolve to `PENDING_STYLE(-1)` (still non-null, so `loadVoice` passes), and synthesis uses `chooseStyleId()`: explicitly named voice > configured voice > first style; a stored name pointing at a deleted .vvm falls back correctly too
+
 ## [0.47.6] - 2026-12-15
 
 - Answer `GET_SAMPLE_TEXT`: before the "listen to sample" button works, the system asks the engine for sample text. Nothing answered it, `onSampleTextReceived()` never fired, so the button stayed grey even with "fully supported" shown. It now returns a Chinese / English / Japanese sample sentence, with `RESULT_OK`(0) = `LANG_AVAILABLE`

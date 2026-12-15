@@ -62,6 +62,22 @@ class TtsCompatTest {
     }
 
     @Test
+    fun chooseStylePrefersNamedVoiceThenConfigured() {
+        // 系统点名真实音色：用它
+        assertEquals(9, TtsCompat.chooseStyleId("voicevox-9", 5, listOf(3, 5, 9)))
+        // 占位名 + 设置页选了 5：必须用 5（真机「聆听示例」读错声库就是这里丢的）
+        assertEquals(5, TtsCompat.chooseStyleId("voicevox-ja-zh", 5, listOf(3, 5, 9)))
+        // 占位名 + 没设置（-1）：回落第一个
+        assertEquals(3, TtsCompat.chooseStyleId("voicevox-ja-zh", -1, listOf(3, 5, 9)))
+        // 占位名 + 设置的那个 .vvm 已被删：回落第一个
+        assertEquals(3, TtsCompat.chooseStyleId("voicevox-ja-zh", 42, listOf(3, 5, 9)))
+        // 系统存的名字指向已删除的音色：同样回落
+        assertEquals(5, TtsCompat.chooseStyleId("voicevox-42", 5, listOf(3, 5)))
+        // 谁都没有
+        assertNull(TtsCompat.chooseStyleId("voicevox-ja", -1, emptyList()))
+    }
+
+    @Test
     fun placeholderNamesAreRecognised() {
         assertTrue(TtsCompat.isPlaceholderVoice("voicevox-ja"))
         assertTrue(TtsCompat.isPlaceholderVoice("voicevox-ja-zh"))
@@ -78,7 +94,8 @@ class TtsCompatTest {
         // 预热未完成：不再返回 null，而是哨兵 -1，loadVoice 才能通过
         assertEquals(TtsCompat.PENDING_STYLE, TtsCompat.styleIdOf("voicevox-ja-zh", emptyList()))
         // 预热完成后：占位名落到第一个真实 style
-        assertEquals(3, TtsCompat.styleIdOf("voicevox-ja-zh", listOf(3, 5)))
+        // 0.47.7：占位名不再替成第一个 style，否则设置页选的声库会被跳过
+        assertEquals(TtsCompat.PENDING_STYLE, TtsCompat.styleIdOf("voicevox-ja-zh", listOf(3, 5)))
     }
 
     @Test
