@@ -5,6 +5,15 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.5] - 2026-12-15
+
+Fixed the actual cause of "default language: Chinese (China) not supported" — **our return constants were wrong**.
+
+- `TtsCompat`'s `LANG_*` values were `0 / 1 / 3`, while AOSP uses `-2 / -1 / 0 / 1 / 2`. `zho-CHN` returned 3, `TextToSpeechService.getDefaultVoiceNameFor()` only accepts 0/1/2 and returns null on 3 → client `setLanguage(zh-CN)` returns `LANG_NOT_SUPPORTED(-2)` → settings page says not supported and greys out the sample button. Japanese returned 1, which happened to be valid, hiding the bug for three versions
+- Device self-check (0.47.4 probe): `setLanguage(ja-JP)=1` ok, `setLanguage(zh-CN)=-2`, `setLanguage(en-US)=-2`, `getDefaultVoice=null`
+- Now: exact language+country → `LANG_COUNTRY_VAR_AVAILABLE(2)`; language only/different country → `LANG_AVAILABLE(0)`; unknown → `-2`
+- Added a unit test pinning the five constants to AOSP values (216 cases)
+
 ## [0.47.4] - 2026-12-15
 
 - Fix the 0.47.3 self-check probe: `TextToSpeech` is now constructed on the **main thread** and hooked in `VoicevoxApp` — the previous build created it on a background thread where the init callback never dispatched, leaving no `[tts-probe]` lines at all

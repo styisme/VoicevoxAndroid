@@ -25,10 +25,21 @@ import java.util.Locale
  */
 object TtsCompat {
 
-    /** 与 `TextToSpeech` 的常量同值；这里用普通 Int，免得测试依赖 android.jar 的桩实现。 */
-    const val LANG_NOT_SUPPORTED = 0
-    const val LANG_AVAILABLE = 1
-    const val LANG_COUNTRY_VAR_AVAILABLE = 3
+    /**
+     * 与 `TextToSpeech` 的常量**逐值对齐**；这里用普通 Int，免得测试依赖 android.jar 的桩实现。
+     *
+     * 0.47.5 之前这里是错的一套（0 / 1 / 3），把「不可用」写成了 0、把「完全匹配」写成了 3。
+     * 后果：`zho-CHN` 回 3，而 `TextToSpeechService.getDefaultVoiceNameFor()` 只认
+     * 0 / 1 / 2，于是它拿到一个不认识的 3 直接 return null → 客户端
+     * `setLanguage()` 回 `LANG_NOT_SUPPORTED(-2)` → 设置页判「不支持」。
+     * 日语回 1（恰好等于 `LANG_COUNTRY_AVAILABLE`）所以一直是好的，把问题掩盖了很久。
+     * 真机自检数据：`setLanguage(ja)=1` 成功、`setLanguage(zh)=-2`、`getDefaultVoice=null`。
+     */
+    const val LANG_NOT_SUPPORTED = -2
+    const val LANG_MISSING_DATA = -1
+    const val LANG_AVAILABLE = 0
+    const val LANG_COUNTRY_AVAILABLE = 1
+    const val LANG_COUNTRY_VAR_AVAILABLE = 2
 
     /**
      * 「占位音色」的 styleId 哨兵：`voiceStyles` 还没就绪时，先让名字合法、能 load，
@@ -122,11 +133,12 @@ object TtsCompat {
     /**
      * `onIsLanguageAvailable` 的判定。
      *
-     * - 语言不认识 → 0；
-     * - 只给语言、或国家不同但语言可用 → 1（**绝不能回 2**，AOSP 的
-     *   `getDefaultVoiceNameFor()` 只对 1 / 2 / 3 继续往下走，而 2 会在别处被当成
-     *   「国家完全匹配」的旧含义，历史版本因此 `getDefaultVoice()` 为 null）；
-     * - 语言 + 国家完全匹配（含三字母国家码） → 3。
+     * - 语言不认识 → `LANG_NOT_SUPPORTED(-2)`；
+     * - 只给语言、或国家不同但语言可用 → `LANG_AVAILABLE(0)`；
+     * - 语言 + 国家完全匹配（含三字母国家码） → `LANG_COUNTRY_VAR_AVAILABLE(2)`。
+     *
+     * 只能是 0 / 1 / 2 这三个正数：`TextToSpeechService.getDefaultVoiceNameFor()` 拿这三个值
+     * 才继续问 `onGetDefaultVoiceNameFor()`，其它值一律当不可用（0.47.5 的真故障）。
      *
      * @param languageMatched 调用方已经确认语言认识时为 true
      */

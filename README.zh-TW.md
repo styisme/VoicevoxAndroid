@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.47.4-green.svg)](CHANGELOG.zh-TW.md)
+[![version](https://img.shields.io/badge/version-0.47.5-green.svg)](CHANGELOG.zh-TW.md)
 
 把 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) 的 JNI 層直接載入進 Android 應用程式，在手機上完成日語語音合成與歌唱合成：文字朗讀、逐句對話、鋼琴捲簾編曲、系統級 TTS 引擎、本機迴環 API，全部離線推理，不依賴 Python、VOICEVOX ENGINE 或任何線上服務。
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 自檢
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 單元測試（0.47.4 共 215 例）
+./gradlew --offline testReleaseUnitTest    # 單元測試（0.47.5 共 216 例）
 bash tools/check-docs.sh                   # 五語文件齊備性、切換行、版本與用例數一致
 bash tools/check-legal.sh <apk>            # 包內條款原文是否齊全
 ```
@@ -289,4 +289,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 版本
 
-當前 0.47.4（`versionCode 71`）。逐版變更、修復與驗證資料見 [CHANGELOG.md](CHANGELOG.zh-TW.md)。
+當前 0.47.5（`versionCode 72`）。逐版變更、修復與驗證資料見 [CHANGELOG.md](CHANGELOG.zh-TW.md)。

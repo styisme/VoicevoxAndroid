@@ -5,6 +5,15 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.5] - 2026-12-15
+
+修复「默认语言状态：不支持中文（中国）」的真正原因——**我们报给系统的返回值用了错的常量**。
+
+- `TtsCompat` 的 `LANG_*` 五个常量一直写成 `0 / 1 / 3`，而 AOSP 是 `-2 / -1 / 0 / 1 / 2`。于是 `zho-CHN` 回了 3，`TextToSpeechService.getDefaultVoiceNameFor()` 只认 0/1/2，拿到 3 直接 `return null` → 客户端 `setLanguage(zh-CN)` 回 `LANG_NOT_SUPPORTED(-2)` → 设置页判「不支持」、聆听示例置灰。日语回 1 恰好合法，所以三个版本都没露馅
+- 真机自检（0.47.4 探针）：`setLanguage(ja-JP)=1` 成功、`setLanguage(zh-CN)=-2`、`setLanguage(en-US)=-2`、`getDefaultVoice=null`
+- 现在：语言+国家完全匹配 → `LANG_COUNTRY_VAR_AVAILABLE(2)`；只给语言/国家不同 → `LANG_AVAILABLE(0)`；不认识 → `LANG_NOT_SUPPORTED(-2)`
+- 新增一条单测把五个常量值钉死在 AOSP 数值上（总 216 例）
+
 ## [0.47.4] - 2026-12-15
 
 - 修 0.47.3 的自检探针：`TextToSpeech` 改在**主线程**构造，并挪到 `VoicevoxApp`——上一版在后台线程 new、初始化回调不派发，诊断报告里一条 `[tts-probe]` 都没有

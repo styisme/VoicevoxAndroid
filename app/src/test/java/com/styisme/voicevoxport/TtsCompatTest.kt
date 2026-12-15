@@ -27,8 +27,19 @@ class TtsCompatTest {
     }
 
     @Test
+    fun constantsMatchAospValues() {
+        // 0.47.5 的真故障：这五个值曾写成 0 / 1 / 3，系统拿 3 当非法值，
+        // getDefaultVoiceNameFor() 直接 return null，setLanguage() 回 -2 → 「不支持中文」
+        assertEquals(-2, TtsCompat.LANG_NOT_SUPPORTED)
+        assertEquals(-1, TtsCompat.LANG_MISSING_DATA)
+        assertEquals(0, TtsCompat.LANG_AVAILABLE)
+        assertEquals(1, TtsCompat.LANG_COUNTRY_AVAILABLE)
+        assertEquals(2, TtsCompat.LANG_COUNTRY_VAR_AVAILABLE)
+    }
+
+    @Test
     fun exactMatchIsAvailableWithCountryAndVariant() {
-        // 系统传 zho-CHN：这是最常见的一条，必须给 3 而不是 1
+        // 系统传 zho-CHN：这是最常见的一条，必须给 LANG_COUNTRY_VAR_AVAILABLE(2)
         assertEquals(TtsCompat.LANG_COUNTRY_VAR_AVAILABLE, TtsCompat.availability(true, "CHN", "CN"))
         // 两字母码同样成立
         assertEquals(TtsCompat.LANG_COUNTRY_VAR_AVAILABLE, TtsCompat.availability(true, "CN", "CN"))
@@ -37,10 +48,10 @@ class TtsCompatTest {
 
     @Test
     fun languageOnlyOrOtherCountryFallsBack() {
-        // 只给语言：1（0.41.1 之后不再出现 2，AOSP 对 2 的处理是历史坑）
+        // 只给语言：LANG_AVAILABLE(0)
         assertEquals(TtsCompat.LANG_AVAILABLE, TtsCompat.availability(true, "", "CN"))
         assertEquals(TtsCompat.LANG_AVAILABLE, TtsCompat.availability(true, null, "CN"))
-        // 国家不同但语言可用：仍报 1，让调用方自由回落
+        // 国家不同但语言可用：仍报 0，让调用方自由回落
         assertEquals(TtsCompat.LANG_AVAILABLE, TtsCompat.availability(true, "JP", "CN"))
     }
 

@@ -136,18 +136,19 @@ class TtsService : TextToSpeechService() {
      * zh/en 也报「可用」，否则大量只认 zh 的国产朗读类应用会直接判定引擎不可用而静默跳过。
      * 代价是中文/英文按日语音韵读，发音不地道 —— 这一点在 README 里如实标注了。
      *
-     * 0.41.1 的关键修复：**绝不能返回 `LANG_COUNTRY_AVAILABLE(2)`**。
-     * AOSP 的 `TextToSpeechService.getDefaultVoiceNameFor()` 只在拿到 1 或 3 时才去问引擎要
-     * 默认 voice，拿到 2 直接 return null → `TextToSpeech.getDefaultVoice()` 为 null →
-     * 系统设置页显示「默认语言状态：不支持中文（中国）」、聆听示例置灰。
-     * 这是 AOSP 的实现缺口，不是本应用独有的坑（UtauTTS 安卓版 v1.27.2 踩过同一个）。
+     * 0.47.5 的定论（有真机自检数据）：返回值只能落在 **0 / 1 / 2** 上。
+     * `TextToSpeechService.getDefaultVoiceNameFor()` 拿到这三个值才继续问
+     * `onGetDefaultVoiceNameFor()`，其它值一律 return null → 客户端 `setLanguage()` 回
+     * `LANG_NOT_SUPPORTED(-2)` → 设置页「默认语言状态：不支持中文（中国）」、「聆听示例」置灰。
+     * 0.47.4 真机日志：`zho-CHN → 3`（旧常量，非法值）、`setLanguage(zh-CN)=-2`、
+     * `getDefaultVoice=null`；日语回 1 恰好合法所以一直正常，把问题藏了三个版本。
      *
-     * 规则：语言 + 国家完全匹配 → 3；只给语言、或国家不匹配但语言可用 → 1；其它 → 0。
+     * 规则：语言 + 国家完全匹配 → 2；只给语言、或国家不匹配但语言可用 → 0；其它 → -2。
      */
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
         val spec = specOf(lang) ?: run {
-            LogStore.add("tts", "query $lang-$country → 0 (unknown language)")
-            return TextToSpeech.LANG_NOT_SUPPORTED
+            LogStore.add("tts", "query $lang-$country → ${TtsCompat.LANG_NOT_SUPPORTED} (unknown)")
+            return TtsCompat.LANG_NOT_SUPPORTED
         }
         // 0.42.1：国家码按 ISO 3166-1 alpha-3 + alpha-2 两种写法都认。
         // 系统（含 MIUI/HyperOS）传进来的是 `zho-CHN`，0.41.1 只认 `CN`，
@@ -163,7 +164,7 @@ class TtsService : TextToSpeechService() {
 
     override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int {
         val result = onIsLanguageAvailable(lang, country, variant)
-        if (result != TextToSpeech.LANG_NOT_SUPPORTED) {
+        if (result != TtsCompat.LANG_NOT_SUPPORTED) {
             TtsCompat.specOfLanguage(lang)?.let { currentLanguage = it }
         }
         return result
