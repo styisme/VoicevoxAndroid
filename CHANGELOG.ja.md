@@ -5,6 +5,14 @@
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
 `versionCode` は単純に +1（現在 0.45.1 = 65）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
 
+## [0.47.2] - 2026-12-15
+
+「既定の言語状態」の本当の原因が見つかりました。言語リストがシステムに届いていませんでした。
+
+- 0.47.1 で直しきれなかった層を修正。`TtsCheckDataActivity` が `EXTRA_AVAILABLE_VOICES` を `putExtra(String[])` で報告していましたが、設定画面は `Intent.getStringArrayListExtra()` で読むため型が合わず、常に `null` になります。その結果 `mAvailableStrLocals` が空になり、言語項目が出ない・「未対応」と表示・サンプル再生が灰色になる。エンジンの応答内容とは無関係です（0.47.1 でも実機で再現、ログは `query zho-CHN → 3` で正常）
+- `putStringArrayListExtra(ArrayList<String>)` に変更、`EXTRA_UNAVAILABLE_VOICES` も同様。リストは `TtsCompat.LANGUAGES` から生成
+- `TtsCompat.availableVoiceList()` が `availableVoiceStrings()` に代わり、システムの読み取り型に合わせます
+
 ## [0.47.1] - 2026-12-15
 
 システムの「テキスト読み上げ」画面で、既定の言語状態が誤判定されなくなりました。

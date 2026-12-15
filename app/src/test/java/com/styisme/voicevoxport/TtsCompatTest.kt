@@ -103,7 +103,7 @@ class TtsCompatTest {
             // 系统页比对用的就是 `${language}-${country}`
             assertTrue(
                 "${triple[0]}-${triple[1]} 不在 CHECK_TTS_DATA 名单里",
-                TtsCompat.availableVoiceStrings().contains("${triple[0]}-${triple[1]}"),
+                TtsCompat.availableVoiceList().contains("${triple[0]}-${triple[1]}"),
             )
         }
     }

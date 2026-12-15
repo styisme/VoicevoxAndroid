@@ -5,6 +5,14 @@
 版本號按語義化：修 bug 只升 PATCH，加功能升 MINOR，破壞相容才升 MAJOR。
 `versionCode` 簡單 +1（當前 0.45.1 = 65），不套 `主*10000+次*100+修訂` 那套。
 
+## [0.47.2] - 2026-12-15
+
+找到「預設語言狀態」的真正原因：語種表根本沒送到系統手上。
+
+- 修 0.47.1 沒修掉的那一層：`TtsCheckDataActivity` 用 `putExtra(String[])` 上報 `EXTRA_AVAILABLE_VOICES`，而系統設定頁是用 `Intent.getStringArrayListExtra()` 讀的，型別不符，讀出來永遠是 `null`。於是 `mAvailableStrLocals` 為空 → 語言選項不顯示、預設語言狀態判「不支援」、聆聽範例變灰，跟引擎回什麼無關
+- 改成 `putStringArrayListExtra(ArrayList<String>)`，`EXTRA_UNAVAILABLE_VOICES` 一併改；名單仍由 `TtsCompat.LANGUAGES` 產生
+- `TtsCompat.availableVoiceList()` 取代 `availableVoiceStrings()`，回傳型別與系統讀取方式對齊
+
 ## [0.47.1] - 2026-12-15
 
 系統「文字轉語音」頁的「預設語言狀態」不再誤判。

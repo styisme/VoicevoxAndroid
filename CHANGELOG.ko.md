@@ -5,6 +5,14 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.2] - 2026-12-15
+
+"기본 언어 상태"의 진짜 원인을 찾았습니다. 언어 목록이 시스템에 전달되지 않았습니다.
+
+- 0.47.1에서 놓친 계층 수정: `TtsCheckDataActivity`가 `EXTRA_AVAILABLE_VOICES`를 `putExtra(String[])`로 보고했지만, 설정 화면은 `Intent.getStringArrayListExtra()`로 읽습니다. 타입이 맞지 않아 항상 `null`이 됩니다. 그 결과 `mAvailableStrLocals`가 비어 언어 항목이 사라지고, "지원 안 됨"으로 표시되며 예시 듣기가 회색이 됩니다. 엔진 응답과는 무관합니다
+- `putStringArrayListExtra(ArrayList<String>)`로 변경, `EXTRA_UNAVAILABLE_VOICES`도 함께. 목록은 여전히 `TtsCompat.LANGUAGES`에서 생성
+- `TtsCompat.availableVoiceList()`가 `availableVoiceStrings()`를 대체
+
 ## [0.47.1] - 2026-12-15
 
 시스템 "텍스트 음성 변환" 화면에서 기본 언어 상태를 더 이상 잘못 판정하지 않습니다.

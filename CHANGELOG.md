@@ -5,6 +5,14 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.2] - 2026-12-15
+
+「默认语言状态」的真正原因找到了：语种表根本没送到系统手里。
+
+- 修 0.47.1 没修掉的那一层：`TtsCheckDataActivity` 用 `putExtra(String[])` 上报 `EXTRA_AVAILABLE_VOICES`，而系统设置页是用 `Intent.getStringArrayListExtra()` 取的，类型不对，取出来永远是 `null`。于是 `mAvailableStrLocals` 为空 → 语言选项不显示、默认语言状态判「不支持」、聆听示例置灰，跟引擎回什么完全无关（0.47.1 在真机上仍然复现，日志里 `query zho-CHN → 3` 一切正常）
+- 改成 `putStringArrayListExtra(ArrayList<String>)`，`EXTRA_UNAVAILABLE_VOICES` 同改；名单仍由 `TtsCompat.LANGUAGES` 生成，三处同源
+- `TtsCompat.availableVoiceList()` 取代 `availableVoiceStrings()`，返回类型跟系统读取方式对齐，单测跟着改
+
 ## [0.47.1] - 2026-12-15
 
 系统「文本转语音」页的「默认语言状态」不再误判。

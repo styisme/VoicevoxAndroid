@@ -5,6 +5,14 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.2] - 2026-12-15
+
+Found the real cause of the "default language status" row: the locale list never reached the system.
+
+- Fix the layer 0.47.1 missed: `TtsCheckDataActivity` reported `EXTRA_AVAILABLE_VOICES` with `putExtra(String[])`, while the settings page reads it with `Intent.getStringArrayListExtra()`. The type does not match, so it always comes back `null`. That leaves `mAvailableStrLocals` empty → no language entry, "not supported", greyed-out sample playback, regardless of what the engine answers (0.47.1 still reproduced on device while the log showed `query zho-CHN → 3`)
+- Now uses `putStringArrayListExtra(ArrayList<String>)`, same for `EXTRA_UNAVAILABLE_VOICES`; the list still comes from `TtsCompat.LANGUAGES`
+- `TtsCompat.availableVoiceList()` replaces `availableVoiceStrings()`, returning the type the system actually reads
+
 ## [0.47.1] - 2026-12-15
 
 The system "Text to speech" page no longer misjudges the default language status.

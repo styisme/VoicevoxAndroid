@@ -31,11 +31,16 @@ class TtsCheckDataActivity : Activity() {
             // 报给系统的语种与 TtsService.onGetVoices / onGetLanguage 同源，
             // 写死在活动里会和引擎侧漂移：设置页拿 onGetLanguage 的三元组来这里逐条比对，
             // 名单里少一条国家码不一致，就显示「默认语言状态：不支持」。
-            putExtra(
+            // 必须是 ArrayList<String>（putStringArrayListExtra）：系统用
+            // getStringArrayListExtra 读，塞数组进去取出来是 null，语种表就丢了
+            putStringArrayListExtra(
                 TextToSpeech.Engine.EXTRA_AVAILABLE_VOICES,
-                TtsCompat.availableVoiceStrings(),
+                TtsCompat.availableVoiceList(),
             )
-            putExtra(TextToSpeech.Engine.EXTRA_UNAVAILABLE_VOICES, emptyArray<String>())
+            putStringArrayListExtra(
+                TextToSpeech.Engine.EXTRA_UNAVAILABLE_VOICES,
+                ArrayList(),
+            )
         }
         LogStore.add("tts", "CHECK_TTS_DATA answered")
         setResult(TextToSpeech.Engine.CHECK_VOICE_DATA_PASS, result)

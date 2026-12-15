@@ -66,8 +66,15 @@ object TtsCompat {
         LanguageSpec("en", "US", "eng", "USA", Locale.US, "-en"),
     )
 
-    /** `CHECK_TTS_DATA` 要回的 `EXTRA_AVAILABLE_VOICES`：与 [LANGUAGES] 同源，不许另写一份。 */
-    fun availableVoiceStrings(): Array<String> = LANGUAGES.map { it.voiceString }.toTypedArray()
+    /**
+     * `CHECK_TTS_DATA` 要回的 `EXTRA_AVAILABLE_VOICES`：与 [LANGUAGES] 同源，不许另写一份。
+     *
+     * 返回 `ArrayList<String>` 而不是 `String[]`：系统设置页是用
+     * `Intent.getStringArrayListExtra(EXTRA_AVAILABLE_VOICES)` 取的，
+     * 塞 `String[]` 进去取出来是 null —— 拿不到语种表，页面就认为「引擎没有任何语种」，
+     * 语言选项不显示、默认语言状态写「不支持」、聆听示例置灰（2026-12-15 真机复现）。
+     */
+    fun availableVoiceList(): ArrayList<String> = ArrayList(LANGUAGES.map { it.voiceString })
 
     /** 系统传进来的语言码（2 或 3 字母）→ 对应语种；不认识的返回 null。 */
     fun specOfLanguage(lang: String?): LanguageSpec? = when (lang?.lowercase(Locale.ROOT).orEmpty()) {
