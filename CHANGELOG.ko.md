@@ -5,6 +5,10 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.4] - 2026-12-15
+
+- 0.47.3 자체 점검 수정: `TextToSpeech`를 **메인 스레드**에서 생성하고 `VoicevoxApp`으로 이동 (이전 버전은 백그라운드 스레드 생성이라 초기화 콜백이 전달되지 않아 `[tts-probe]`가 한 줄도 없었음)
+
 ## [0.47.3] - 2026-12-15
 
 - "TTS 자체 점검" 로그 추가: 실행 시 클라이언트 API로 엔진에 `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)`를 물어 진단 보고서에 남깁니다 (`[tts-probe]`)

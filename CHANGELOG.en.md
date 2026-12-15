@@ -5,6 +5,10 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.4] - 2026-12-15
+
+- Fix the 0.47.3 self-check probe: `TextToSpeech` is now constructed on the **main thread** and hooked in `VoicevoxApp` — the previous build created it on a background thread where the init callback never dispatched, leaving no `[tts-probe]` lines at all
+
 ## [0.47.3] - 2026-12-15
 
 - New "TTS self-check" log: on app start the client-side API is used to ask our own engine `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)`, recorded in the diagnostic report (`[tts-probe]`). The default-language verdict lives in the Settings process, so this is the only way to see where it breaks

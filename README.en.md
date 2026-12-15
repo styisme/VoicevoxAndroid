@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.47.3-green.svg)](CHANGELOG.en.md)
+[![version](https://img.shields.io/badge/version-0.47.4-green.svg)](CHANGELOG.en.md)
 
 An offline Japanese speech and singing app that loads the [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core) JNI layer straight into the Android app process: text-to-speech, sentence-by-sentence dialogue, piano-roll singing, a system-wide TTS engine and a loopback API. Everything is inferred on the device — no Python, no VOICEVOX ENGINE service, no online endpoint.
 
@@ -224,7 +224,7 @@ Signing credentials come from secrets (`ANDROID_KEYSTORE_BASE64`, `VOICEVOX_STOR
 ### Self-checks
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # unit tests (215 cases in 0.47.3)
+./gradlew --offline testReleaseUnitTest    # unit tests (215 cases in 0.47.4)
 bash tools/check-docs.sh                   # five-language docs, switch lines, version and test count
 bash tools/check-legal.sh <apk>            # bundled licence texts
 ```
@@ -291,4 +291,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.en.md](CONTRIBUTING.en.
 
 ## Version
 
-Currently 0.47.3 (`versionCode 70`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).
+Currently 0.47.4 (`versionCode 71`). Per-release changes, fixes and verification data are in [CHANGELOG.en.md](CHANGELOG.en.md).

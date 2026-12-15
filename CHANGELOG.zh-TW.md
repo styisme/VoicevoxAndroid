@@ -5,6 +5,10 @@
 版本號按語義化：修 bug 只升 PATCH，加功能升 MINOR，破壞相容才升 MAJOR。
 `versionCode` 簡單 +1（當前 0.45.1 = 65），不套 `主*10000+次*100+修訂` 那套。
 
+## [0.47.4] - 2026-12-15
+
+- 修 0.47.3 的自檢探針：`TextToSpeech` 改在**主執行緒**建構並移到 `VoicevoxApp`——上一版在背景執行緒 new、初始化回呼不派發，報告裡一條 `[tts-probe]` 都沒有
+
 ## [0.47.3] - 2026-12-15
 
 - 新增「TTS 自檢」日誌：應用啟動時用客戶端 API 把 `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)` 全問一遍，寫進診斷報告（`[tts-probe]`）

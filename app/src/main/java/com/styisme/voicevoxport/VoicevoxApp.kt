@@ -19,5 +19,8 @@ class VoicevoxApp : Application() {
         CrashLog.markRun(this)
         LogStore.add("app", "start version=${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()}")
         if (CrashLog.hasCrash(this)) LogStore.add("app", "上次运行以崩溃结束，设置页可导出崩溃日志")
+        // 0.47.4：TTS 自检必须在每个入口都跑（用户常是从系统「…的设置」直接进来），
+        // 放在 Application 里，导出的诊断报告才带得上 [tts-probe]
+        TtsProbe.start(this)
     }
 }

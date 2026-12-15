@@ -5,6 +5,10 @@
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
 `versionCode` は単純に +1（現在 0.45.1 = 65）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
 
+## [0.47.4] - 2026-12-15
+
+- 0.47.3 のセルフチェックを修正。`TextToSpeech` を**メインスレッド**で生成し `VoicevoxApp` に移動（前版はバックグラウンドスレッド生成で初期化コールバックが届かず、`[tts-probe]` が一行も出なかった）
+
 ## [0.47.3] - 2026-12-15
 
 - 「TTS セルフチェック」ログを追加。起動時にクライアント API で自エンジンに `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)` を順に問い、診断レポートに残します（`[tts-probe]`）
