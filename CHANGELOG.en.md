@@ -5,6 +5,11 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.6] - 2026-12-15
+
+- Answer `GET_SAMPLE_TEXT`: before the "listen to sample" button works, the system asks the engine for sample text. Nothing answered it, `onSampleTextReceived()` never fired, so the button stayed grey even with "fully supported" shown. It now returns a Chinese / English / Japanese sample sentence, with `RESULT_OK`(0) = `LANG_AVAILABLE`
+- Fix the engine settings shortcut: `tts_engine.xml` pointed `settingsActivity` at `MainActivity` (the single-sentence screen); it now opens `TtsSettingsActivity`, which is also `exported` so the Settings process can launch it
+
 ## [0.47.5] - 2026-12-15
 
 Fixed the actual cause of "default language: Chinese (China) not supported" — **our return constants were wrong**.

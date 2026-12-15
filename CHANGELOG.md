@@ -5,6 +5,11 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.6] - 2026-12-15
+
+- 新增应答 `GET_SAMPLE_TEXT`：系统点「聆听示例」前会先问引擎要示例文本，之前没人应答，`onSampleTextReceived()` 不回调，示例按钮一直灰着（默认语言状态已显示「完全支持」也照灰）。现在按语言分别回中文 / 英文 / 日文示例句，结果码用 `RESULT_OK`(0) = `LANG_AVAILABLE`
+- 修「…的设置」跳错页：`tts_engine.xml` 的 `settingsActivity` 一直指向 `MainActivity`（单句合成页），改为本应用自己的 TTS 设置页 `TtsSettingsActivity`，并把它 `exported` 改成 true（系统设置进程要能拉起）
+
 ## [0.47.5] - 2026-12-15
 
 修复「默认语言状态：不支持中文（中国）」的真正原因——**我们报给系统的返回值用了错的常量**。

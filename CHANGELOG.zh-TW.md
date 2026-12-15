@@ -5,6 +5,11 @@
 版本號按語義化：修 bug 只升 PATCH，加功能升 MINOR，破壞相容才升 MAJOR。
 `versionCode` 簡單 +1（當前 0.45.1 = 65），不套 `主*10000+次*100+修訂` 那套。
 
+## [0.47.6] - 2026-12-15
+
+- 新增回應 `GET_SAMPLE_TEXT`：系統點「聆聽範例」前會先問引擎要範例文字，之前沒人回應，按鈕一直灰著。現在依語言回中文 / 英文 / 日文範例句，結果碼 `RESULT_OK`(0) = `LANG_AVAILABLE`
+- 修「…的設定」跳錯頁：`tts_engine.xml` 的 `settingsActivity` 指向 `MainActivity`（單句合成頁），改成本應用的 TTS 設定頁 `TtsSettingsActivity`，並把 `exported` 改為 true
+
 ## [0.47.5] - 2026-12-15
 
 修正「預設語言狀態：不支援中文（中國）」的真正原因——**回給系統的常數值寫錯了**。

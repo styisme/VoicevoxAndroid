@@ -5,6 +5,11 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.6] - 2026-12-15
+
+- `GET_SAMPLE_TEXT` 응답 추가: "예시 듣기" 전에 시스템이 엔진에 예시 문장을 요청하는데, 응답이 없어 콜백이 오지 않아 버튼이 계속 회색이었습니다. 이제 언어별로 중국어 / 영어 / 일본어 예문을 반환하며 결과 코드는 `RESULT_OK`(0) = `LANG_AVAILABLE`
+- 엔진 설정 이동 수정: `tts_engine.xml`의 `settingsActivity`가 `MainActivity`(단문 합성 화면)를 가리켜 `TtsSettingsActivity`로 변경하고 `exported`를 true로
+
 ## [0.47.5] - 2026-12-15
 
 "기본 언어 상태: 중국어(중국) 지원 안 됨"의 진짜 원인 수정 — **반환 상수 값이 틀렸습니다**.
