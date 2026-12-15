@@ -5,6 +5,11 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.3] - 2026-12-15
+
+- New "TTS self-check" log: on app start the client-side API is used to ask our own engine `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)`, recorded in the diagnostic report (`[tts-probe]`). The default-language verdict lives in the Settings process, so this is the only way to see where it breaks
+- `CHECK_TTS_DATA` now also logs the exact locale list handed to the system
+
 ## [0.47.2] - 2026-12-15
 
 Found the real cause of the "default language status" row: the locale list never reached the system.

@@ -42,7 +42,10 @@ class TtsCheckDataActivity : Activity() {
                 ArrayList(),
             )
         }
-        LogStore.add("tts", "CHECK_TTS_DATA answered")
+        LogStore.add(
+            "tts",
+            "CHECK_TTS_DATA answered, available=${TtsCompat.availableVoiceList()}",
+        )
         setResult(TextToSpeech.Engine.CHECK_VOICE_DATA_PASS, result)
         finish()
     }

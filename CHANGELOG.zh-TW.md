@@ -5,6 +5,11 @@
 版本號按語義化：修 bug 只升 PATCH，加功能升 MINOR，破壞相容才升 MAJOR。
 `versionCode` 簡單 +1（當前 0.45.1 = 65），不套 `主*10000+次*100+修訂` 那套。
 
+## [0.47.3] - 2026-12-15
+
+- 新增「TTS 自檢」日誌：應用啟動時用客戶端 API 把 `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)` 全問一遍，寫進診斷報告（`[tts-probe]`）
+- `CHECK_TTS_DATA` 現在把實際回給系統的語種名單也記一行
+
 ## [0.47.2] - 2026-12-15
 
 找到「預設語言狀態」的真正原因：語種表根本沒送到系統手上。

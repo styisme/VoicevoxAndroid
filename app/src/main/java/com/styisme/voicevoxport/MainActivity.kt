@@ -38,6 +38,8 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         GuideTour.startIfRequested(this)
+        // 0.47.3：「文本转语音」页的判定发生在 Settings 进程里，用客户端 API 自检一遍留证据
+        TtsProbe.start(this)
 
         setSupportActionBar(binding.toolbar)
         // 从对话页的齿轮进来：给一个返回箭头，点它回对话页

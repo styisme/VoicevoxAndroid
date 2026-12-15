@@ -5,6 +5,11 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.3] - 2026-12-15
+
+- 新增「TTS 自检」日志：应用启动时用客户端 API 把 `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)` 全问一遍，写进诊断报告（`[tts-probe]`）。「默认语言状态」的判定发生在 Settings 进程，只有这条能看见它走到哪一步断
+- `CHECK_TTS_DATA` 现在把实际回给系统的语种名单也记一行
+
 ## [0.47.2] - 2026-12-15
 
 「默认语言状态」的真正原因找到了：语种表根本没送到系统手里。

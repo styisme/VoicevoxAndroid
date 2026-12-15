@@ -5,6 +5,11 @@
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
 `versionCode` は単純に +1（現在 0.45.1 = 65）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
 
+## [0.47.3] - 2026-12-15
+
+- 「TTS セルフチェック」ログを追加。起動時にクライアント API で自エンジンに `isLanguageAvailable / getDefaultLanguage / getVoices / getDefaultVoice / setLanguage(zh·ja·en)` を順に問い、診断レポートに残します（`[tts-probe]`）
+- `CHECK_TTS_DATA` が実際に返した言語リストも記録します
+
 ## [0.47.2] - 2026-12-15
 
 「既定の言語状態」の本当の原因が見つかりました。言語リストがシステムに届いていませんでした。
