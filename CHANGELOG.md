@@ -5,6 +5,14 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.1] - 2026-12-15
+
+系统「文本转语音」页的「默认语言状态」不再误判。
+
+- 修「默认语言状态：不支持中文（中国）」一直显示、聆听示例置灰：`onGetLanguage()` 之前只回语言码 `jpn`、国家码留空，而系统设置页会把它拼成 `jpn` 去和 `CHECK_TTS_DATA` 报的 `jpn-JPN` 逐条比对，永远比不中就直接判不支持，连 `setLanguage()` 的返回都不看。现在按协议回 `jpn-JPN` / `zho-CHN` / `eng-USA` 三元组，并在合成请求里同步当前语种
+- 语种表收进 `TtsCompat.LANGUAGES`：`TtsService.onGetVoices()`、`onGetLanguage()` 与 `TtsCheckDataActivity` 的 `EXTRA_AVAILABLE_VOICES` 现在同源，不再各写一份（之前就是两处写死、漂移后踩中上面那条）
+- 单测 212 → 215（三元组带国家码、三元组必须出现在可用语种名单里、系统语言回落日语）
+
 ## [0.47.0] - 2026-12-12
 
 泳道可以关了，音频块也能真正裁。

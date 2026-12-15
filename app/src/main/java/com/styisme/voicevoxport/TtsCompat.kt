@@ -37,6 +37,60 @@ object TtsCompat {
      */
     const val PENDING_STYLE = -1
 
+    /**
+     * 一条「引擎能报的语种」：两字母码（内部用）、三字母码（系统协议用）、对应 Locale、voice 名字后缀。
+     *
+     * 三字母码不是装饰：`TextToSpeechService.onGetLanguage()` 按协议要回
+     * **ISO 639-2/T + ISO 3166-1 alpha-3**，而系统设置页拿它拼成 `jpn-JPN` / `zho-CHN`，
+     * 去和 `CHECK_TTS_DATA` 报上来的 `EXTRA_AVAILABLE_VOICES` 逐条比对；
+     * 只回 `jpn`（没有国家码）永远比不中，页面就写「默认语言状态：不支持」。
+     */
+    data class LanguageSpec(
+        val lang2: String,
+        val country2: String,
+        val lang3: String,
+        val country3: String,
+        val locale: Locale,
+        val suffix: String,
+    ) {
+        fun matches(other: String) = other == lang2 || other.startsWith(lang2)
+
+        /** `jpn-JPN` 这种形态，与 `CHECK_TTS_DATA` 的 `EXTRA_AVAILABLE_VOICES` 保持一致。 */
+        val voiceString: String get() = "$lang3-$country3"
+    }
+
+    /** 上报给系统的三个语种。日语是引擎本体，中文/英文按同一条日语规则读。 */
+    val LANGUAGES = listOf(
+        LanguageSpec("ja", "JP", "jpn", "JPN", Locale.JAPANESE, ""),
+        LanguageSpec("zh", "CN", "zho", "CHN", Locale.SIMPLIFIED_CHINESE, "-zh"),
+        LanguageSpec("en", "US", "eng", "USA", Locale.US, "-en"),
+    )
+
+    /** `CHECK_TTS_DATA` 要回的 `EXTRA_AVAILABLE_VOICES`：与 [LANGUAGES] 同源，不许另写一份。 */
+    fun availableVoiceStrings(): Array<String> = LANGUAGES.map { it.voiceString }.toTypedArray()
+
+    /** 系统传进来的语言码（2 或 3 字母）→ 对应语种；不认识的返回 null。 */
+    fun specOfLanguage(lang: String?): LanguageSpec? = when (lang?.lowercase(Locale.ROOT).orEmpty()) {
+        "jpn", "ja" -> LANGUAGES[0]
+        "zho", "zh", "cmn" -> LANGUAGES[1]
+        "eng", "en" -> LANGUAGES[2]
+        else -> null
+    }
+
+    /**
+     * `onGetLanguage()` 的返回值：`[语言 ISO 639-2/T, 国家 ISO 3166-1 alpha-3, variant]`。
+     *
+     * AOSP `TextToSpeechSettings.evaluateDefaultLocale()` 会把这个三元组拼成字符串，
+     * 与 `mAvailableStrLocals`（来自 `CHECK_TTS_DATA`）逐条 `equalsIgnoreCase`；
+     * 拼不中就直接判「不支持」，连 `setLanguage()` 的结果都不看。华为/荣耀那套
+     * 「默认语言状态」的判定同源，所以**国家码不能留空**。
+     */
+    fun languageTriple(spec: LanguageSpec): Array<String> = arrayOf(spec.lang3, spec.country3, "")
+
+    /** 引擎还没被任何请求指定语种时，按系统语言给默认三元组；系统语言不认识就回日语。 */
+    fun defaultLanguageTriple(systemLanguage: String): Array<String> =
+        languageTriple(specOfLanguage(systemLanguage) ?: LANGUAGES[0])
+
     /** ISO 3166-1 alpha-3 → alpha-2。系统只对这几天常见值传三字母码。 */
     private val COUNTRY_ALPHA3 = mapOf(
         "CHN" to "CN",

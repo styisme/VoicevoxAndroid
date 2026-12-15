@@ -86,6 +86,53 @@ class TtsCompatTest {
     }
 
     /**
+     * 2026-12-15 真机复现（HUAWEI SLY-AL00 / Android 16）的失败不变量：
+     * `onGetLanguage()` 必须回 **ISO 639-2/T + ISO 3166-1 alpha-3** 三元组，
+     * 且这个三元组拼出来的 `jpn-JPN` / `zho-CHN` 必须出现在 `CHECK_TTS_DATA` 的
+     * `EXTRA_AVAILABLE_VOICES` 里 —— 系统设置页就是拿这两份字符串逐条比对的，
+     * 只回 `jpn`（国家码留空）永远比不中，页面写「默认语言状态：不支持中文（中国）」，
+     * 聆听示例一起置灰，哪怕 `onIsLanguageAvailable` 明明回了 3。
+     */
+    @Test
+    fun languageTripleCarriesIso3CountryAndMatchesAvailableVoices() {
+        TtsCompat.LANGUAGES.forEach { spec ->
+            val triple = TtsCompat.languageTriple(spec)
+            assertEquals("language must be ISO 639-2/T", spec.lang3, triple[0])
+            assertEquals("country must be ISO 3166-1 alpha-3", spec.country3, triple[1])
+            assertEquals("variant 留空", "", triple[2])
+            // 系统页比对用的就是 `${language}-${country}`
+            assertTrue(
+                "${triple[0]}-${triple[1]} 不在 CHECK_TTS_DATA 名单里",
+                TtsCompat.availableVoiceStrings().contains("${triple[0]}-${triple[1]}"),
+            )
+        }
+    }
+
+    @Test
+    fun defaultTripleFollowsSystemLanguageAndFallsBackToJapanese() {
+        // 中文系统：默认三元组必须是 zho-CHN，不能是 jpn- 或 zho-（空国家码）
+        assertEquals("zho", TtsCompat.defaultLanguageTriple("zh")[0])
+        assertEquals("CHN", TtsCompat.defaultLanguageTriple("zh")[1])
+        assertEquals("zho", TtsCompat.defaultLanguageTriple("cmn")[0])
+        // 英文系统
+        assertEquals("USA", TtsCompat.defaultLanguageTriple("en")[1])
+        // 引擎不认识的系统语言：回落到日语本体，仍然是完整三元组
+        assertEquals("jpn", TtsCompat.defaultLanguageTriple("fr")[0])
+        assertEquals("JPN", TtsCompat.defaultLanguageTriple("fr")[1])
+    }
+
+    @Test
+    fun specLookupAcceptsIso2AndIso3() {
+        assertEquals("zh", TtsCompat.specOfLanguage("zho")?.lang2)
+        assertEquals("zh", TtsCompat.specOfLanguage("zh")?.lang2)
+        assertEquals("zh", TtsCompat.specOfLanguage("cmn")?.lang2)
+        assertEquals("ja", TtsCompat.specOfLanguage("jpn")?.lang2)
+        assertEquals("en", TtsCompat.specOfLanguage("eng")?.lang2)
+        assertNull(TtsCompat.specOfLanguage("fra"))
+        assertNull(TtsCompat.specOfLanguage(null))
+    }
+
+    /**
      * 0.42.1 的真机上失败不变量：**默认音色的名字必须永远能在同一份 voice 名单里查到**。
      * 预热前后都要成立，否则 `TextToSpeech.getDefaultVoice()` 就是 null，
      * 系统页继续写「不支持中文（中国）」。

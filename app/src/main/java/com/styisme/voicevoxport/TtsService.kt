@@ -36,12 +36,8 @@ class TtsService : TextToSpeechService() {
         /** VOICEVOX CORE 固定输出 16bit 单声道，采样率默认 24kHz。 */
         const val SAMPLE_RATE = 24000
 
-        /** 上报给系统的三种语种。日语是引擎本体，中文/英文按同一条日语规则读。 */
-        val TTS_LANGUAGES = listOf(
-            TtsLanguage("ja", "JP", Locale.JAPANESE, ""),
-            TtsLanguage("zh", "CN", Locale.SIMPLIFIED_CHINESE, "-zh"),
-            TtsLanguage("en", "US", Locale.US, "-en"),
-        )
+        /** 语种表收在 TtsCompat 里，`CHECK_TTS_DATA` 与这里必须同源（单测钉着）。 */
+        val TTS_LANGUAGES get() = TtsCompat.LANGUAGES
     }
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -51,7 +47,11 @@ class TtsService : TextToSpeechService() {
     /** 声库（角色/スタイル）列表，引擎就绪后填充；系统枚举 Voice 时用。 */
     @Volatile private var voiceStyles: List<VoicevoxEngine.VoiceStyle> = emptyList()
     @Volatile private var warmed = false
-    @Volatile private var lastLanguage = "jpn"
+    /**
+     * 当前语种。`onGetLanguage()` 要回 ISO 639-2/T + ISO 3166-1 alpha-3 三元组，
+     * 只回语言码会让系统设置页拼不出 `jpn-JPN` / `zho-CHN`，直接判「不支持」。
+     */
+    @Volatile private var currentLanguage: TtsCompat.LanguageSpec? = null
     @Volatile private var loadedVoiceName: String? = null
 
     override fun onCreate() {
@@ -75,7 +75,14 @@ class TtsService : TextToSpeechService() {
     // 语言 / 声库（系统 TTS 设置里的「首选引擎」列表读这些）
     // ------------------------------------------------------------------
 
-    override fun onGetLanguage(): Array<String> = arrayOf(lastLanguage, "", "")
+    override fun onGetLanguage(): Array<String> {
+        val spec = currentLanguage ?: run {
+            TtsCompat.specOfLanguage(systemLanguage()) ?: TtsCompat.LANGUAGES[0]
+        }
+        val triple = TtsCompat.languageTriple(spec)
+        LogStore.add("tts", "onGetLanguage → ${triple[0]}-${triple[1]}")
+        return triple
+    }
 
     /**
      * 把每个 角色/スタイル 暴露成一个系统 Voice，用户在系统设置里就能直接选音色。
@@ -95,7 +102,7 @@ class TtsService : TextToSpeechService() {
         val ordered = TTS_LANGUAGES.sortedBy { spec ->
             when {
                 spec.matches(systemLanguage()) -> 0   // 系统语言排最前
-                spec.lang == "ja" -> 1                // 引擎本体是日语规则，其次
+                spec.lang2 == "ja" -> 1                // 引擎本体是日语规则，其次
                 else -> 2
             }
         }
@@ -148,7 +155,7 @@ class TtsService : TextToSpeechService() {
         val result = TtsCompat.availability(
             languageMatched = true,
             country = country,
-            expectedCountry = spec.country,
+            expectedCountry = spec.country2,
         )
         LogStore.add("tts", "query $lang-$country → $result")
         return result
@@ -156,7 +163,9 @@ class TtsService : TextToSpeechService() {
 
     override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int {
         val result = onIsLanguageAvailable(lang, country, variant)
-        if (result != TextToSpeech.LANG_NOT_SUPPORTED && !lang.isNullOrEmpty()) lastLanguage = lang
+        if (result != TextToSpeech.LANG_NOT_SUPPORTED) {
+            TtsCompat.specOfLanguage(lang)?.let { currentLanguage = it }
+        }
         return result
     }
 
@@ -207,25 +216,7 @@ class TtsService : TextToSpeechService() {
         return if (locales.isEmpty) "ja" else locales.get(0).language
     }
 
-    private fun specOf(lang: String?): TtsLanguage? {
-        val code = lang?.lowercase(Locale.ROOT).orEmpty()
-        return when (code) {
-            "jpn", "ja" -> TTS_LANGUAGES[0]
-            "zho", "zh", "cmn" -> TTS_LANGUAGES[1]
-            "eng", "en" -> TTS_LANGUAGES[2]
-            else -> null
-        }
-    }
-
-    /** 一条「引擎能报的语种」：语言码、国家码、对应 Locale、voice 名字后缀。 */
-    private data class TtsLanguage(
-        val lang: String,
-        val country: String,
-        val locale: Locale,
-        val suffix: String,
-    ) {
-        fun matches(other: String) = other == lang || other.startsWith(lang)
-    }
+    private fun specOf(lang: String?): TtsCompat.LanguageSpec? = TtsCompat.specOfLanguage(lang)
 
     override fun onStop() {
         stopRequested.set(true)
@@ -243,6 +234,8 @@ class TtsService : TextToSpeechService() {
             callback.error(TextToSpeech.ERROR_SYNTHESIS)
             return
         }
+        // 请求里带的语种就是「当前语种」：系统下次问 onGetLanguage() 时要能对上
+        TtsCompat.specOfLanguage(request?.language)?.let { currentLanguage = it }
         stopRequested.set(false)
         val myGeneration = ++generation
         val rate = clamp(request?.speechRate ?: 100, 10, 400, 100)

@@ -28,10 +28,12 @@ class TtsCheckDataActivity : Activity() {
                 TextToSpeech.Engine.EXTRA_VOICE_DATA_ROOT_DIRECTORY,
                 filesDir.absolutePath,
             )
-            // 报给系统的语种与 TtsService.onGetVoices 一一对应：日语本体 + 中文/英文按同一规则读
+            // 报给系统的语种与 TtsService.onGetVoices / onGetLanguage 同源，
+            // 写死在活动里会和引擎侧漂移：设置页拿 onGetLanguage 的三元组来这里逐条比对，
+            // 名单里少一条国家码不一致，就显示「默认语言状态：不支持」。
             putExtra(
                 TextToSpeech.Engine.EXTRA_AVAILABLE_VOICES,
-                arrayOf("jpn-JPN", "zho-CHN", "eng-USA"),
+                TtsCompat.availableVoiceStrings(),
             )
             putExtra(TextToSpeech.Engine.EXTRA_UNAVAILABLE_VOICES, emptyArray<String>())
         }

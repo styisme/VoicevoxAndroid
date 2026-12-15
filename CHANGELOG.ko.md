@@ -5,6 +5,14 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.1] - 2026-12-15
+
+시스템 "텍스트 음성 변환" 화면에서 기본 언어 상태를 더 이상 잘못 판정하지 않습니다.
+
+- "기본 언어 상태: 중국어(중국) 지원 안 됨"이 계속 표시되고 예시 듣기가 회색으로 남던 문제 수정. `onGetLanguage()`가 국가 코드 없이 `jpn`만 반환했는데, 설정 화면은 이를 `jpn` 문자열로 만들어 `CHECK_TTS_DATA`가 보고한 `jpn-JPN`과 비교합니다. 일치하는 항목이 없으니 `setLanguage()` 결과도 보지 않고 미지원으로 판정했습니다. 이제 규약대로 `jpn-JPN` / `zho-CHN` / `eng-USA` 삼중값을 반환하고, 합성 요청마다 현재 언어를 동기화합니다
+- 언어 표를 `TtsCompat.LANGUAGES`로 통합. `TtsService.onGetVoices()`, `onGetLanguage()`, `TtsCheckDataActivity`의 `EXTRA_AVAILABLE_VOICES`가 하나의 정의를 사용합니다
+- 단위 테스트 212 → 215 (삼중값에 국가 코드 포함, 삼중값이 공개 음성 목록에 존재, 알 수 없는 언어는 일본어로 폴백)
+
 ## [0.47.0] - 2026-12-12
 
 레인을 숨길 수 있고, 오디오 블록을 실제로 트리밍할 수 있습니다.

@@ -5,6 +5,14 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.1] - 2026-12-15
+
+The system "Text to speech" page no longer misjudges the default language status.
+
+- Fix "Default language status: not supported (Chinese, China)" sticking on and the sample playback staying greyed out: `onGetLanguage()` used to return only `jpn` with an empty country, while the settings page builds the string `jpn` and compares it against the `jpn-JPN` entries reported by `CHECK_TTS_DATA`. It never matches, so the page declares the language unsupported without even looking at the `setLanguage()` result. It now returns the protocol triple `jpn-JPN` / `zho-CHN` / `eng-USA`, and the current language is kept in sync on every synthesis request
+- The language table moved into `TtsCompat.LANGUAGES`: `TtsService.onGetVoices()`, `onGetLanguage()` and `TtsCheckDataActivity`'s `EXTRA_AVAILABLE_VOICES` are now one source instead of two hard-coded copies
+- Unit tests 212 → 215 (triple carries the country code, triple must appear in the advertised voice list, system language falls back to Japanese)
+
 ## [0.47.0] - 2026-12-12
 
 The lane strip can be turned off, and audio blocks can finally be trimmed.
