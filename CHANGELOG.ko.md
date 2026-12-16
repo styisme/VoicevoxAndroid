@@ -5,6 +5,14 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.10] - 2026-12-16
+
+- 긴 텍스트가 `MAX_CHUNKS=64`에서 조용히 잘려 문장 끝이 사라지던 문제. 이제 `text truncated: n/m chars`를 기록
+- 합성 중 잘못된 WAV 헤더를 만나면 `start`된 콜백에 `error`를 주지 않아 시스템이 `done`을 계속 기다리던 문제. 이제 반드시 error 반환
+- `LogStore` 시각 포맷을 락을 건 `SimpleDateFormat`으로 변경 (TTS/UI 동시 기록 시 시간이 깨지거나 예외 발생)
+- 지연 로딩 실패가 `runCatching`에 삼켜지고 로그는 `deferred done`으로 남던 문제. 이제 `deferred FAILED`와 스택 기록
+- 사용자가 가져온 손상된 `.vvm` 하나가 엔진 전체를 죽이던 문제. 시작 시 순서대로 시도하고 손상 파일은 건너뛰며 `skip broken model` 기록
+
 ## [0.47.9] - 2026-12-16
 
 **수정**

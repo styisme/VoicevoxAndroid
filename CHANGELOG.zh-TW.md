@@ -5,6 +5,14 @@
 版本號按語義化：修 bug 只升 PATCH，加功能升 MINOR，破壞相容才升 MAJOR。
 `versionCode` 簡單 +1（當前 0.45.1 = 65），不套 `主*10000+次*100+修訂` 那套。
 
+## [0.47.10] - 2026-12-16
+
+- 超長文字朗讀被 `MAX_CHUNKS=64` 靜默截斷，句尾直接丟掉；現在會記錄 `text truncated: n/m chars`
+- 合成途中遇到壞 WAV 標頭時，已 `start` 過的回調不再補 `error`，系統端一直等 `done`（聽感是「唸一半卡住」）；現在必定回 error
+- `LogStore` 的時間戳格式改用加鎖的 `SimpleDateFormat`：TTS 與介面執行緒併發寫日誌會亂序／拋異常
+- 延遲載入的補裝失敗以前被 `runCatching` 吞掉、日誌還寫 `deferred done`；現在記錄 `deferred FAILED` 與堆疊
+- 使用者自行匯入的壞 `.vvm` 不再拖垮整個引擎：啟動時逐一試裝，壞檔跳過並記 `skip broken model`
+
 ## [0.47.9] - 2026-12-16
 
 **修 bug**

@@ -881,12 +881,23 @@ class VoicevoxEngine private constructor(
 
         // 0.47.8：先装「含当前声库」的那个文件，其余延迟到首句合成之后再装。
         // 只用 VoiceModelFile 读文件头拿 metas，不 loadVoiceModel，几乎不花时间。
-        val first = models.firstOrNull { file -> styleIdsOf(file).contains(preferredStyleId) } ?: models.first()
-        onLog("loading voice model: ${first.name} (first, preferredStyle=$preferredStyleId)")
-        loadModelInternal(first)
+        val ordered = models.sortedByDescending { styleIdsOf(it).contains(preferredStyleId) }
+        // 0.47.10：用户自己导入的 .vvm 可能是坏的，以前第一个加载失败就整个引擎起不来
+        var first: File? = null
+        for (file in ordered) {
+            onLog("loading voice model: ${file.name} (first, preferredStyle=$preferredStyleId)")
+            val outcome = runCatching { loadModelInternal(file) }
+            if (outcome.isSuccess) {
+                first = file
+                break
+            }
+            LogStore.error("engine", outcome.exceptionOrNull()!!)
+            onLog("skip broken model ${file.name}: ${outcome.exceptionOrNull()?.message}")
+        }
+        require(first != null) { "no usable .vvm in ${modelDir.absolutePath}" }
 
         characters = synthesizer.metas().toList()
-        deferredModels = models - first
+        deferredModels = models - first!!
         onLog(
             "characters=${characters.size} styles=${styles.size} accel=${activeAcceleration.label} " +
                 "deferred=${deferredModels.map { it.name }}",
@@ -913,9 +924,16 @@ class VoicevoxEngine private constructor(
         pending.forEach { file ->
             val started = System.currentTimeMillis()
             onLog("loading voice model (deferred): ${file.name}")
-            runCatching { loadModelInternal(file) }
+            val outcome = runCatching { loadModelInternal(file) }
             characters = synthesizer.metas().toList()
-            onLog("deferred done ${file.name} ${System.currentTimeMillis() - started}ms, ${styles.size} styles")
+            outcome.onFailure {
+                // 0.47.10：失败以前被吞掉，日志还写 done，排查时完全看不到
+                LogStore.error("engine", it)
+                onLog("deferred FAILED ${file.name} ${System.currentTimeMillis() - started}ms: ${it.message}")
+            }
+            if (outcome.isSuccess) {
+                onLog("deferred done ${file.name} ${System.currentTimeMillis() - started}ms, ${styles.size} styles")
+            }
         }
         deferredModels = emptyList()
     }

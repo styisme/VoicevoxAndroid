@@ -19,7 +19,9 @@ object LogStore {
     private val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     fun add(tag: String, message: String) {
-        val line = "${time.format(Date())} [$tag] $message"
+        // 0.47.10：SimpleDateFormat 不是线程安全的，TTS 线程与界面线程并发 add 会串时间戳
+        val stamp = synchronized(time) { time.format(Date()) }
+        val line = "$stamp [$tag] $message"
         synchronized(lines) {
             if (lines.size >= CAPACITY) lines.removeFirst()
             lines.addLast(line)

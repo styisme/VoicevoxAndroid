@@ -279,6 +279,11 @@ class TtsService : TextToSpeechService() {
         }
 
         val chunks = splitForEngine(text, CHUNK_CHARS, MAX_CHUNKS)
+        // 0.47.10：超长文本会被 MAX_CHUNKS 截断，以前是静默丢句尾，用户只听到半句话
+        val covered = chunks.sumOf { it.length }
+        if (covered < text.length) {
+            LogStore.add("tts", "text truncated: $covered/${text.length} chars, chunks=${chunks.size}")
+        }
         // 0.11.0：合成参数全部来自 TtsPrefs（照 UtauTTS 的 SynthSettings 移植），
         // 语速作用到 mora 与停顿时长，音高作用到 pitchScale，都与 UtauTTS 保持一致
         val conf = TtsPrefs.of(this).conf()
@@ -301,8 +306,10 @@ class TtsService : TextToSpeechService() {
                 pitchScale = pitchScale,
             )
             val info = readWav(wav) ?: run {
+                // 0.47.10：已经 start 过就必须回 error，否则系统侧一直等 done，表现为「念一半卡住」
                 LogStore.add("tts", "bad wav header chunk=${chunk.take(10)}")
-                return@synthesize
+                if (started) safeError(callback) else callback.error(TextToSpeech.ERROR_SYNTHESIS)
+                return
             }
 
             if (!started) {

@@ -5,6 +5,14 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.10] - 2026-12-16
+
+- Long text was silently cut at `MAX_CHUNKS=64`, dropping the sentence tail; it now logs `text truncated: n/m chars`
+- A bad WAV header mid-utterance returned without `error` after `start` had fired, so the system waited forever for `done`; it now always errors out
+- `LogStore` timestamps now go through a synchronized `SimpleDateFormat` (concurrent TTS/UI writes could garble times or throw)
+- Deferred model loading failures were swallowed and still logged as `deferred done`; they now log `deferred FAILED` with the stack
+- A broken user-imported `.vvm` no longer kills the whole engine: startup tries each file, skips the bad one and logs `skip broken model`
+
 ## [0.47.9] - 2026-12-16
 
 **Fixes**
