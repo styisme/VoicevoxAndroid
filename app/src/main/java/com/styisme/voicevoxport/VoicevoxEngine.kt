@@ -105,6 +105,19 @@ class VoicevoxEngine private constructor(
     private val loadedModels = mutableListOf<File>()
 
     /**
+     * 0.47.8：首句优先。
+     *
+     * 启动时把每个 `.vvm` 都装进 synthesizer，实测 8.5 s —— 其中 s0.vvm 一个就占 6.8 s，
+     * 而用户点「聆听示例」时根本等不到。现在第一次只装「含有当前选中声库」的那个文件，
+     * 引擎可用后再由 [VoicevoxRuntime] 在首句合成结束后把剩下的补上。
+     */
+    private var deferredModels: List<File> = emptyList()
+
+    /** 已经合成过一句话（延迟加载的等待条件）。 */
+    @Volatile var firstSpeechDone: Boolean = false
+        private set
+
+    /**
      * 已加载的 model id（0.31.0）。
      *
      * `loadedModels` 按文件名去重，挡不住「同一个声库换个文件名再导一次」：CORE 对同 id 的
@@ -542,7 +555,9 @@ class VoicevoxEngine private constructor(
             append(dictMaterial()).append('|').append(text)
         }
         return cached("tts", material) {
+            val queryStarted = System.currentTimeMillis()
             val query = speechQuery(text, styleId)
+            val queryMs = System.currentTimeMillis() - queryStarted
             query.outputSamplingRate = 24000
             query.outputStereo = false
             // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2
@@ -562,7 +577,15 @@ class VoicevoxEngine private constructor(
             if (conf.microProsody) applyMicroProsody(query)
             if (!conf.boundary) applyFlatEnding(query)
 
-            synthesizer.synthesis(query, styleId).perform()
+            val synthStarted = System.currentTimeMillis()
+            val wav = synthesizer.synthesis(query, styleId).perform()
+            firstSpeechDone = true
+            LogStore.add(
+                "tts-perf",
+                "query=${queryMs}ms inference=${System.currentTimeMillis() - synthStarted}ms " +
+                    "styleId=$styleId chars=${text.length}",
+            )
+            wav
         }
     }
 
@@ -761,6 +784,7 @@ class VoicevoxEngine private constructor(
             dictDir: File,
             modelDir: File,
             acceleration: Acceleration = Acceleration.CPU,
+            preferredStyleId: Int = -1,
             onLog: (String) -> Unit = {},
         ): VoicevoxEngine {
             // OpenJtalk.useUserDict() 在 Android 上要求 TMPDIR 可写，提前设好，避免用到用户词典时炸掉。
@@ -785,7 +809,7 @@ class VoicevoxEngine private constructor(
                 cache = RenderCache.sentences(context.applicationContext),
                 requested = acceleration,
             )
-            engine.init(acceleration, onLog)
+            engine.init(acceleration, onLog, preferredStyleId)
             return engine
         }
 
@@ -826,7 +850,7 @@ class VoicevoxEngine private constructor(
      * 单独抽成 @Synchronized 私有方法，避免构造器里就调外部可观察的方法。
      */
     @Synchronized
-    private fun init(acceleration: Acceleration, onLog: (String) -> Unit) {
+    private fun init(acceleration: Acceleration, onLog: (String) -> Unit, preferredStyleId: Int) {
         activeAcceleration = Acceleration.CPU
         switchAccelerationInternal(acceleration, onLog)
 
@@ -835,13 +859,44 @@ class VoicevoxEngine private constructor(
             .sortedBy { it.name }
         require(models.isNotEmpty()) { "no .vvm in ${modelDir.absolutePath}" }
 
-        models.forEach { file ->
-            onLog("loading voice model: ${file.name}")
-            // VoiceModelFile 只负责解析文件头，loadVoiceModel 之后即可关闭
-            loadModelInternal(file)
-        }
+        // 0.47.8：先装「含当前声库」的那个文件，其余延迟到首句合成之后再装。
+        // 只用 VoiceModelFile 读文件头拿 metas，不 loadVoiceModel，几乎不花时间。
+        val first = models.firstOrNull { file -> styleIdsOf(file).contains(preferredStyleId) } ?: models.first()
+        onLog("loading voice model: ${first.name} (first, preferredStyle=$preferredStyleId)")
+        loadModelInternal(first)
 
         characters = synthesizer.metas().toList()
-        onLog("characters=${characters.size} styles=${styles.size} accel=${activeAcceleration.label}")
+        deferredModels = models - first
+        onLog(
+            "characters=${characters.size} styles=${styles.size} accel=${activeAcceleration.label} " +
+                "deferred=${deferredModels.map { it.name }}",
+        )
+    }
+
+    /** 只读文件头拿这个 `.vvm` 里的 style 列表（不解码模型）。 */
+    private fun styleIdsOf(file: File): Set<Int> = runCatching<Set<Int>> {
+        VoiceModelFile(file.absolutePath).use { model ->
+            model.metas.flatMap { meta -> meta.styles.map { style -> style.id } }.toSet()
+        }
+    }.getOrDefault(emptySet())
+
+    /**
+     * 后台补齐剩下的 `.vvm`（由 [VoicevoxRuntime] 在首句合成之后调用）。
+     *
+     * `loadVoiceModel` 与合成共用同一把锁：这里每装一个文件会短暂挡住合成，
+     * 所以调用方要等到「首句已经念完」再进来，避免用户刚听第一句就卡住。
+     */
+    @Synchronized
+    fun loadDeferredModels(onLog: (String) -> Unit) {
+        val pending = deferredModels
+        if (pending.isEmpty()) return
+        pending.forEach { file ->
+            val started = System.currentTimeMillis()
+            onLog("loading voice model (deferred): ${file.name}")
+            runCatching { loadModelInternal(file) }
+            characters = synthesizer.metas().toList()
+            onLog("deferred done ${file.name} ${System.currentTimeMillis() - started}ms, ${styles.size} styles")
+        }
+        deferredModels = emptyList()
     }
 }

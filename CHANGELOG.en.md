@@ -5,6 +5,11 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.8] - 2026-12-16
+
+- Much lower first-utterance latency: startup now loads only the `.vvm` containing the currently selected voice; the rest are loaded in the background after the first sentence (on device `s0.vvm` alone costs 6.8 s of the 8.5 s init)
+- New `[tts-perf]` timing split: `query` (OpenJTalk query building) vs `inference` (neural inference)
+
 ## [0.47.7] - 2026-12-15
 
 - Fix the sample (and all system speech) reading a voice other than the one chosen in settings: placeholder voices were resolved to "the engine's first style", so the synth stage thought the system had named that voice and skipped the configured one

@@ -17,6 +17,19 @@ object VoicevoxRuntime {
         private set
     private val lock = Any()
 
+    /** 首句合成结束后再补装剩下的 `.vvm`；最多等 30 s，免得没人出声时永远不补。 */
+    private fun startDeferredLoad(engine: VoicevoxEngine) {
+        Thread {
+            val deadline = System.currentTimeMillis() + 30_000
+            while (!engine.firstSpeechDone && System.currentTimeMillis() < deadline) {
+                Thread.sleep(200)
+            }
+            runCatching {
+                engine.loadDeferredModels { LogStore.add("engine", it) }
+            }.onFailure { LogStore.error("engine deferred", it) }
+        }.start()
+    }
+
     fun get(context: Context, onProgress: ((Int) -> Unit)? = null): VoicevoxEngine {
         engine?.let { return it }
         synchronized(lock) {
@@ -31,11 +44,16 @@ object VoicevoxRuntime {
                 dictDir = paths.dictDir,
                 modelDir = paths.modelDir,
                 acceleration = EnginePrefs.acceleration(context),
+                // 0.47.8：先装含当前声库的那个 .vvm，其余首句之后再补
+                preferredStyleId = runCatching {
+                    TtsPrefs.of(context).styleId().takeIf { it >= 0 } ?: UiPrefs.styleId(context)
+                }.getOrDefault(-1),
                 onLog = { LogStore.add("engine", it) },
             )
             lastInitMillis = System.currentTimeMillis() - started
             engine = created
             LogStore.add("engine", "init done ${lastInitMillis}ms")
+            startDeferredLoad(created)
             return created
         }
     }
