@@ -58,6 +58,15 @@ val copyJump3rLicense by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("generated/legalDocs/legal/licenses"))
 }
 
+// 0.47.10：assets/models 与 assets/dict 被 .gitignore 忽略，干净检出/CI 构建会静默产出
+// 「一个声库都加载不出来」的包（.low 实验包就是这么翻车的）。缺资产直接让构建失败。
+listOf("models", "dict").forEach { name ->
+    val dir = file("src/main/assets/$name")
+    require(dir.isDirectory && dir.listFiles()?.isNotEmpty() == true) {
+        "缺少 app/src/main/assets/$name：先取资产再打包，否则 APK 无法加载声库/词典"
+    }
+}
+
 android {
     namespace = "com.styisme.voicevoxport"
     compileSdk = 34

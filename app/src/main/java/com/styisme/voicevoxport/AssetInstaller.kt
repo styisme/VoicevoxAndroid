@@ -62,12 +62,15 @@ object AssetInstaller {
             onProgress("extracting model: $name", 45 + (index + 1) * 55 / models.size)
         }
 
-        // 体检：词典目录必须是「一堆文件 + 体积够大」的完整目录，残缺就不写标记，下次重解包
+        // 体检：官方词典就是 9 个文件（含 COPYING），不能用「文件数 >= 10」判断——
+        // 0.47.9 那版按 <10 判残缺，结果每次启动都重拷 103 MB 词典。改成点名核心文件 + 体积下限
         val dictFiles = dictDir.walkTopDown().filter { it.isFile }.toList()
         val dictBytes = dictFiles.sumOf { it.length() }
         LogStore.add("asset", "dict files=${dictFiles.size} bytes=$dictBytes")
-        if (dictFiles.size < 10 || dictBytes < 20L * 1024 * 1024) {
-            LogStore.add("asset", "dict looks incomplete: ${dictFiles.take(6).map { it.name + ':' + it.length() }}")
+        val required = listOf("sys.dic", "matrix.bin", "char.bin", "unk.dic", "rewrite.def")
+        val missing = required.filter { n -> dictFiles.none { it.name == n } }
+        if (missing.isNotEmpty() || dictBytes < 20L * 1024 * 1024) {
+            LogStore.add("asset", "dict looks incomplete: missing=$missing bytes=$dictBytes")
             marker.delete()
         } else {
             marker.writeText(BUNDLE_VERSION)
