@@ -20,7 +20,16 @@ object AssetInstaller {
 
     data class Paths(val dictDir: File, val modelDir: File)
 
-    fun ensureInstalled(context: Context, onProgress: (String, Int) -> Unit): Paths {
+    /**
+     * 0.47.9：TTS 预热与界面会并发进来，解包必须串行。
+     *
+     * 之前没有任何互斥：A 线程拷到一半时，B 线程看到目录已存在就写了 `bundle.txt` 标记返回，
+     * 半套词典被拿去构造 OpenJtalk，直接抛 `NotLoadedOpenjtalkDictException`（.low 实验包首次启动
+     * 稳定复现，日志里 15 ms 就「解包完成」）。正式包因为老用户早有标记才一直没暴露。
+     */
+    private val lock = Any()
+
+    fun ensureInstalled(context: Context, onProgress: (String, Int) -> Unit): Paths = synchronized(lock) {
         val root = File(context.filesDir, "voicevox")
         val dictDir = File(root, "open_jtalk_dic")
         val modelDir = File(root, "models")
@@ -53,9 +62,18 @@ object AssetInstaller {
             onProgress("extracting model: $name", 45 + (index + 1) * 55 / models.size)
         }
 
-        marker.writeText(BUNDLE_VERSION)
+        // 体检：词典目录必须是「一堆文件 + 体积够大」的完整目录，残缺就不写标记，下次重解包
+        val dictFiles = dictDir.walkTopDown().filter { it.isFile }.toList()
+        val dictBytes = dictFiles.sumOf { it.length() }
+        LogStore.add("asset", "dict files=${dictFiles.size} bytes=$dictBytes")
+        if (dictFiles.size < 10 || dictBytes < 20L * 1024 * 1024) {
+            LogStore.add("asset", "dict looks incomplete: ${dictFiles.take(6).map { it.name + ':' + it.length() }}")
+            marker.delete()
+        } else {
+            marker.writeText(BUNDLE_VERSION)
+        }
         onProgress("assets unpacked", 100)
-        return Paths(dictDir, modelDir)
+        Paths(dictDir, modelDir)
     }
 
     private fun copyAssetDir(

@@ -24,6 +24,12 @@ object VoicevoxRuntime {
             while (!engine.firstSpeechDone && System.currentTimeMillis() < deadline) {
                 Thread.sleep(200)
             }
+            // 0.47.9：补装要拿同一把锁，正在朗读时插进去会卡住用户；先等合成安静 2 s
+            while (engine.firstSpeechDone && engine.idleMillis() < 2_000 &&
+                System.currentTimeMillis() < deadline + 20_000
+            ) {
+                Thread.sleep(200)
+            }
             runCatching {
                 engine.loadDeferredModels { LogStore.add("engine", it) }
             }.onFailure { LogStore.error("engine deferred", it) }

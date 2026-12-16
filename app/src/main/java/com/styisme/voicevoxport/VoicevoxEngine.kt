@@ -117,6 +117,16 @@ class VoicevoxEngine private constructor(
     @Volatile var firstSpeechDone: Boolean = false
         private set
 
+    /** 最近一次合成的时刻。延迟加载要等这里「安静下来」再动手，否则补装会卡住用户的下一次合成。 */
+    @Volatile var lastSynthMillis: Long = 0
+        private set
+
+    /** 距上次合成过去了多少毫秒（没人合成过就返回 Long.MAX_VALUE）。 */
+    fun idleMillis(): Long {
+        val last = lastSynthMillis
+        return if (last == 0L) Long.MAX_VALUE else System.currentTimeMillis() - last
+    }
+
     /**
      * 已加载的 model id（0.31.0）。
      *
@@ -294,6 +304,10 @@ class VoicevoxEngine private constructor(
             query.outputSamplingRate = 24000
             query.outputStereo = false
             synthesizer.synthesis(query, styleId).perform()
+        }.also {
+            // 0.47.9：界面/聊天/导出的合成同样算「第一句已经过去」，否则懒加载要空等 30 s
+            lastSynthMillis = System.currentTimeMillis()
+            firstSpeechDone = true
         }
     }
 
@@ -446,6 +460,10 @@ class VoicevoxEngine private constructor(
             query.outputSamplingRate = 24000
             query.outputStereo = false
             synthesizer.synthesis(query, styleId).perform()
+        }.also {
+            // 0.47.9：界面/聊天/导出的合成同样算「第一句已经过去」，否则懒加载要空等 30 s
+            lastSynthMillis = System.currentTimeMillis()
+            firstSpeechDone = true
         }
     }
 
@@ -579,13 +597,15 @@ class VoicevoxEngine private constructor(
 
             val synthStarted = System.currentTimeMillis()
             val wav = synthesizer.synthesis(query, styleId).perform()
-            firstSpeechDone = true
             LogStore.add(
                 "tts-perf",
                 "query=${queryMs}ms inference=${System.currentTimeMillis() - synthStarted}ms " +
                     "styleId=$styleId chars=${text.length}",
             )
             wav
+        }.also {
+            lastSynthMillis = System.currentTimeMillis()
+            firstSpeechDone = true
         }
     }
 

@@ -5,6 +5,14 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.9] - 2026-12-16
+
+**Fixes**
+
+- Serialized + verified asset unpacking: concurrent callers could leave a half-copied dictionary ("unpacked in 15 ms"), making `OpenJtalk` throw `NotLoadedOpenjtalkDictException`
+- Lazy loading now also triggers on UI/chat/export synthesis (previously only system TTS), so remaining `.vvm` files no longer wait the full 30 s
+- Deferred loading waits for 2 s of engine idleness before taking the lock
+
 ## [0.47.8] - 2026-12-16
 
 - Much lower first-utterance latency: startup now loads only the `.vvm` containing the currently selected voice; the rest are loaded in the background after the first sentence (on device `s0.vvm` alone costs 6.8 s of the 8.5 s init)
