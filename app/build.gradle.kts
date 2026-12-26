@@ -75,8 +75,8 @@ android {
         applicationId = "com.styisme.voicevoxport"
         minSdk = 26          // voicevoxcore-android 的 AAR 声明 minSdkVersion 26（OS.setenv 需要）
         targetSdk = 34
-        versionCode = 77
-        versionName = "0.47.10"
+        versionCode = 78
+        versionName = "0.47.12"
 
         // ABI 交给下面的 splits 处理：arm64-v8a 出真机包，x86_64 出模拟器包。
     }
@@ -159,7 +159,7 @@ android {
 
 dependencies {
     // VOICEVOX CORE 官方 Android 绑定（JNI 层已内置 libvoicevox_core）
-    implementation("jp.hiroshiba.voicevoxcore:voicevoxcore-android:0.17.1@aar")
+    implementation("jp.hiroshiba.voicevoxcore:voicevoxcore-android:0.17.2@aar")
 
     // MP3 导出：LAME 3.98.4 的纯 Java 移植（LGPL-2.1），见 THIRD-PARTY-NOTICES.md。
     // 不进 Maven 依赖而是放 app/libs：CI 是 --offline 构建，外部仓库拉不到就会直接失败。
@@ -170,7 +170,7 @@ dependencies {
     implementation("jakarta.validation:jakarta.validation-api:3.0.2")
     implementation("jakarta.annotation:jakarta.annotation-api:2.1.1")
 
-    // VOICEVOX CORE 0.17.1 的 .vvm 是 "vv-bin" 量化格式，官方（微软）的 onnxruntime-android
+    // VOICEVOX CORE 0.17.2 的 .vvm 是 "vv-bin" 量化格式，官方（微软）的 onnxruntime-android
     // 不认这个格式，必须用 VOICEVOX 自建的 voicevox_onnxruntime：
     //   https://github.com/VOICEVOX/onnxruntime-builder/releases/tag/voicevox_onnxruntime-1.17.3
     // 已按 ABI 放进 app/src/main/jniLibs/<abi>/libvoicevox_onnxruntime.so，

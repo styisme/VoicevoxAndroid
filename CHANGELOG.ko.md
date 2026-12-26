@@ -5,6 +5,16 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.47.12] - 2026-12-26
+
+**의존성 업그레이드**
+
+- VOICEVOX CORE 0.17.1 → 0.17.2. 공식 AAR은 GitHub Packages에만 배포되어(`read:packages` 필요) 이 저장소는 직접 빌드합니다. `cargo ndk`로 `libvoicevox_core_java_api.so`(arm64-v8a, x86_64), `javac`로 Java 바인딩을 컴파일해 `app/libs/voicevoxcore-android-0.17.2.aar`로 묶습니다
+- 0.17.2는 합성 중 음성 모델을 언로드할 때 Rust가 panic하던 동시성 문제를 고쳤고, `SynthesisStream`이 모델 참조를 쥐고 있는 동안 메모리가 해제되지 않는다는 점을 명시했습니다
+- Java API에 스트리밍 합성 `Synthesizer.streamingSynthesis`／`SynthesisStream`이 추가되었지만 이번 버전에서는 연결하지 않았습니다(TTS 첫 발성 지연 단축은 0.48.0 예정)
+- 새 형식 `vvm_format_version=3` 음성 모델은 0.17.2에서 사용할 수 없습니다(engine internal use only를 반환하고 panic). 0.17.3이 필요하며 이번 버전은 v1 모델을 그대로 씁니다
+- ONNX Runtime은 그대로 VOICEVOX fork 1.17.3(arm64-v8a / x86_64)입니다
+
 ## [0.47.10] - 2026-12-16
 
 - 긴 텍스트가 `MAX_CHUNKS=64`에서 조용히 잘려 문장 끝이 사라지던 문제. 이제 `text truncated: n/m chars`를 기록

@@ -14,7 +14,7 @@
 
 | コンポーネント | バージョン | ライセンス | 由来 |
 | --- | --- | --- | --- |
-| VOICEVOX CORE（`voicevoxcore-android`） | 0.17.1 | MIT（© 2021 Hiroshiba Kazuyuki） | `app/libs/voicevoxcore-android-0.17.1.aar`、[VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
+| VOICEVOX CORE（`voicevoxcore-android`） | 0.17.1 | MIT（© 2021 Hiroshiba Kazuyuki） | `app/libs/voicevoxcore-android-0.17.2.aar`、[VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime 利用規約**（MIT の ONNX Runtime がベースだが、リリース版には別途規約） | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`、[VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk 辞書 | 1.11.1 | 修正 BSD 3 条項（© 2009 奈良先端科学技術大学院大学） | `app/src/main/assets/dict/`、`COPYING` を同梱 |
 | VOICEVOX 音声モデル（`0.vvm` / `s0.vvm`） | 0.17.1 | VOICEVOX 音声モデル利用規約 + 各キャラの規約 | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) の releases、全文は `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |

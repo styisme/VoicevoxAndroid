@@ -14,7 +14,7 @@
 
 | 구성 요소 | 버전 | 라이선스 | 출처 |
 | --- | --- | --- | --- |
-| VOICEVOX CORE(`voicevoxcore-android`) | 0.17.1 | MIT(© 2021 Hiroshiba Kazuyuki) | `app/libs/voicevoxcore-android-0.17.1.aar`, [VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
+| VOICEVOX CORE(`voicevoxcore-android`) | 0.17.2 | MIT(© 2021 Hiroshiba Kazuyuki) | `app/libs/voicevoxcore-android-0.17.2.aar`, [VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime 이용약관**(MIT ONNX Runtime 기반이지만 배포판에 별도 약관) | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`, [VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk 사전 | 1.11.1 | 수정 BSD 3조항(© 2009 나라첨단과학기술대학원대학) | `app/src/main/assets/dict/`, 패키지에 `COPYING` 동봉 |
 | VOICEVOX 음성 모델(`0.vvm` / `s0.vvm`) | 0.17.1 | VOICEVOX 음성 모델 이용약관 + 캐릭터별 약관 | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) releases, 전문은 `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |

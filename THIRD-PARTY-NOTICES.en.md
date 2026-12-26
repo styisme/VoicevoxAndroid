@@ -14,7 +14,7 @@ License boundaries (which part is MIT, which is not) are in [LICENSE-SCOPE.en.md
 
 | Component | Version | License | Source |
 | --- | --- | --- | --- |
-| VOICEVOX CORE (`voicevoxcore-android`) | 0.17.1 | MIT (© 2021 Hiroshiba Kazuyuki) | `app/libs/voicevoxcore-android-0.17.1.aar`, [VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
+| VOICEVOX CORE (`voicevoxcore-android`) | 0.17.2 | MIT (© 2021 Hiroshiba Kazuyuki) | `app/libs/voicevoxcore-android-0.17.2.aar`, [VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime terms of use** (based on MIT ONNX Runtime, but the release adds terms) | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`, [VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk dictionary | 1.11.1 | Modified BSD 3-clause (© 2009 NAIST) | `app/src/main/assets/dict/`, ships `COPYING` |
 | VOICEVOX voice models (`0.vvm` / `s0.vvm`) | 0.17.1 | VOICEVOX voice model terms of use + per-character terms | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) releases; full text at `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |

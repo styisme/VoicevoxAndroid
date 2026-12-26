@@ -5,6 +5,16 @@
 版本号按语义化：修 bug 只升 PATCH，加功能升 MINOR，破坏兼容才升 MAJOR。
 `versionCode` 简单 +1（当前 0.45.1 = 65），不套 `主*10000+次*100+修订` 那套。
 
+## [0.47.12] - 2026-12-26
+
+**依赖升级**
+
+- VOICEVOX CORE 0.17.1 → 0.17.2。官方只在 GitHub Packages 发布 AAR（需要 `read:packages`），本仓库改为自行编译：`cargo ndk` 出 `libvoicevox_core_java_api.so`（arm64-v8a 与 x86_64），`javac` 编 Java 绑定，拼成 `app/libs/voicevoxcore-android-0.17.2.aar`
+- 0.17.2 修正「合成进行中卸载声库导致 Rust panic」的并发问题；并明确 `SynthesisStream` 持有模型引用期间不释放内存
+- Java 侧新增流式合成 `Synthesizer.streamingSynthesis`／`SynthesisStream`，本版尚未接线（留待 0.48.0 压缩 TTS 首字延迟）
+- 新格式 `vvm_format_version=3` 的声库在 0.17.2 上不可用（报 engine internal use only 并 panic），需等 0.17.3；本版仍用 v1 声库
+- ONNX Runtime 不变，仍是 VOICEVOX fork 1.17.3（arm64-v8a / x86_64）
+
 ## [0.47.10] - 2026-12-16
 
 - 超长文本朗读被 `MAX_CHUNKS=64` 静默截断，句尾直接丢掉；现在会打 `text truncated: n/m chars` 日志

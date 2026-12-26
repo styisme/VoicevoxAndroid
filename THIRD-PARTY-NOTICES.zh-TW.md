@@ -13,7 +13,7 @@
 
 | 元件 | 版本 | 許可 | 來源 |
 | --- | --- | --- | --- |
-| VOICEVOX CORE (`voicevoxcore-android`) | 0.17.1 | MIT（© 2021 Hiroshiba Kazuyuki） | `app/libs/voicevoxcore-android-0.17.1.aar`，[VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
+| VOICEVOX CORE (`voicevoxcore-android`) | 0.17.2 | MIT（© 2021 Hiroshiba Kazuyuki） | `app/libs/voicevoxcore-android-0.17.2.aar`，[VOICEVOX/voicevox_core](https://github.com/VOICEVOX/voicevox_core) |
 | voicevox_onnxruntime | 1.17.3 | **VOICEVOX ONNX Runtime 利用規約**（基於 MIT 的 ONNX Runtime，但釋出版另附條款） | `app/src/main/jniLibs/*/libvoicevox_onnxruntime.so`，[VOICEVOX/onnxruntime-builder](https://github.com/VOICEVOX/onnxruntime-builder) |
 | Open JTalk 詞典 | 1.11.1 | 修改 BSD 3 條款（© 2009 奈良先端科學技術大學院大學） | `app/src/main/assets/dict/`，包內自帶 `COPYING` |
 | VOICEVOX 音源（`0.vvm` / `s0.vvm`） | 0.17.1 | VOICEVOX 音聲モデル利用規約 + 各角色條款 | [VOICEVOX/voicevox_vvm](https://github.com/VOICEVOX/voicevox_vvm) releases，全文見 `app/src/main/assets/licenses/voicevox_vvm_TERMS.txt` |

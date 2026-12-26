@@ -5,6 +5,16 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.47.12] - 2026-12-26
+
+**Dependency upgrade**
+
+- VOICEVOX CORE 0.17.1 → 0.17.2. Upstream only publishes the AAR on GitHub Packages (needs `read:packages`), so this repo now builds it: `cargo ndk` for `libvoicevox_core_java_api.so` (arm64-v8a and x86_64), `javac` for the Java bindings, packed into `app/libs/voicevoxcore-android-0.17.2.aar`
+- 0.17.2 fixes the Rust panic when a voice model is unloaded mid-synthesis, and documents that memory is not freed while a `SynthesisStream` holds a model reference
+- The Java API gains streaming synthesis (`Synthesizer.streamingSynthesis` / `SynthesisStream`); not wired up in this release (kept for 0.48.0 to cut TTS first-audio latency)
+- Voice models in the new `vvm_format_version=3` cannot be used on 0.17.2 (it reports engine-internal-only and panics); that needs 0.17.3. This release still ships v1 models
+- ONNX Runtime is unchanged: VOICEVOX fork 1.17.3 (arm64-v8a / x86_64)
+
 ## [0.47.10] - 2026-12-16
 
 - Long text was silently cut at `MAX_CHUNKS=64`, dropping the sentence tail; it now logs `text truncated: n/m chars`

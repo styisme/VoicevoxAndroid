@@ -4,7 +4,7 @@
 
 [![android](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml/badge.svg)](https://github.com/styisme/VoicevoxAndroid/actions/workflows/android.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.47.10-green.svg)](CHANGELOG.ko.md)
+[![version](https://img.shields.io/badge/version-0.47.12-green.svg)](CHANGELOG.ko.md)
 
 [VOICEVOX CORE](https://github.com/VOICEVOX/voicevox_core)의 JNI 계층을 Android 앱 프로세스에 직접 적재해, 기기 안에서 일본어 음성 합성과 노래 합성을 수행하는 오프라인 앱입니다. 텍스트 읽기, 문장 단위 대화 읽기, 피아노 롤 편곡, 시스템 TTS 엔진, 루프백 API를 갖추고 있으며 Python, VOICEVOX ENGINE, 온라인 서비스가 전혀 필요 없습니다.
 
@@ -222,7 +222,7 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ### 자체 검사
 
 ```bash
-./gradlew --offline testReleaseUnitTest    # 단위 테스트(0.47.10 217건)
+./gradlew --offline testReleaseUnitTest    # 단위 테스트(0.47.12 217건)
 bash tools/check-docs.sh                   # 5개 언어 문서 구비, 전환 줄, 버전과 테스트 건수 일치
 bash tools/check-legal.sh <apk>            # 패키지 내 약관 원문
 ```
@@ -289,4 +289,4 @@ app/src/main/java/com/styisme/voicevoxport/
 
 ## 버전
 
-현재 0.47.10(`versionCode 77`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.
+현재 0.47.12(`versionCode 78`). 버전별 변경, 수정, 검증 데이터는 [CHANGELOG.ko.md](CHANGELOG.ko.md)에 있습니다.

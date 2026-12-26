@@ -5,6 +5,16 @@
 バージョンはセマンティックバージョニングに従います：バグ修正は PATCH、機能追加は MINOR、互換性の破壊は MAJOR。
 `versionCode` は単純に +1（現在 0.45.1 = 65）。`メジャー*10000+マイナー*100+パッチ` 方式は使いません。
 
+## [0.47.12] - 2026-12-26
+
+**依存関係の更新**
+
+- VOICEVOX CORE 0.17.1 → 0.17.2。公式の AAR は GitHub Packages 配布のみ（`read:packages` が必要）なので、本リポジトリでは自前ビルドに切り替えました。`cargo ndk` で `libvoicevox_core_java_api.so`（arm64-v8a と x86_64）、`javac` で Java バインディングをコンパイルし、`app/libs/voicevoxcore-android-0.17.2.aar` にまとめています
+- 0.17.2 は「合成中に音声モデルをアンロードすると Rust が panic する」並行処理の問題を修正し、`SynthesisStream` がモデル参照を保持している間はメモリが解放されないことを明記しました
+- Java API にストリーミング合成 `Synthesizer.streamingSynthesis`／`SynthesisStream` が追加されましたが、本版では未接続です（TTS の初回発音遅延の短縮は 0.48.0 で対応予定）
+- 新形式 `vvm_format_version=3` の音声モデルは 0.17.2 では使えません（engine internal use only を返して panic）。0.17.3 待ちで、本版は v1 モデルのままです
+- ONNX Runtime は変更なし。VOICEVOX fork 1.17.3（arm64-v8a / x86_64）のままです
+
 ## [0.47.10] - 2026-12-16
 
 - 長文の読み上げが `MAX_CHUNKS=64` で無言に切り捨てられ、文末が消えていた。`text truncated: n/m chars` を記録するように
