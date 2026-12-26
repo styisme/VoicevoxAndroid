@@ -5,6 +5,17 @@
 Versions follow semantic versioning: bug fixes bump PATCH, features bump MINOR, breaking changes bump MAJOR.
 `versionCode` simply increments by one (currently 0.45.1 = 65); that `major*10000+minor*100+patch` scheme is not used here.
 
+## [0.48.0] - 2026-12-26
+
+**New feature: streaming speech**
+
+- Wired VOICEVOX CORE 0.17.2 `Synthesizer.streamingSynthesis` into system TTS: audio is now produced and delivered while inference is still running, instead of waiting for the whole sentence. The first segment (~0.5 s of audio) is pushed to the system via `SynthesisCallback.audioAvailable` as soon as it is ready
+- New `[tts-perf] first-audio Nms stream=true` and `stream first/total/blocks/bytes` log lines make first-sentence latency directly comparable
+- Fallback: only when the stream yields **no audio at all** (native error, empty result) do we re-run the whole-sentence path, so nothing is spoken twice. On user stop the stream is `close()`d immediately and the partial audio is **not** cached
+- Cache integration: a fully drained stream is wrapped with a 44-byte RIFF header into the same TTS cache, so repeated sentences skip inference entirely; a cache hit is delivered as one block
+- New settings switch "Streaming synthesis (lower first-sentence latency)", on by default; turn it off if a device shows stutter. The cache key includes the switch
+- New `TtsPcm` helper (raw PCM ⇄ WAV: header wrap/unwrap, frame math) with 5 unit tests
+
 ## [0.47.12] - 2026-12-26
 
 **Dependency upgrade**

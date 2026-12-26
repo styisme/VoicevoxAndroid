@@ -355,6 +355,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tts_microprosody" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/swStreaming"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tts_streaming" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

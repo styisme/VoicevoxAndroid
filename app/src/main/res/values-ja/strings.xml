@@ -206,6 +206,7 @@
     <string name="tts_pause_context">ポーズの文脈</string>
     <string name="tts_timing_warp">時間軸ワープ</string>
     <string name="tts_microprosody">マイクロプロソディ</string>
+    <string name="tts_streaming">ストリーミング合成（最初の発話が速く出る）</string>
     <string name="tts_reset">既定値に戻す</string>
     <string name="tts_reset_done">既定値に戻しました</string>
     <string name="tts_hint">この設定はシステムの音声合成を使うすべてのアプリに効きます。</string>

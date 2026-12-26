@@ -36,6 +36,8 @@ class TtsPrefs private constructor(private val context: Context) {
         val pauseContext: Boolean,
         val timingWarp: Boolean,
         val microProsody: Boolean,
+        /** 0.48.0：流式合成（core `streamingSynthesis`）。关闭后回退「整句算完再播」。 */
+        val streaming: Boolean = true,
     )
 
     /** 系统朗读固定用哪个声库（styleId）；未设置时用对话页最近一次的声库。 */
@@ -55,6 +57,9 @@ class TtsPrefs private constructor(private val context: Context) {
     fun timingWarp() = prefs().getBoolean("timing_warp", true)
     fun microProsody() = prefs().getBoolean("microprosody", true)
 
+    /** 0.48.0：流式朗读。默认开——首句不用等整句推理完。 */
+    fun streaming() = prefs().getBoolean("stream_synthesis", true)
+
     fun save(
         mora: Int,
         pause: Int,
@@ -65,6 +70,7 @@ class TtsPrefs private constructor(private val context: Context) {
         pauseContext: Boolean,
         timingWarp: Boolean,
         microProsody: Boolean,
+        streaming: Boolean = true,
     ) {
         prefs().edit()
             .putInt("mora_duration_ms", mora)
@@ -76,6 +82,7 @@ class TtsPrefs private constructor(private val context: Context) {
             .putBoolean("pause_context", pauseContext)
             .putBoolean("timing_warp", timingWarp)
             .putBoolean("microprosody", microProsody)
+            .putBoolean("stream_synthesis", streaming)
             .apply()
     }
 
@@ -93,6 +100,7 @@ class TtsPrefs private constructor(private val context: Context) {
         pauseContext = pauseContext(),
         timingWarp = timingWarp(),
         microProsody = microProsody(),
+        streaming = streaming(),
     )
 
     private fun prefs() = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

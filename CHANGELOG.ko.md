@@ -5,6 +5,17 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다.
 0.40.0 이전 항목은 기능 단위로 핵심만 남겼으며, 당시의 세부 서술은 중국어·영어·일본어판에 그대로 있습니다.
 
+## [0.48.0] - 2026-12-26
+
+**새 기능: 스트리밍 낭독**
+
+- VOICEVOX CORE 0.17.2의 `Synthesizer.streamingSynthesis`를 시스템 TTS에 연결했습니다. 문장 전체 추론이 끝나기를 기다리지 않고, 계산된 구간부터 `SynthesisCallback.audioAvailable`로 전달합니다(첫 구간은 기본 약 0.5초 분량)
+- `[tts-perf] first-audio Nms stream=true`, `stream first/total/blocks/bytes` 로그를 추가해 첫 발화 지연을 바로 비교할 수 있습니다
+- 폴백: 스트림이 **오디오를 한 번도 내보내지 못한** 경우(native 예외, 빈 결과)에만 기존 일괄 합성으로 되돌아갑니다(중복 낭독 없음). 중간 정지 시 즉시 `close()`하며, 일부만 생성된 오디오는 캐시하지 않습니다
+- 캐시 연동: 끝까지 스트리밍된 오디오는 44바이트 RIFF 헤더를 붙여 기존 TTS 캐시에 저장되어, 같은 문장은 추론 없이 재생됩니다
+- 설정에 "스트리밍 합성(첫 문장 출력이 더 빠름)" 스위치 추가(기본 켜짐). 일부 기기에서 끊김이 있으면 끄고 기존 경로를 사용할 수 있습니다. 캐시 키에 이 스위치를 포함합니다
+- `TtsPcm`(원시 PCM ⇄ WAV: 헤더 부착/제거, 프레임 환산) 추가 및 단위 테스트 5건 추가
+
 ## [0.47.12] - 2026-12-26
 
 **의존성 업그레이드**

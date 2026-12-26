@@ -206,6 +206,7 @@
     <string name="tts_pause_context">停頓上下文</string>
     <string name="tts_timing_warp">時域彎曲</string>
     <string name="tts_microprosody">微觀韻律</string>
+    <string name="tts_streaming">串流合成（首句出聲更快）</string>
     <string name="tts_reset">恢復預設</string>
     <string name="tts_reset_done">已恢復預設設定</string>
     <string name="tts_hint">這些設定對「所有呼叫系統文字轉語音的應用」生效，不只影響本應用。</string>

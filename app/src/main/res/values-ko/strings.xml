@@ -207,6 +207,7 @@
     <string name="tts_pause_context">멈춤 문맥</string>
     <string name="tts_timing_warp">시간축 워프</string>
     <string name="tts_microprosody">미세 운율</string>
+    <string name="tts_streaming">스트리밍 합성(첫 문장 출력이 더 빠름)</string>
     <string name="tts_reset">기본값 복원</string>
     <string name="tts_reset_done">기본값으로 되돌렸습니다</string>
     <string name="tts_hint">이 설정은 이 앱뿐 아니라 시스템 음성 합성 엔진을 쓰는 모든 앱에 적용됩니다.</string>

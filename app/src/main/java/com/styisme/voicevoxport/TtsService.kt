@@ -293,13 +293,69 @@ class TtsService : TextToSpeechService() {
         var started = false
         var framesSoFar = 0L
         var charOffset = 0
+        var firstAudioAt = 0L
+        var streamedChunks = 0
+
+        // 首块音频一到就等于「开播」：start 只做一次，之后每个 chunk 用自己的 rangeStart
+        fun startIfNeeded(): Boolean {
+            if (started) return true
+            if (callback.start(TtsPcm.SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1)
+                != TextToSpeech.SUCCESS
+            ) {
+                LogStore.add("tts", "callback.start rejected")
+                return false
+            }
+            started = true
+            return true
+        }
 
         for (chunk in chunks) {
             if (cancelled(myGeneration)) return
 
+            val spoken = ZhJa.engine(chunk)
+
+            // 0.48.0：先走流式（core 0.17.2 streamingSynthesis），首块音频立刻送出去；
+            // 流式一个字都没吐出来（异常/空结果）才回退整句合成，避免重复朗读。
+            // 设置页可以关掉流式，用于个别机型出现断续时退回整句路径
+            val streamed = if (!conf.streaming) false else runCatching {
+                engine.streamForTts(
+                    text = spoken,
+                    styleId = styleId,
+                    conf = conf,
+                    speedMul = speedMul,
+                    pitchScale = pitchScale,
+                ) { pcm ->
+                    if (!cancelled(myGeneration) && startIfNeeded()) {
+                        if (firstAudioAt == 0L) {
+                            firstAudioAt = System.currentTimeMillis()
+                            LogStore.add(
+                                "tts-perf",
+                                "first-audio ${firstAudioAt - startedAt}ms stream=true",
+                            )
+                        }
+                        rangeStart(callback, charOffset, charOffset + chunk.length, framesSoFar, text.length)
+                        val accepted = callback.audioAvailable(pcm, 0, pcm.size) == TextToSpeech.SUCCESS
+                        if (accepted) {
+                            framesSoFar += TtsPcm.framesOf(pcm.size)
+                        } else {
+                            LogStore.add("tts", "audioAvailable rejected (stream)")
+                        }
+                        accepted && !cancelled(myGeneration)
+                    } else {
+                        false
+                    }
+                }
+            }.onFailure { LogStore.error("tts stream", it) }.getOrDefault(false)
+            if (streamed) {
+                streamedChunks++
+                charOffset += chunk.length
+                if (cancelled(myGeneration)) return
+                continue
+            }
+
             val wav = engine.synthesizeForTts(
                 // 第三方应用传来的中文同样先转片假名；偏移量仍按原 chunk 计算
-                text = ZhJa.engine(chunk),
+                text = spoken,
                 styleId = styleId,
                 conf = conf,
                 speedMul = speedMul,
@@ -321,6 +377,10 @@ class TtsService : TextToSpeechService() {
                 }
                 started = true
             }
+            if (firstAudioAt == 0L) {
+                firstAudioAt = System.currentTimeMillis()
+                LogStore.add("tts-perf", "first-audio ${firstAudioAt - startedAt}ms stream=false")
+            }
 
             rangeStart(callback, charOffset, charOffset + chunk.length, framesSoFar, text.length)
             streamPcm(wav, info, callback, myGeneration)
@@ -338,7 +398,7 @@ class TtsService : TextToSpeechService() {
         callback.done()
         LogStore.add(
             "tts",
-            "ok chunks=${chunks.size} chars=${text.length} " +
+            "ok chunks=${chunks.size} streamed=$streamedChunks chars=${text.length} " +
                 "${System.currentTimeMillis() - startedAt}ms rate=$rate pitch=$pitch styleId=$styleId " +
                 "mora=${conf.mora} pause=${conf.pause} lead=${conf.lead} intonation=${conf.intonation}",
         )

@@ -14,7 +14,7 @@ This document states the actual development conditions, the verification methods
 
 - [x] Local JDK 17 and Android SDK 34, offline builds (`./gradlew --offline`)
 - [x] Local diff tools for line-by-line review
-- [x] Unit tests runnable (217 cases, 0 failures, as of 0.47.12)
+- [x] Unit tests runnable (222 cases, 0 failures, as of 0.48.0)
 - [ ] Android Lint not wired in, not part of CI
 - [ ] No pull-request flow: solo repository, direct pushes to `main`
 - [ ] Builds do not rely on cloud CI alone (local builds work; CI is a second gate)

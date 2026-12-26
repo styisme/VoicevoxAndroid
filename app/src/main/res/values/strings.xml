@@ -207,6 +207,7 @@
     <string name="tts_pause_context">Pause context</string>
     <string name="tts_timing_warp">Time-domain warp</string>
     <string name="tts_microprosody">Micro-prosody</string>
+    <string name="tts_streaming">Streaming synthesis (lower first-sentence latency)</string>
     <string name="tts_reset">Restore defaults</string>
     <string name="tts_reset_done">Defaults restored</string>
     <string name="tts_hint">These apply to every app that uses the system text-to-speech engine, not just this one.</string>

@@ -227,7 +227,7 @@ class VoicevoxEngine private constructor(
     @Synchronized
     fun createSingFrameQuery(score: Score, teacherStyleId: Int): FrameAudioQuery {
         val query = synthesizer.createSingFrameAudioQuery(score, teacherStyleId)
-        query.outputSamplingRate = 24000
+        query.outputSamplingRate = TtsPcm.SAMPLE_RATE
         query.outputStereo = false
         return query
     }
@@ -301,7 +301,7 @@ class VoicevoxEngine private constructor(
             query.pitchScale = pitch
             query.intonationScale = intonation
             query.volumeScale = volume
-            query.outputSamplingRate = 24000
+            query.outputSamplingRate = TtsPcm.SAMPLE_RATE
             query.outputStereo = false
             synthesizer.synthesis(query, styleId).perform()
         }.also {
@@ -358,7 +358,7 @@ class VoicevoxEngine private constructor(
         val query = if (isKana) synthesizer.createAudioQueryFromKana(text, styleId)
         // is_kana 的调用方已经给出假名，再替换只会把假名读坏；只处理普通文本
         else synthesizer.createAudioQuery(dictated(text), styleId)
-        query.outputSamplingRate = 24000
+        query.outputSamplingRate = TtsPcm.SAMPLE_RATE
         query.outputStereo = false
         return query
     }
@@ -372,7 +372,7 @@ class VoicevoxEngine private constructor(
     /** AudioQuery → WAV（官方 `/synthesis`）：请求里带的速度/音高/停顿原样生效。 */
     @Synchronized
     fun synthesizeQuery(query: AudioQuery, styleId: Int): ByteArray {
-        query.outputSamplingRate = 24000
+        query.outputSamplingRate = TtsPcm.SAMPLE_RATE
         query.outputStereo = false
         return synthesizer.synthesis(query, styleId).perform()
     }
@@ -408,7 +408,7 @@ class VoicevoxEngine private constructor(
         query.pitchScale = pitch
         query.intonationScale = intonation
         query.volumeScale = volume
-        query.outputSamplingRate = 24000
+        query.outputSamplingRate = TtsPcm.SAMPLE_RATE
         query.outputStereo = false
         return query
     }
@@ -457,7 +457,7 @@ class VoicevoxEngine private constructor(
             query.pitchScale = pitch
             query.intonationScale = intonation
             query.volumeScale = volume
-            query.outputSamplingRate = 24000
+            query.outputSamplingRate = TtsPcm.SAMPLE_RATE
             query.outputStereo = false
             synthesizer.synthesis(query, styleId).perform()
         }.also {
@@ -562,44 +562,13 @@ class VoicevoxEngine private constructor(
         speedMul: Double,
         pitchScale: Double = 0.0,
     ): ByteArray {
-        val material = buildString {
-            append("tts|").append(activeAcceleration.name).append('|').append(styleId).append('|')
-            append(fmt(speedMul)).append('|').append(fmt(pitchScale)).append('|')
-            append(fmt(conf.mora)).append('|').append(fmt(conf.pause)).append('|')
-            append(fmt(conf.lead)).append('|').append(fmt(conf.intonation)).append('|')
-            append(conf.boundary).append('|').append(conf.stretch).append('|')
-            append(conf.pauseContext).append('|').append(conf.timingWarp).append('|')
-            append(conf.microProsody).append('|').append(toneMaterial()).append('|')
-            append(dictMaterial()).append('|').append(text)
-        }
-        return cached("tts", material) {
-            val queryStarted = System.currentTimeMillis()
-            val query = speechQuery(text, styleId)
-            val queryMs = System.currentTimeMillis() - queryStarted
-            query.outputSamplingRate = 24000
-            query.outputStereo = false
-            // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2
-            query.intonationScale = (conf.intonation / 4.0).coerceIn(0.0, 2.0)
-            query.pitchScale = pitchScale.coerceIn(-1.0, 1.0)
-            // 前置静音（第一个音节之前的空白）
-            query.prePhonemeLength = (conf.lead / 1000.0).coerceIn(0.0, 0.5)
-
-            // 语速：开启「拉伸适配」时由我们改 mora 时长；关闭时交给 speedScale，保留自然节奏
-            if (conf.stretch) {
-                applyMoraTiming(query, conf, speedMul)
-                query.speedScale = 1.0
-            } else {
-                query.speedScale = speedMul.coerceIn(0.3, 2.0)
-            }
-            applyPause(query, conf, speedMul)
-            if (conf.microProsody) applyMicroProsody(query)
-            if (!conf.boundary) applyFlatEnding(query)
-
+        return cached("tts", ttsMaterial(styleId, conf, speedMul, pitchScale, text)) {
+            val query = ttsQuery(text, styleId, conf, speedMul, pitchScale)
             val synthStarted = System.currentTimeMillis()
             val wav = synthesizer.synthesis(query, styleId).perform()
             LogStore.add(
                 "tts-perf",
-                "query=${queryMs}ms inference=${System.currentTimeMillis() - synthStarted}ms " +
+                "inference=${System.currentTimeMillis() - synthStarted}ms " +
                     "styleId=$styleId chars=${text.length}",
             )
             wav
@@ -609,9 +578,147 @@ class VoicevoxEngine private constructor(
         }
     }
 
-    // ------------------------------------------------------------------
-    // 加速方式切换（0.22.0）
-    // ------------------------------------------------------------------
+    /**
+     * 流式朗读（0.48.0）：用 core 0.17.2 的 `streamingSynthesis` 边算边吐，
+     * 首块音频不必等整句推理完成——这正是「合成几千毫秒」的直接解法。
+     *
+     * 为什么不能只是把 `synthesis` 的返回值切块：整句推理是「全部算完才返回」，
+     * 切块只能省传输，省不了等待；流式则按 segment（默认约 0.5 s 音频）逐段出结果。
+     *
+     * 返回 `true` 表示**已经往 [onPcm] 送出过音频**（调用方不要再整句重合成，否则重复念）；
+     * 返回 `false` 表示流式这条路没出过声（异常、空结果），调用方可以安全回退到
+     * [synthesizeForTts]。
+     *
+     * @param onPcm 每块 16 bit PCM、24000 Hz、单声道；返回 `false` 表示调用方要中断（用户点了停止）
+     */
+    @Synchronized
+    fun streamForTts(
+        text: String,
+        styleId: Int,
+        conf: TtsPrefs.Conf,
+        speedMul: Double,
+        pitchScale: Double = 0.0,
+        onPcm: (ByteArray) -> Boolean,
+    ): Boolean {
+        val material = ttsMaterial(styleId, conf, speedMul, pitchScale, text)
+        // 命中缓存就别跑推理了：整段一次回调，等于「零延迟」
+        val cacheHit = cache?.get(cache.key("tts|$material"))
+        if (cacheHit != null) {
+            val pcm = TtsPcm.dataOf(cacheHit)
+            LogStore.add("cache", "tts hit(stream) ${cacheHit.size}B")
+            val delivered = if (pcm == null || pcm.isEmpty()) false else onPcm(pcm)
+            lastSynthMillis = System.currentTimeMillis()
+            firstSpeechDone = true
+            return delivered || pcm != null
+        }
+
+        val query = ttsQuery(text, styleId, conf, speedMul, pitchScale)
+        val startedAt = System.currentTimeMillis()
+        var firstBlockAt = 0L
+        var blocks = 0
+        var bytes = 0
+        // 只有「整段流完」才允许落缓存：被用户中途停掉的半截音频进缓存，下次就会只念一半
+        var completed = false
+        val collected = java.io.ByteArrayOutputStream()
+
+        val delivered = runCatching {
+            synthesizer.streamingSynthesis(query, styleId).perform().use { stream ->
+                var interrupted = false
+                while (stream.hasNext()) {
+                    val block = stream.next()
+                    if (block.size < TtsPcm.FRAME_BYTES) continue
+                    // 16 bit 单声道：末尾若夹了半个采样，宁可丢这 1 字节，也不要让 AudioTrack 错位
+                    val aligned = if (block.size % TtsPcm.FRAME_BYTES == 0) block
+                    else block.copyOf(block.size - block.size % TtsPcm.FRAME_BYTES)
+                    if (blocks == 0) firstBlockAt = System.currentTimeMillis()
+                    blocks++
+                    bytes += aligned.size
+                    collected.write(aligned)
+                    if (!onPcm(aligned)) {
+                        interrupted = true
+                        break
+                    }
+                }
+                completed = !interrupted && blocks > 0
+            }
+            blocks > 0
+        }.onFailure { error ->
+            LogStore.error("tts stream", error)
+            LogStore.add(
+                "tts-perf",
+                "stream failed after $blocks blocks: ${error.javaClass.simpleName}: ${error.message}",
+            )
+        }.getOrDefault(false)
+
+        if (delivered && blocks > 0) {
+            LogStore.add(
+                "tts-perf",
+                "stream first=${firstBlockAt - startedAt}ms total=${System.currentTimeMillis() - startedAt}ms " +
+                    "blocks=$blocks bytes=$bytes styleId=$styleId chars=${text.length}",
+            )
+            // 整段流完才落盘：被用户中途停掉的半截音频不能进缓存，否则下次「只念一半」
+            if (completed) {
+                runCatching {
+                    cache?.put(cache.key("tts|$material"), TtsPcm.wrapWav(collected.toByteArray()))
+                }
+            }
+        }
+        lastSynthMillis = System.currentTimeMillis()
+        firstSpeechDone = true
+        return delivered
+    }
+
+    /** TTS 合成参数的缓存指纹：任何一项改动都会换键，不会读出旧参数的音频。 */
+    private fun ttsMaterial(
+        styleId: Int,
+        conf: TtsPrefs.Conf,
+        speedMul: Double,
+        pitchScale: Double,
+        text: String,
+    ): String = buildString {
+        append("tts|").append(activeAcceleration.name).append('|').append(styleId).append('|')
+        append(fmt(speedMul)).append('|').append(fmt(pitchScale)).append('|')
+        append(fmt(conf.mora)).append('|').append(fmt(conf.pause)).append('|')
+        append(fmt(conf.lead)).append('|').append(fmt(conf.intonation)).append('|')
+        append(conf.boundary).append('|').append(conf.stretch).append('|')
+        append(conf.pauseContext).append('|').append(conf.timingWarp).append('|')
+        append(conf.microProsody).append('|').append(conf.streaming).append('|')
+        append(toneMaterial()).append('|')
+        append(dictMaterial()).append('|').append(text)
+    }
+
+    /** `TtsPrefs` 的全部项落到 `AudioQuery` 上；批量与流式两条路径共用。 */
+    private fun ttsQuery(
+        text: String,
+        styleId: Int,
+        conf: TtsPrefs.Conf,
+        speedMul: Double,
+        pitchScale: Double,
+    ): AudioQuery {
+        val queryStarted = System.currentTimeMillis()
+        val query = speechQuery(text, styleId)
+        val queryMs = System.currentTimeMillis() - queryStarted
+        query.outputSamplingRate = TtsPcm.SAMPLE_RATE
+        query.outputStereo = false
+        // 语调：UtauTTS 的 4.0 是中性，映射到 VOICEVOX 的 1.0；区间 0..8 → 0..2
+        query.intonationScale = (conf.intonation / 4.0).coerceIn(0.0, 2.0)
+        query.pitchScale = pitchScale.coerceIn(-1.0, 1.0)
+        // 前置静音（第一个音节之前的空白）
+        query.prePhonemeLength = (conf.lead / 1000.0).coerceIn(0.0, 0.5)
+
+        // 语速：开启「拉伸适配」时由我们改 mora 时长；关闭时交给 speedScale，保留自然节奏
+        if (conf.stretch) {
+            applyMoraTiming(query, conf, speedMul)
+            query.speedScale = 1.0
+        } else {
+            query.speedScale = speedMul.coerceIn(0.3, 2.0)
+        }
+        applyPause(query, conf, speedMul)
+        if (conf.microProsody) applyMicroProsody(query)
+        if (!conf.boundary) applyFlatEnding(query)
+        LogStore.add("tts-perf", "query=${queryMs}ms chars=${text.length}")
+        return query
+    }
 
     /**
      * 原地切换加速方式：放掉旧 synthesizer（让 native 内存能回收），按新模式重建，

@@ -122,7 +122,7 @@ class TtsSettingsActivity : AppCompatActivity() {
     private fun bindSwitches() {
         listOf(
             binding.swBoundary, binding.swStretch, binding.swPauseContext,
-            binding.swTimingWarp, binding.swMicroProsody,
+            binding.swTimingWarp, binding.swMicroProsody, binding.swStreaming,
         ).forEach { it.setOnCheckedChangeListener { _, _ -> persist() } }
     }
 
@@ -136,6 +136,7 @@ class TtsSettingsActivity : AppCompatActivity() {
         binding.swPauseContext.isChecked = prefs.pauseContext()
         binding.swTimingWarp.isChecked = prefs.timingWarp()
         binding.swMicroProsody.isChecked = prefs.microProsody()
+        binding.swStreaming.isChecked = prefs.streaming()
         binding.valueMora.text = getString(R.string.tts_value_ms, prefs.mora())
         binding.valuePause.text = getString(R.string.tts_value_ms, prefs.pause())
         binding.valueLead.text = getString(R.string.tts_value_ms, prefs.lead())
@@ -153,6 +154,7 @@ class TtsSettingsActivity : AppCompatActivity() {
             pauseContext = binding.swPauseContext.isChecked,
             timingWarp = binding.swTimingWarp.isChecked,
             microProsody = binding.swMicroProsody.isChecked,
+            streaming = binding.swStreaming.isChecked,
         )
     }
 
